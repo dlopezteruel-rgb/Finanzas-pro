@@ -1,6 +1,6 @@
 import {readAuthConfig} from './server/identity/config';
 import {createIdentityRouter} from './server/identity/router';
-import {configuredRegistry} from './server/registry/config';
+import {configuredApplicationRegistry} from './server/registry/remoteConfig';
 import express, { Request, Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -22,7 +22,7 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 const paths = applicationPaths(process.env.APP_BASE_PATH);
 
-const registry=configuredRegistry(process.env);
+const registry=await configuredApplicationRegistry(process.env);
 app.use(createIdentityRouter(readAuthConfig(process.env),undefined,registry));
 app.use(express.json());
 if (paths.home !== '/') {

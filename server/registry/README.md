@@ -85,9 +85,11 @@ deshabilitado, CSRF, campos de actor falsificados y cookie manipulada.
 
 ## Antes de activarlo con cuentas o documentos reales
 
-1. Preparar el transporte de servidor remoto con TLS y channel binding obligatorios,
-   usando solo una credencial runtime. El archivo administrativo de cuatro URI
-   no debe ser la configuración de la aplicación.
+1. Transporte preparado en `remoteConfig.ts`: modo explícito `neon-development`,
+   únicamente el endpoint pooled aprobado y el rol `finanzas_runtime`, TLS
+   verify-full, channel binding y SCRAM obligatorios. Metadatos independientes
+   al iniciar y renovación antes de conectar cada cuatro minutos. Producción
+   sigue rechazada. La aplicación recibe una sola URI, nunca el archivo administrativo.
 2. `002` aplicada mediante un ejecutor acotado y verificadores explícitos. El
    ejecutor genérico de 001 sigue sin admitir automáticamente la nueva migración.
 3. Auth0 de desarrollo ya está configurado en almacenamiento privado y verificado.

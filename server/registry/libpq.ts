@@ -25,7 +25,7 @@ export function bindRegistrySql(sql:string,values:unknown[]=[]):string {
 /** One libpq process per transaction, max four simultaneous transactions.
  * No session is reused across identities. Only branded local/reviewed connections
  * accepted by strictEnvironment can reach spawn; stage B remains closed. */
-export function strictRegistryPool(connection:LibpqConnection,caFile:string,executable:string):RegistryPool {
+export function strictRegistryPool(connection:LibpqConnection,caFile:string,executable:string,beforeConnect:()=>Promise<void>=async()=>{}):RegistryPool {
  if(!isAbsolute(executable)||connection.user!=='finanzas_runtime')throw Error('RUNTIME_TRANSPORT_REFUSED');
  const inherited=Object.fromEntries(Object.entries(process.env).filter(([k])=>/^(PATH|SystemRoot|WINDIR|TEMP|TMP|COMSPEC|PATHEXT|LD_LIBRARY_PATH)$/i.test(k)));
  const env=strictEnvironment(connection,caFile,inherited);
@@ -36,6 +36,7 @@ export function strictRegistryPool(connection:LibpqConnection,caFile:string,exec
  const active=new Set<RegistryConnection>();let closed=false;
  return {
   async connect(){
+   await beforeConnect();
    if(closed||active.size>=4)throw Error('RUNTIME_BUSY');
    const child=spawn(executable,psqlArguments,{env,windowsHide:true,stdio:['pipe','pipe','pipe']});
    let released=false,dead=false,diagnostic='',pending:{marker:string;resolve:(r:RegistryQueryResult)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>}|null=null,output='';

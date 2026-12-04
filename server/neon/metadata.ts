@@ -18,7 +18,7 @@ export function metadataEnvironment(inherited:NodeJS.ProcessEnv=process.env):Nod
   if(inherited.NODE_TLS_REJECT_UNAUTHORIZED==='0')throw new NeonFailure('CONFIGURATION');
   // The explicitly selected OS-keyring profile owns authentication. No inherited
   // API key, host override, node injection or PG credential reaches the child.
-  return Object.fromEntries(Object.entries(inherited).filter(([key])=>! /^(NEON|PG|NODE_|NPM_CONFIG_|LD_PRELOAD|DYLD_)/i.test(key)));
+  return Object.fromEntries(Object.entries(inherited).filter(([key])=>/^(PATH|SystemRoot|WINDIR|TEMP|TMP|COMSPEC|PATHEXT|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|XDG_CONFIG_HOME|XDG_DATA_HOME|DBUS_SESSION_BUS_ADDRESS)$/i.test(key)));
 }
 
 export function normalizeMetadata(target:ReviewedTarget,p:any,b:any,e:any,fetchedAt:string):ControlPlaneEvidence {

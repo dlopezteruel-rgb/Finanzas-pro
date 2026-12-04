@@ -3,7 +3,7 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1224,
+    "type-or-import": 1225,
     "review": 3770,
     "attribute-internal": 2249,
     "translation-key": 1580,
@@ -582,7 +582,7 @@
     {
       "file": "server.ts",
       "policy": "API and prompts protected; localize owned presentation at the UI boundary only",
-      "sourceSha256": "a3af9a4368c78707377fbc1e65cf4c5be69d4808e1df4037670526a96c5aba27",
+      "sourceSha256": "ca6c95d6aca107e28ca054c175dd3b4d988e5b6d86a2afa5225d6c8f1242a794",
       "counts": {
         "type-or-import": 13,
         "review": 19,
@@ -2411,9 +2411,9 @@
     {
       "file": "src/tests.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "27e24c99c8da88ed757e645b33b6975f45cb402024b405fac48ff30bb9558731",
+      "sourceSha256": "5b7614c0bbc9c9ecf0db49fbbe7275d519601d21f58fb2c73950010d488727cb",
       "counts": {
-        "type-or-import": 60
+        "type-or-import": 61
       },
       "visibleCandidateLines": [],
       "presentationCalls": []

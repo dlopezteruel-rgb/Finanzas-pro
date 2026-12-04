@@ -2,6 +2,8 @@ import {spawn} from 'node:child_process';
 import {NeonFailure,requireStageBAuthorization,type ReviewedTarget,validateTarget} from './approval';
 import {isAttestedTarget} from './attestation';
 import {allowedAdminSql,type AdminOperation} from './plans';
+import {readCliMetadata,type CliMetadataSource} from './metadata';
+import {runtimeTarget,inspectRuntimeUri} from './runtimeTarget';
 
 export interface LibpqConnection {
   host: string; port: number; user: string; database: 'neondb'; password: string;
@@ -11,6 +13,19 @@ export type AdminSecretConnections = Pick<SecretConnections, 'adminDirect'>;
 const roles = {adminDirect:'neondb_owner',migratorDirect:'finanzas_migrator',runtimeDirect:'finanzas_runtime',runtimePooled:'finanzas_runtime'};
 const local = new WeakSet<object>();
 const remote = new WeakSet<object>();
+
+/** Separate, least-privilege development runtime permit. No owner/migrator URI,
+ * grants, migrations or profile provisioning can be authorized by this path. */
+export async function developmentRuntimeLease(uri:string,source:CliMetadataSource){
+ const connection=inspectRuntimeUri(uri);let checked=-Infinity,refreshing:Promise<void>|undefined;
+ const refresh=async()=>{
+  if(performance.now()-checked<240000)return;
+  if(!refreshing)refreshing=readCliMetadata(runtimeTarget,source).then(()=>{checked=performance.now();}).finally(()=>{refreshing=undefined;});
+  await refreshing;
+ };
+ await refresh();remote.add(connection);
+ return {connection,refresh};
+}
 
 /** Does not connect or mint a remote permit. Validates four DSNs against reviewed metadata. */
 export function inspectConnectionStrings(target: ReviewedTarget, urls: SecretConnections): Record<keyof SecretConnections, LibpqConnection> {
