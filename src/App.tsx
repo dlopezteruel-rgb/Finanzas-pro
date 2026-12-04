@@ -66,6 +66,7 @@ import { Backup, FinanceData, makeBackup, MAX_BACKUP_BYTES, parseBackup } from '
 import { useFinanceData } from './utils/useFinanceData';
 import { RestorationModal } from './components/RestorationModal';
 import { SafeDialog } from './components/SafeDialog';
+import {ProfileSync} from './components/ProfileSync';
 import { confirmOnceAsync } from './utils/confirmation';
 import { deleteTransfer, isLegacyTransfer, legacyTransferReport, migrateLegacyTransfers, saveTransfer, transferWalletName } from './utils/transfers';
 import { changePartidaGroup, duplicatePartida, reorderPartida } from './utils/budgetChanges';
@@ -647,6 +648,7 @@ export default function App() {
       </div>}
       {/* Main Content Viewport */}
       <main id="app-content" tabIndex={-1} data-module={activeTab} className="app-main flex-1">
+        {!platform.prototype&&<ProfileSync snapshot={exportJSON} onRestore={prepareRestoration}/>}
         {activeTab === 'dashboard' && (<>
           <div className="finance-actions" role="group" aria-label={uiText("app.secciones_de_inicio")}><button aria-pressed={homeTab==='overview'} onClick={()=>setHomeTab('overview')}>{uiText("app.resumen_financiero")}</button><button aria-pressed={homeTab==='treasury'} onClick={()=>setHomeTab('treasury')}>{uiText("app.proximos_30_dias")}</button></div>
           {homeTab==='treasury'?<TreasuryView data={data} navigate={(source,id)=>{if(source==='planning')changeTab('budgets');else if(source==='personal'||source==='loan')changeTab('loans');else if(source==='recurring')openLinkedOccurrence(id);else openLinkedTransaction(id);}}/>:<>

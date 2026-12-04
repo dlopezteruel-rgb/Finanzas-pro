@@ -16,7 +16,7 @@ import {memoryFinanceStorage} from '../financeBinding';
 import {AsyncFinanceStore} from './asyncFinanceStore';
 import {sha256,VaultError,type VaultDriver} from './protocol';
 
-async function fixture(t:any){const dir=mkdtempSync(path.join(tmpdir(),'finanzas-vault-'));const driver=new SQLiteTestDriver(path.join(dir,'test.db'));t.after(async()=>{try{await driver.close();}catch{}rmSync(dir,{recursive:true,force:true});});const defaults=multilingualCatalogFixture(),store=await AsyncFinanceStore.open(driver,defaults);return {dir,driver,defaults,store};}
+async function fixture(t:any){const dir=mkdtempSync(path.join(tmpdir(),'finanzas-vault-'));const drivers:SQLiteTestDriver[]=[];const openDriver=()=>{const d=new SQLiteTestDriver(path.join(dir,'test.db'));drivers.push(d);return d;};const driver=openDriver();t.after(async()=>{for(const d of drivers)try{await d.close();}catch{}const resolved=path.resolve(dir);assert.equal(path.dirname(resolved),path.resolve(tmpdir()));assert.ok(path.basename(resolved).startsWith('finanzas-vault-'));rmSync(resolved,{recursive:true,force:true,maxRetries:5,retryDelay:100});});const defaults=multilingualCatalogFixture(),store=await AsyncFinanceStore.open(driver,defaults);return {dir,driver,defaults,store,openDriver};}
 const wallet={id:'test-extra-wallet',name:'Cuenta ficticia',type:'CASH' as const,initialBalance:123.45,color:'#123456'};
 const economic=(data:any)=>{const {exportedAt,version,...domain}=data;return domain;};
 
@@ -54,7 +54,7 @@ test('5H: unresolved commit freezes writes and late confirmation requires reload
  await assert.rejects(store.mutate(d=>d));driver.failResolution=false;await store.reconcile();assert.equal(store.phase,'reloadRequired');await assert.rejects(store.mutate(d=>d));assert.equal(driver.commits,2);
 });
 test('5H: CAS rejects a stale connection and never overwrites the winning document',async t=>{
- const {dir,driver,defaults,store}=await fixture(t);await store.initialize();const otherDriver=new SQLiteTestDriver(path.join(dir,'test.db'));t.after(()=>otherDriver.close());const other=await AsyncFinanceStore.open(otherDriver,defaults);
+ const {dir,driver,defaults,store,openDriver}=await fixture(t);await store.initialize();const otherDriver=openDriver();const other=await AsyncFinanceStore.open(otherDriver,defaults);
  await store.mutate(d=>({...d,wallets:[...d.wallets,wallet]}));const winning=(await driver.read())!.snapshot;
  await assert.rejects(other.mutate(d=>({...d,wallets:[...d.wallets,{...wallet,id:'stale',name:'Stale'}]})),StorageConflictError);assert.equal((await driver.read())!.snapshot,winning);assert.equal(other.phase,'conflict');
 });
@@ -129,7 +129,7 @@ test('5H: linked transfers, loan payment, reimbursement, approvals and catalogue
 });
 
 for(const lostResponse of [false,true])test(`5H: confirmed commit overtaken before ${lostResponse?'lost':'direct'} response requires reload, never claims not saved`,async t=>{
- const {dir,driver,defaults}=await fixture(t);const otherDriver=new SQLiteTestDriver(path.join(dir,'test.db'));t.after(()=>otherDriver.close());let calls=0;
+ const {dir,driver,defaults,openDriver}=await fixture(t);const otherDriver=openDriver();let calls=0;
  const wrapped:VaultDriver={read:()=>driver.read(),commit:async payload=>{const receipt=await driver.commit(payload);if(++calls===2){const other=await AsyncFinanceStore.open(otherDriver,defaults);await other.mutate(d=>({...d,wallets:[...d.wallets,{...wallet,id:'other-connection',name:'Otra ficticia'}]}));if(lostResponse)throw new VaultError('VAULT_UNCERTAIN');return {...receipt,head:await otherDriver.read()};}return receipt;},resolve:(...args)=>driver.resolve(...args),recoveries:()=>driver.recoveries(),close:()=>driver.close()};
  const store=await AsyncFinanceStore.open(wrapped,defaults);await store.initialize();const before=store.data;
  await assert.rejects(store.mutate(d=>({...d,wallets:[...d.wallets,wallet]})),(error:any)=>error.code==='VAULT_RELOAD'&&!(error instanceof StorageConflictError));

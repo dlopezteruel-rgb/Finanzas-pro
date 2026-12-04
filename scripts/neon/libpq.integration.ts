@@ -8,7 +8,7 @@ import {startLab} from '../postgres/lab';
 import {direct} from '../../server/postgres/database';
 import {sqlFile,migrationPlan,registryChecksum,adminPreflightPlan,verifyAdminPreflight} from '../../server/neon/plans';
 import {newFixtures,createFixtures,isolationProbe,reuseProbe,forgedReceipt,mutateFixture,cleanupFixtures,FixtureOperation} from '../../server/neon/fixtures';
-import {verifyPrivileges} from '../../server/neon/privileges';
+import {verifyPrivileges,verifyProvisionedRoles} from '../../server/neon/privileges';
 import {localTestConnection,strictEnvironment} from '../../server/neon/libpq';
 import {fixtureClients} from './localClient';
 import {NeonFailure} from '../../server/neon/approval';
@@ -37,6 +37,10 @@ test('7B.2A.1 official libpq18 strict channel binding and reviewed plans on isol
     verifyAdminPreflight(json(await admin(adminPreflightPlan)));
   });
   await check('Neon-specific SQL creates restricted NOLOGIN roles without passwords or memberships',async () => {
+    const inventory=json(await admin(await sqlFile('bootstrap-preflight')));
+    assert.equal(inventory.login,'neondb_owner');assert.equal(inventory.database,'neondb');
+    assert.ok(Array.isArray(inventory.roles)&&Array.isArray(inventory.memberships)&&Array.isArray(inventory.databaseAcl));
+    assert.equal(typeof inventory.otherSessionCount,'number');
     await admin(bootstrap);
     const r = json(await admin("SELECT json_build_object('roles',(SELECT count(*) FROM pg_roles WHERE rolname IN('finanzas_migrator','finanzas_runtime') AND NOT rolcanlogin AND NOT rolinherit AND NOT rolsuper AND NOT rolbypassrls),'memberships',(SELECT count(*) FROM pg_auth_members WHERE member IN('finanzas_migrator'::regrole,'finanzas_runtime'::regrole)));"));
     assert.equal(r.roles,2);assert.equal(r.memberships,0);
@@ -50,11 +54,19 @@ test('7B.2A.1 official libpq18 strict channel binding and reviewed plans on isol
   });
   await check('repeating bootstrap does not rotate working restricted credentials',async () => {await admin(bootstrap);assert.equal(json(await migrator("SELECT json_build_object('role',current_user); ")).role,'finanzas_migrator');});
   await check('same registry SQL applies atomically through libpq and repeats concurrently',async () => {
+    const before=json(await admin(await sqlFile('bootstrap-preflight')));verifyProvisionedRoles(before);
+    assert.throws(()=>verifyProvisionedRoles({...before,roles:before.roles.map((r:any)=>r.name==='finanzas_runtime'?{...r,bypassrls:true}:r)}));
     await migrator(migration);await Promise.all([migrator(migration),migrator(migration)]);
     const r = json(await migrator("SELECT json_build_object('count',count(*),'hash',max(sha256)) FROM finanzas.schema_migrations;"));
     assert.equal(r.count,1);assert.equal(r.hash,registryChecksum);
   });
-  await check('real effective role schema table function and column privileges pass restrictive verifier',async () => {verifyPrivileges(json(await runtime(diagnostic)));});
+  await check('real effective role schema table function and column privileges pass restrictive verifier',async () => {
+    const report=json(await runtime(diagnostic));verifyPrivileges(report);
+    const proxyObservation={...report,ssl:{enabled:false,protocol:null,cipher:null}};
+    assert.throws(()=>verifyPrivileges(proxyObservation));
+    verifyPrivileges(proxyObservation,'finanzas_runtime','observe-neon-proxy');
+    assert.throws(()=>verifyPrivileges({...proxyObservation,memberships:[{start:'finanzas_runtime',role:'neon_superuser'}]},'finanzas_runtime','observe-neon-proxy'));
+  });
   await check('unknown ledger drift refuses migration without silently repairing it',async () => {
     await migrator("UPDATE finanzas.schema_migrations SET sha256=repeat('0',64);");
     await assert.rejects(migrator(migration));

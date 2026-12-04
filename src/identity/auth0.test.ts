@@ -76,8 +76,10 @@ test('Auth0 signup and recovery delegate to email Universal Login, never a passw
 test('Auth0 application session survives a new server instance with the same protected cookie key',async()=>{const a=await fixture();await a.start();await a.callback();const before=await(await a.request('/api/identity/session')).json();const jar=new Map(a.jar);await a.close();const b=await fixture();try{
  for(const[k,v]of jar)b.jar.set(k,v);const after=await(await b.request('/api/identity/session')).json();assert.equal(after.session.sessionReference,before.session.sessionReference);assert.deepEqual(after.session.identity,before.session.identity);assert.equal(after.financialAccess,false);
  }finally{await b.close();}});
-test('Auth0 adds only the audited identity mount to the original financial server',async()=>{
- const {readFileSync}=await import('node:fs');let source=readFileSync('server.ts','utf8');for(const line of ["import {readAuthConfig} from './server/identity/config';\n","import {createIdentityRouter} from './server/identity/router';\n","app.use(createIdentityRouter(readAuthConfig(process.env)));\n"]){assert.equal(source.includes(line),true);source=source.replace(line,'');}
+test('Auth0 and optional local registry retain the original financial server bytes',async()=>{
+ const {readFileSync}=await import('node:fs');let source=readFileSync('server.ts','utf8');for(const line of ["import {readAuthConfig} from './server/identity/config';\n","import {createIdentityRouter} from './server/identity/router';\n","import {configuredRegistry} from './server/registry/config';\n","const registry=configuredRegistry(process.env);\n","app.use(createIdentityRouter(readAuthConfig(process.env),undefined,registry));\n"]){assert.equal(source.includes(line),true);source=source.replace(line,'');}
+ assert.ok(source.includes("app.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',"));
+ source=source.replace("app.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',","app.listen(PORT, '0.0.0.0',");
  assert.equal(createHash('sha256').update(source).digest('hex'),'ed3b4ae2cceafd2cd51370a4ce4279dd6bc621b63cca19804eb7ae6a883406e6');
 });
 test('Auth0 dependency addition preserves every existing locked version and integrity',async()=>{

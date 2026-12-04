@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {NeonFailure,validateTarget,type ReviewedTarget} from './approval';
 import {sqlFile} from './plans';
-import {verifyPrivileges} from './privileges';
+import {verifyPrivileges,type BackendTlsPolicy} from './privileges';
 import {newFixtures,createFixtures,isolationProbe,reuseProbe,forgedReceipt,mutateFixture,FixtureOperation,type FixtureSet,type FixtureChange} from './fixtures';
 
 type Query = (sql: string) => Promise<string>;
@@ -16,7 +16,7 @@ const observation = (text: string) => {
 export function controlPlaneRequestPlan(target: ReviewedTarget): string[] {
   validateTarget(target);
   const base = `https://console.neon.tech/api/v2/projects/${encodeURIComponent(target.projectId)}`;
-  return [base,`${base}/branches/${encodeURIComponent(target.branchId)}`,`${base}/endpoints`];
+  return [base,`${base}/branches/${encodeURIComponent(target.branchId)}`,`${base}/endpoints/${encodeURIComponent(target.endpointId)}`];
 }
 
 /** Shared scenario runner. Callbacks must come from a separately authorized transport.
@@ -24,7 +24,7 @@ export function controlPlaneRequestPlan(target: ReviewedTarget): string[] {
  * labels its observations as Neon/PgBouncer proof. Stage A CLI denies remote execution.
  * Fixture creation is explicit; cleanup is a separate, separately approved operation.
  */
-export async function preparedValidation(clients: ValidationClients, injectPostCommitFailure: boolean, fixture: FixtureSet = newFixtures(), journal: (proposal:FixtureChange)=>Promise<void> = async()=>{}) {
+export async function preparedValidation(clients: ValidationClients, injectPostCommitFailure: boolean, fixture: FixtureSet = newFixtures(), journal: (proposal:FixtureChange)=>Promise<void> = async()=>{}, backendTls:BackendTlsPolicy='required') {
   const completed: string[] = [];
   for (const [name,query] of Object.entries(clients)) {
     const role = name.startsWith('admin') ? 'neondb_owner' : name.startsWith('migrator') ? 'finanzas_migrator' : 'finanzas_runtime';
@@ -32,7 +32,7 @@ export async function preparedValidation(clients: ValidationClients, injectPostC
     if (r.login !== role || r.role !== role || r.database !== 'neondb' || !/^18\d{4}$/.test(r.version)) throw new NeonFailure('TARGET_REFUSED');
     completed.push(name+'-preflight');
   }
-  verifyPrivileges(observation(await clients.runtimeDirect(await sqlFile('privileges'))));
+  verifyPrivileges(observation(await clients.runtimeDirect(await sqlFile('privileges'))),'finanzas_runtime',backendTls);
   completed.push('effective-privileges');
   await clients.migratorDirect(createFixtures(fixture));completed.push('fixtures-created');
   await clients.runtimeDirect(isolationProbe(fixture,'a'));

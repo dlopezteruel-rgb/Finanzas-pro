@@ -2,7 +2,16 @@ import {readFile} from 'node:fs/promises';
 import {NeonFailure,sha256} from './approval';
 
 export const registryChecksum = '05550060416a67f34610725504ca67965d3554a7536addaf31826a6a6c322afc';
-export const sqlFile = (name: 'bootstrap' | 'privileges') => readFile(new URL(`./sql/${name}.sql`,import.meta.url),'utf8');
+export const sqlFile = (name: 'bootstrap' | 'bootstrap-preflight' | 'privileges') => readFile(new URL(`./sql/${name}.sql`,import.meta.url),'utf8');
+export type AdminOperation = 'connect-admin' | 'inspect-bootstrap' | 'bootstrap';
+export const isAdminOperation = (operation:string):operation is AdminOperation => ['connect-admin','inspect-bootstrap','bootstrap'].includes(operation);
+export async function allowedAdminSql(operation:AdminOperation,sql:string):Promise<boolean> {
+  if(!isAdminOperation(operation))return false;
+  if(sql===adminPreflightPlan)return true;
+  if(operation==='connect-admin')return false;
+  if(sql===await sqlFile('bootstrap-preflight'))return true;
+  return operation==='bootstrap'&&sql===await sqlFile('bootstrap');
+}
 
 export const adminPreflightPlan = `BEGIN READ ONLY;
 SELECT json_build_object('login',session_user,'role',current_user,'database',current_database(),
@@ -42,17 +51,18 @@ export async function reviewPlan() {
   const operations = [
     {id:'control-plane-read',effect:'Read project/branch/endpoint metadata through independently authorized control plane'},
     {id:'connect-admin',effect:'Read-only direct administrator identity database ownership and PG18 preflight before any DDL; restricted roles need not exist'},
+    {id:'inspect-bootstrap',effect:'Read-only role attributes, membership edges and database/schema privilege inventory before bootstrap; no role passwords or domain data'},
     {id:'connect-diagnostics',effect:'TLS verify-full + channel binding require, direct and pooled; no domain writes'},
     {id:'bootstrap',effect:'Create restricted NOLOGIN roles; revoke PUBLIC database privileges; grant least privileges'},
-    {id:'credentials',effect:'Owner interactive password setup and explicit LOGIN; no secrets in SQL files'},
+    {id:'credentials',effect:'Owner-authorized private random credentials and explicit LOGIN for existing restricted roles; secrets never in SQL files or output'},
     {id:'migrate',effect:'Apply only reviewed registry migration on direct endpoint, transaction and ledger'},
     {id:'fixtures',effect:'Create and exercise identifiable fictitious metadata; transaction-local actors and receipts'},
     {id:'cleanup-fixtures',effect:'Explicit transaction removing only the exact reviewed fixture graph'},
     {id:'backup-restore',effect:'Separate specific approval and disposable restore branch; no implementation executes this now'},
   ];
-  const files = {bootstrap:sha256(await sqlFile('bootstrap')),privileges:sha256(await sqlFile('privileges')),migration:sha256(await migrationPlan()),registrySource:registryChecksum};
+  const files = {bootstrap:sha256(await sqlFile('bootstrap')),bootstrapPreflight:sha256(await sqlFile('bootstrap-preflight')),privileges:sha256(await sqlFile('privileges')),migration:sha256(await migrationPlan()),registrySource:registryChecksum};
   const implementation:Record<string,string>={};
-  for(const name of ['approval','libpq','fixtures','privileges','validation','remote','attestation','plans'])implementation[name]=sha256(await readFile(new URL(`./${name}.ts`,import.meta.url),'utf8'));
+  for(const name of ['approval','libpq','fixtures','privileges','validation','remote','attestation','metadata','plans'])implementation[name]=sha256(await readFile(new URL(`./${name}.ts`,import.meta.url),'utf8'));
   implementation.windowsSecretsHelper=sha256(await readFile(new URL('../../scripts/neon/Initialize-Secrets.ps1',import.meta.url),'utf8'));
   return {stage:'A',remoteAuthorized:false,neonTested:false,financialAccess:false,operations,files,implementation,planHash:sha256(JSON.stringify({operations,files,implementation}))};
 }

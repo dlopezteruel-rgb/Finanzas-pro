@@ -2,9 +2,11 @@
 [CmdletBinding()]
 param(
   [string]$SecretPath = '.secrets/neon-7b2a1/connections.json',
-  [switch]$ValidateOnly
+  [switch]$ValidateOnly,
+  [switch]$AdminOnly
 )
 $ErrorActionPreference = 'Stop'
+$expectedKeys = if ($AdminOnly) { @('adminDirect') } else { @('adminDirect','migratorDirect','runtimeDirect','runtimePooled') }
 try {
   $path = if ([IO.Path]::IsPathRooted($SecretPath)) { [IO.Path]::GetFullPath($SecretPath) } else { [IO.Path]::GetFullPath((Join-Path (Get-Location) $SecretPath)) }
   & git check-ignore -q -- $path
@@ -21,7 +23,7 @@ try {
     }
     $values = [IO.File]::ReadAllText($path) | ConvertFrom-Json
     $keys = @($values.PSObject.Properties.Name | Sort-Object)
-    if (($keys -join ',') -ne 'adminDirect,migratorDirect,runtimeDirect,runtimePooled') { throw 'Invalid configuration keys.' }
+    if (($keys -join ',') -ne ($expectedKeys -join ',')) { throw 'Invalid configuration keys.' }
     Write-Output 'Local file and ACL check passed. No network request; no remote authorization.'
     exit 0
   }
@@ -39,7 +41,7 @@ try {
   }
   Set-Acl -LiteralPath $directory -AclObject $acl
   $values = [ordered]@{}
-  foreach ($name in @('adminDirect','migratorDirect','runtimeDirect','runtimePooled')) {
+  foreach ($name in $expectedKeys) {
     $secure = Read-Host "Paste $name connection URI (hidden; local file only)" -AsSecureString
     $values[$name] = [Net.NetworkCredential]::new('',$secure).Password
     $secure.Dispose()

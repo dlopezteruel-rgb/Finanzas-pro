@@ -1,29 +1,41 @@
 import {spawn} from 'node:child_process';
 import {NeonFailure,requireStageBAuthorization,type ReviewedTarget,validateTarget} from './approval';
 import {isAttestedTarget} from './attestation';
+import {allowedAdminSql,type AdminOperation} from './plans';
 
 export interface LibpqConnection {
   host: string; port: number; user: string; database: 'neondb'; password: string;
 }
 export type SecretConnections = {adminDirect: string; migratorDirect: string; runtimeDirect: string; runtimePooled: string};
+export type AdminSecretConnections = Pick<SecretConnections, 'adminDirect'>;
 const roles = {adminDirect:'neondb_owner',migratorDirect:'finanzas_migrator',runtimeDirect:'finanzas_runtime',runtimePooled:'finanzas_runtime'};
 const local = new WeakSet<object>();
 const remote = new WeakSet<object>();
 
 /** Does not connect or mint a remote permit. Validates four DSNs against reviewed metadata. */
 export function inspectConnectionStrings(target: ReviewedTarget, urls: SecretConnections): Record<keyof SecretConnections, LibpqConnection> {
+  return inspectSelectedConnections(target,urls,false) as Record<keyof SecretConnections, LibpqConnection>;
+}
+
+/** Administrator preflight needs no migrator/runtime credentials or roles. */
+export function inspectAdminConnection(target: ReviewedTarget, urls: AdminSecretConnections): LibpqConnection {
+  return inspectSelectedConnections(target,urls,true).adminDirect;
+}
+
+function inspectSelectedConnections(target: ReviewedTarget, urls: AdminSecretConnections | SecretConnections, adminOnly: boolean): Record<string, LibpqConnection> {
   try {
     validateTarget(target);
-    if (Object.keys(urls).sort().join() !== Object.keys(roles).sort().join()) throw Error();
-    const parsed = Object.fromEntries(Object.entries(roles).map(([name,user]) => {
-      const u = new URL(urls[name as keyof SecretConnections]);
+    const selected = adminOnly ? {adminDirect:roles.adminDirect} : roles;
+    if (Object.keys(urls).sort().join() !== Object.keys(selected).sort().join()) throw Error();
+    const parsed = Object.fromEntries(Object.entries(selected).map(([name,user]) => {
+      const u = new URL((urls as SecretConnections)[name as keyof SecretConnections]);
       const expected = name === 'runtimePooled' ? target.pooledHost : target.directHost;
       if (!['postgres:','postgresql:'].includes(u.protocol) || u.hostname !== expected || u.hash || u.pathname !== '/neondb' || u.port && u.port !== '5432' || decodeURIComponent(u.username) !== user || !u.password) throw Error();
       if (u.searchParams.getAll('channel_binding').length !== 1 || u.searchParams.get('channel_binding') !== 'require' || u.searchParams.getAll('sslmode').length !== 1 || !['require','verify-full'].includes(u.searchParams.get('sslmode')!)) throw Error();
       for (const [key] of u.searchParams) if (!['sslmode','channel_binding'].includes(key)) throw Error();
       return [name,{host:expected,port:5432,user,database:'neondb',password:decodeURIComponent(u.password)}];
     })) as Record<keyof SecretConnections, LibpqConnection>;
-    if (parsed.runtimeDirect.password !== parsed.runtimePooled.password || new Set([parsed.adminDirect.password,parsed.migratorDirect.password,parsed.runtimeDirect.password]).size !== 3) throw Error();
+    if (!adminOnly && (parsed.runtimeDirect.password !== parsed.runtimePooled.password || new Set([parsed.adminDirect.password,parsed.migratorDirect.password,parsed.runtimeDirect.password]).size !== 3)) throw Error();
     return parsed;
   } catch { throw new NeonFailure('CONFIGURATION'); }
 }
@@ -81,4 +93,14 @@ export function reviewedRemoteClient(target: ReviewedTarget, key: keyof SecretCo
   remote.add(connection);
   const env=strictEnvironment(connection,caFile);
   return sql=>{if(!isAttestedTarget(target))throw new NeonFailure('TARGET_REFUSED');return launch(sql,env);};
+}
+
+/** Same closed gate and independent attestation as the full validation client. */
+export function reviewedAdminClient(target: ReviewedTarget, urls: AdminSecretConnections, caFile: string, launch: ClientLauncher, operation:AdminOperation='connect-admin'): (sql: string) => Promise<string> {
+  requireStageBAuthorization();
+  if(!isAttestedTarget(target,operation))throw new NeonFailure('TARGET_REFUSED');
+  const connection=Object.freeze(inspectAdminConnection(target,urls));
+  remote.add(connection);
+  const env=strictEnvironment(connection,caFile);
+  return async sql=>{if(!isAttestedTarget(target,operation)||!await allowedAdminSql(operation,sql))throw new NeonFailure('TARGET_REFUSED');if(!isAttestedTarget(target,operation))throw new NeonFailure('TARGET_REFUSED');return launch(sql,env);};
 }

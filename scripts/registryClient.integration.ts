@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {createRegistryClient,prepareDocumentWrite,RegistryClientFailure} from '../src/app/registryClient';
+import {makeBackup} from '../src/utils/backup';
+const profile=randomUUID(),operation=randomUUID(),document=makeBackup({theme:'light',budgetGroups:[],transactions:[],budgetPlans:[],contacts:[],loans:[],wallets:[]});
+let calls=0,status=200,fail=false,reply:any={profiles:[{id:profile,label:'Prueba €',revision:0}],financialAccess:false},body='';
+const request:typeof fetch=async(url,options)=>{
+ calls++;assert.ok(String(url).startsWith('/test/api/identity/registry/'));
+ assert.equal(options?.credentials,'same-origin');assert.equal(options?.redirect,'error');assert.equal(options?.cache,'no-store');
+ body=String(options?.body??'');if(fail)throw Error('SECRET_MUST_NOT_LEAK');
+ return new Response(JSON.stringify(reply),{status,headers:{'content-type':'application/json'}});
+};
+const client=createRegistryClient('/test/',request),denied=(code:string)=>(e:any)=>e instanceof RegistryClientFailure&&e.code===code;
+assert.throws(()=>createRegistryClient('//attacker.invalid/'),denied('INVALID_REQUEST'));
+assert.equal((await client.profiles())[0].label,'Prueba €');
+reply={profiles:[{id:profile,label:'x',revision:0},{id:profile,label:'y',revision:0}],financialAccess:false};await assert.rejects(client.profiles(),denied('UNAVAILABLE'));
+reply={revision:0,document:null};assert.deepEqual(await client.read(profile),reply);
+const prepared=prepareDocumentWrite(document,0,operation),before=calls;
+document.theme='dark';assert.equal(prepared.document.theme,'light');assert.equal(calls,before);
+reply={revision:1,replayed:false};assert.deepEqual(await client.write(profile,prepared),reply);
+assert.deepEqual(Object.keys(JSON.parse(body)).sort(),['document','expectedRevision','operationId']);
+assert.equal(JSON.parse(body).operationId,operation);
+status=409;await assert.rejects(client.write(profile,prepared),denied('CONFLICT'));
+status=401;await assert.rejects(client.profiles(),denied('SESSION_REQUIRED'));
+status=200;fail=true;const previous=calls;await assert.rejects(client.write(profile,prepared),denied('UNKNOWN_OUTCOME'));assert.equal(calls,previous+1);
+fail=false;reply={revision:1,replayed:true};assert.deepEqual(await client.write(profile,prepared),reply);assert.equal(JSON.parse(body).operationId,operation);
+reply={revision:99,replayed:false};await assert.rejects(client.write(profile,prepared),denied('UNKNOWN_OUTCOME'));
+console.log(JSON.stringify({passed:true,checks:['same-origin cookie transport','response validation','explicit preparation without import','immutable input snapshot','CAS conflicts','expired session','no automatic write retry','same operation reconciliation','ambiguous result rejected']}));

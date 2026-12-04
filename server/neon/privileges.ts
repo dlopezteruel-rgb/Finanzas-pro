@@ -1,8 +1,24 @@
 import {NeonFailure} from './approval';
 
-export function verifyPrivileges(report: any, expectedLogin = 'finanzas_runtime'): void {
+/** Validate existing restricted logins BEFORE migration can commit a schema. */
+export function verifyProvisionedRoles(report:any):void {
+  const reject=()=>{throw new NeonFailure('TARGET_REFUSED');};
+  if(!report||report.login!=='neondb_owner'||report.role!=='neondb_owner'||report.database!=='neondb'||report.databaseOwner!=='neondb_owner'||!/^18\d{4}$/.test(report.serverVersion)||!Array.isArray(report.roles)||!Array.isArray(report.memberships)||!Array.isArray(report.restrictedPrivileges))reject();
+  for(const name of ['finanzas_migrator','finanzas_runtime']){
+    const roles=report.roles.filter((r:any)=>r.name===name),privileges=report.restrictedPrivileges.filter((r:any)=>r.name===name);
+    if(roles.length!==1||roles[0].login!==true||['superuser','bypassrls','createDb','createRole','replication','inherit'].some(k=>roles[0][k]!==false)||report.memberships.some((m:any)=>m.start===name)||privileges.length!==1||privileges[0].connect!==true)reject();
+    const p=privileges[0];
+    if(name==='finanzas_migrator'&&p.databaseCreate!==true)reject();
+    if(name==='finanzas_runtime'&&(['databaseCreate','temp','publicCreate'].some(k=>p[k]!==false)||['ownedDatabases','ownedSchemas','ownedObjects','ownedFunctions'].some(k=>p[k]!==0)))reject();
+  }
+}
+
+export type BackendTlsPolicy = 'required' | 'observe-neon-proxy';
+/** Backend TLS is a separate observation from mandatory client libpq TLS.
+ * Only the Neon runner opts into proxy observations; local tests remain strict. */
+export function verifyPrivileges(report: any, expectedLogin = 'finanzas_runtime', backendTls:BackendTlsPolicy='required'): void {
   const reject = () => { throw new NeonFailure('TARGET_REFUSED'); };
-  if (!report || report.login !== expectedLogin || report.role !== expectedLogin || report.database !== 'neondb' || !/^18\d{4}$/.test(report.serverVersion) || report.ssl?.enabled !== true || !Array.isArray(report.roles) || !Array.isArray(report.memberships)) reject();
+  if (!['required','observe-neon-proxy'].includes(backendTls) || !report || report.login !== expectedLogin || report.role !== expectedLogin || report.database !== 'neondb' || !/^18\d{4}$/.test(report.serverVersion) || typeof report.ssl?.enabled !== 'boolean' || backendTls==='required'&&report.ssl.enabled!==true || !Array.isArray(report.roles) || !Array.isArray(report.memberships)) reject();
   for (const name of ['finanzas_runtime','finanzas_migrator']) {
     const matches = report.roles.filter((r: any) => r.name === name);
     if (matches.length !== 1 || ['superuser','bypassrls','createDb','createRole','replication','inherit'].some(k => matches[0][k] !== false) || report.memberships.some((m: any) => m.start === name)) reject();
