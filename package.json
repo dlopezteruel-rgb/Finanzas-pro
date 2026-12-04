@@ -32,7 +32,17 @@
     "test:native:engine": "python3 scripts/native/sqlcipher.integration.py",
     "test:ui:native-vault": "node --import tsx scripts/nativeVault.browser.ts",
     "test:durability": "node --import tsx scripts/webDurability.browser.ts",
-    "test:postgres": "node --import tsx scripts/postgres/integration.ts"
+    "test:postgres": "node --import tsx scripts/postgres/integration.ts",
+    "test:registry:local": "node --import tsx scripts/postgres/registry.integration.ts && node --import tsx scripts/registryIdentity.integration.ts",
+    "test:registry:client": "node --import tsx scripts/registryClient.integration.ts",
+    "test:registry:sync": "node --import tsx scripts/registrySync.integration.ts",
+    "test:registry:activation": "node --import tsx scripts/registryActivation.integration.ts",
+    "test:registry:browser": "npm run build && node --import tsx scripts/registrySync.browser.ts",
+    "test:registry:full": "node --import tsx scripts/registryFullStack.integration.ts",
+    "test:ui:redesign": "npm run build && node --import tsx scripts/redesign.browser.ts",
+    "test:neon:local": "node --import tsx scripts/neon/libpq.integration.ts",
+    "neon:plan": "node --import tsx scripts/neon/runner.ts plan",
+    "neon:run": "node --import tsx scripts/neon/runner.ts run"
   },
   "dependencies": {
     "@capacitor/android": "8.6.2",
@@ -74,5 +84,10 @@
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
     "@types/pg": "8.23.1"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "tar": "8.1.2",
+    "ws": "8.23.1"
   }
 }

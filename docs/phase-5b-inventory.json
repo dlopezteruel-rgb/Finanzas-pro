@@ -3,13 +3,13 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1200,
-    "review": 3721,
-    "translation-key": 1577,
-    "ui-message-candidate": 404,
-    "attribute-internal": 2229,
-    "visible-text": 76,
-    "visible-attribute": 11
+    "type-or-import": 1226,
+    "review": 3778,
+    "attribute-internal": 2247,
+    "translation-key": 1580,
+    "ui-message-candidate": 409,
+    "visible-text": 78,
+    "visible-attribute": 14
   },
   "visibleLiterals": [
     {
@@ -212,7 +212,13 @@
     },
     {
       "file": "src/components/PartidaSelector.tsx",
-      "line": 55,
+      "line": 27,
+      "text": ":",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/PartidaSelector.tsx",
+      "line": 56,
       "text": "GASTO",
       "decision": "Overinclusive AST candidate: internal conditional operand; the displayed branch uses translated keys"
     },
@@ -226,6 +232,18 @@
       "file": "src/components/PeriodSelector.tsx",
       "line": 58,
       "text": "›",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/PeriodSelector.tsx",
+      "line": 62,
+      "text": ":",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/PeriodSelector.tsx",
+      "line": 70,
+      "text": ":",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
@@ -327,6 +345,18 @@
     {
       "file": "src/components/PlanningView.tsx",
       "line": 249,
+      "text": ":",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/ProfileSync.tsx",
+      "line": 28,
+      "text": "—",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/ProfileSync.tsx",
+      "line": 29,
       "text": ":",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
@@ -552,58 +582,58 @@
     {
       "file": "server.ts",
       "policy": "API and prompts protected; localize owned presentation at the UI boundary only",
-      "sourceSha256": "529f50be8010ecbf51cc8029f6ae8976e63c101016fcf39c432caf4fecf3fe7f",
+      "sourceSha256": "3a108f7ca44e4f4d21b1170c904c4193a335805058c53b0a080f01c1345e09ae",
       "counts": {
-        "type-or-import": 12,
-        "review": 18,
+        "type-or-import": 14,
+        "review": 19,
         "ui-message-candidate": 4
       },
       "visibleCandidateLines": [
-        47,
-        49,
-        54,
-        61
+        50,
+        52,
+        57,
+        64
       ],
       "presentationCalls": []
     },
     {
       "file": "src/App.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "4c4346b8e3ced391d562ceec93c8e224d2573c236784816ed38dc13ccfd471ca",
+      "sourceSha256": "a84c6241a67eb02d35c82f515b7a5e6cdb2c798fa3021ed12a84a673bf64dd9a",
       "counts": {
-        "type-or-import": 63,
+        "type-or-import": 64,
         "review": 99,
         "translation-key": 50,
         "ui-message-candidate": 29,
-        "attribute-internal": 95
+        "attribute-internal": 93
       },
       "visibleCandidateLines": [
-        137,
-        198,
+        138,
         199,
-        212,
-        214,
-        347,
-        349,
-        353,
-        381,
-        401,
-        455,
-        522,
-        528,
-        544,
-        550,
-        560,
-        564,
-        577,
-        580,
-        584,
-        695,
-        697,
+        200,
+        213,
+        215,
+        348,
+        350,
+        354,
+        382,
+        402,
+        456,
+        523,
+        529,
+        545,
+        551,
+        561,
+        565,
+        578,
+        581,
+        585,
         702,
-        703,
         704,
-        705
+        709,
+        710,
+        711,
+        712
       ],
       "presentationCalls": []
     },
@@ -658,6 +688,28 @@
       "sourceSha256": "2890e0fb6b7de94ef5b4ca5ad40640869cee3787cdbe5c6c3fdd7e3584b12da0",
       "counts": {
         "type-or-import": 2
+      },
+      "visibleCandidateLines": [],
+      "presentationCalls": []
+    },
+    {
+      "file": "src/app/registryClient.ts",
+      "policy": "Review each candidate; not presumed translated",
+      "sourceSha256": "40e44fae1523223417e62bee1c2a76af25dc737efe92625571ba323c9ab8cde4",
+      "counts": {
+        "type-or-import": 8,
+        "review": 38
+      },
+      "visibleCandidateLines": [],
+      "presentationCalls": []
+    },
+    {
+      "file": "src/app/registrySync.ts",
+      "policy": "Review each candidate; not presumed translated",
+      "sourceSha256": "da422731ccdc9b607d19334a7076457fe0847953422253f31f35ffee674f83ca",
+      "counts": {
+        "type-or-import": 4,
+        "review": 10
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -755,12 +807,12 @@
     {
       "file": "src/components/BudgetWorkspace.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "c082759387792b009e7c580232b0c2909def3ee9b6c649e77e3b980ae821a026",
+      "sourceSha256": "dbdfc1fff12aa0faea4f75c0fd679350a2946656c2b54b8c6fff57b64a579245",
       "counts": {
         "type-or-import": 5,
         "review": 14,
         "attribute-internal": 21,
-        "translation-key": 4
+        "translation-key": 5
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -974,11 +1026,11 @@
     {
       "file": "src/components/DashboardView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "d52d482ff365a0176be406761fba281e5eafdce592712205289d5b822c40f5fe",
+      "sourceSha256": "fc60544d44eaf23b585f83dba364af860648c85f939897d7bbfd87709951ffba",
       "counts": {
         "type-or-import": 10,
         "review": 15,
-        "attribute-internal": 109,
+        "attribute-internal": 115,
         "translation-key": 29,
         "visible-text": 1
       },
@@ -1085,10 +1137,10 @@
     {
       "file": "src/components/Header.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "875c5ac8d58fff0e0d64676f5fdc654627ad90e231cbfff57a8ee910a296dc2b",
+      "sourceSha256": "b0029a08761e21df296ca2bc7222cfa1bc6fdcf542e25f4f41e696016806c5e3",
       "counts": {
         "type-or-import": 8,
-        "review": 5,
+        "review": 13,
         "attribute-internal": 27,
         "translation-key": 15
       },
@@ -1307,32 +1359,36 @@
     {
       "file": "src/components/PartidaSelector.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "4b589e2e1720c8d6a998d6230a99120e7ed90014e82aca541ebf2a926bf5e4f0",
+      "sourceSha256": "a8583a42b0d81e44072517a7c3ff97a348c8dbbe5578c42df22cc914682d7eaf",
       "counts": {
         "type-or-import": 5,
         "review": 4,
-        "attribute-internal": 43,
         "translation-key": 15,
-        "visible-attribute": 1
+        "attribute-internal": 43,
+        "visible-attribute": 2
       },
       "visibleCandidateLines": [
-        55
+        27,
+        56
       ],
       "presentationCalls": []
     },
     {
       "file": "src/components/PeriodSelector.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "94b2471d8987c30ac1639d5a4ecfe8a8b7d36f94f36ffe59ddf7ec2516297cd5",
+      "sourceSha256": "a56e60e0981d2fbcd4ddccdccd5691a23a9fa128d63ca331c2a5b8a23dc7d989",
       "counts": {
         "type-or-import": 4,
         "attribute-internal": 6,
-        "translation-key": 15,
-        "visible-text": 2
+        "translation-key": 17,
+        "visible-text": 2,
+        "visible-attribute": 2
       },
       "visibleCandidateLines": [
         31,
-        58
+        58,
+        62,
+        70
       ],
       "presentationCalls": [
         {
@@ -1455,6 +1511,23 @@
           "name": "formatCurrency"
         }
       ]
+    },
+    {
+      "file": "src/components/ProfileSync.tsx",
+      "policy": "Review each candidate; not presumed translated",
+      "sourceSha256": "a4025a6d91490a0d2b2ac8a8e9e80120ca6e738a088ef6dcf66b2ab8e29fa101",
+      "counts": {
+        "type-or-import": 8,
+        "ui-message-candidate": 5,
+        "attribute-internal": 14,
+        "visible-text": 2
+      },
+      "visibleCandidateLines": [
+        19,
+        28,
+        29
+      ],
+      "presentationCalls": []
     },
     {
       "file": "src/components/QuickNaturalLanguageInput.tsx",
@@ -2079,9 +2152,9 @@
     {
       "file": "src/main.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "3bf4f2e324df038d36e436764499903ce3a16f8ad3b791f1f62638bf8164c4bb",
+      "sourceSha256": "2bb6c32aaa97fbf26339b50d9383f6f14a0d78069dd63237a2845f9da4272b67",
       "counts": {
-        "type-or-import": 6,
+        "type-or-import": 7,
         "review": 3
       },
       "visibleCandidateLines": [],
@@ -2338,9 +2411,9 @@
     {
       "file": "src/tests.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "7088757c8e3ef7cd724cd6ae7e6e78d1d74027707e91396e4478ac8571422400",
+      "sourceSha256": "5b7614c0bbc9c9ecf0db49fbbe7275d519601d21f58fb2c73950010d488727cb",
       "counts": {
-        "type-or-import": 59
+        "type-or-import": 61
       },
       "visibleCandidateLines": [],
       "presentationCalls": []

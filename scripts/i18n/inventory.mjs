@@ -1,7 +1,7 @@
 import {parseSync} from 'rolldown/utils';
 import {readFileSync,readdirSync,writeFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
-export function sourceFiles(dir='src') { return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?sourceFiles(path.join(dir,e.name)):/\.tsx?$/.test(e.name)&&!/\.test\.tsx?$/.test(e.name)&&!e.name.endsWith('.d.ts')?[path.join(dir,e.name)]:[]); }
+export function sourceFiles(dir='src') { return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?sourceFiles(path.join(dir,e.name)):/\.tsx?$/.test(e.name)&&!/\.test\.tsx?$/.test(e.name)&&!e.name.endsWith('.d.ts')?[path.join(dir,e.name).split(path.sep).join('/')]:[]); }
 export function inventoryFile(file, source = readFileSync(file,'utf8')) {
  const ast=parseSync(file,source,{lang:file.endsWith('tsx')?'tsx':'ts'});
  if(ast.errors.length)throw Error(`${file}: ${JSON.stringify(ast.errors)}`);

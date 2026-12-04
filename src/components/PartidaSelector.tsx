@@ -22,10 +22,11 @@ export function PartidaSelector({ groups, transactions, type, value, onChange }:
   useEffect(() => { list.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' }); }, [active]);
   const choose = (code: string) => { onChange(code); setOpen(false); trigger.current?.focus(); };
   const close = () => { setOpen(false); trigger.current?.focus(); };
+  const selectedLabel=(current?catalogNames.item(current):undefined) ?? transactions.find(t=>t.type===type&&t.code===value)?.subcategoryName ?? (value?uiText("partida_selector.partida_historica_fuera_del_catalogo"):uiText("partida_selector.selecciona_una_partida"));
   return <div className="space-y-2">
-    <button ref={trigger} type="button" aria-label={uiText("partida_selector.seleccionar_partida_presupuestaria")} aria-expanded={open} aria-controls={open ? `${id}-options` : undefined} aria-haspopup="listbox"
+    <button ref={trigger} type="button" aria-label={uiText("partida_selector.seleccionar_partida_presupuestaria")+': '+selectedLabel} aria-expanded={open} aria-controls={open ? `${id}-options` : undefined} aria-haspopup="listbox"
       onClick={() => setOpen(v => !v)} className="w-full text-left bg-[#0c0f17] border border-white/10 rounded-xl px-3 py-2.5">
-      {(current?catalogNames.item(current):undefined) ?? transactions.find(t=>t.type===type&&t.code===value)?.subcategoryName ?? (value?uiText("partida_selector.partida_historica_fuera_del_catalogo"):uiText("partida_selector.selecciona_una_partida"))}
+      {selectedLabel}
     </button>
     {open && <div className="space-y-2 border border-sky-500/30 rounded-xl p-3 bg-[#0c0f17]" onKeyDown={e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }

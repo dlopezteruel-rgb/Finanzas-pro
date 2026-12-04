@@ -51,7 +51,7 @@ export function BudgetWorkspace({ planning, catalog, navigate, locked,onFeatureI
             : event.key === 'ArrowRight' ? (index + 1) % tabs.length
             : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : null;
           if (next !== null) { event.preventDefault(); buttons.current[tabs[next].id]?.focus({ preventScroll: true }); }
-        }}>{uiText(tab.label)}</button>)}
+        }}>{uiText(tab.id==='catalog'?tab.accessibleLabel:tab.label)}</button>)}
     </div>
     <div id="budget-panel-planning" role="tabpanel" aria-labelledby="budget-tab-planning" tabIndex={0} hidden={selected !== 'planning'}>{planning}</div>
     <div id="budget-panel-catalog" role="tabpanel" aria-labelledby="budget-tab-catalog" tabIndex={0} hidden={selected !== 'catalog'}>

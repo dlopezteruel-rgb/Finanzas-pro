@@ -76,13 +76,25 @@ test('Auth0 signup and recovery delegate to email Universal Login, never a passw
 test('Auth0 application session survives a new server instance with the same protected cookie key',async()=>{const a=await fixture();await a.start();await a.callback();const before=await(await a.request('/api/identity/session')).json();const jar=new Map(a.jar);await a.close();const b=await fixture();try{
  for(const[k,v]of jar)b.jar.set(k,v);const after=await(await b.request('/api/identity/session')).json();assert.equal(after.session.sessionReference,before.session.sessionReference);assert.deepEqual(after.session.identity,before.session.identity);assert.equal(after.financialAccess,false);
  }finally{await b.close();}});
-test('Auth0 adds only the audited identity mount to the original financial server',async()=>{
- const {readFileSync}=await import('node:fs');let source=readFileSync('server.ts','utf8');for(const line of ["import {readAuthConfig} from './server/identity/config';\n","import {createIdentityRouter} from './server/identity/router';\n","app.use(createIdentityRouter(readAuthConfig(process.env)));\n"]){assert.equal(source.includes(line),true);source=source.replace(line,'');}
+test('Auth0 and optional local registry retain the original financial server bytes',async()=>{
+ const {readFileSync}=await import('node:fs');let source=readFileSync('server.ts','utf8');for(const line of ["import {readAuthConfig} from './server/identity/config';\n","import {createIdentityRouter} from './server/identity/router';\n","import {configuredApplicationRegistry} from './server/registry/remoteConfig';\n","const registry=await configuredApplicationRegistry(process.env);\n","app.use(createIdentityRouter(readAuthConfig(process.env),undefined,registry));\n"]){assert.equal(source.includes(line),true);source=source.replace(line,'');}
+ for(const line of ["import {createServer as createHttpServer} from 'node:http';\n","  const httpServer = createHttpServer(app);\n"]){assert.ok(source.includes(line));source=source.replace(line,'');}
+ assert.ok(source.includes('server: { middlewareMode: true, ws: { server: httpServer } }'));
+ source=source.replace('server: { middlewareMode: true, ws: { server: httpServer } }','server: { middlewareMode: true }');
+ assert.ok(source.includes("httpServer.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',"));
+ source=source.replace("httpServer.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',","app.listen(PORT, '0.0.0.0',");
  assert.equal(createHash('sha256').update(source).digest('hex'),'ed3b4ae2cceafd2cd51370a4ce4279dd6bc621b63cca19804eb7ae6a883406e6');
 });
-test('Auth0 dependency addition preserves every existing locked version and integrity',async()=>{
+test('Auth0 dependency addition preserves locked dependencies except explicitly reviewed security updates',async()=>{
  const {readFileSync}=await import('node:fs');const {execFileSync}=await import('node:child_process');const before=JSON.parse(execFileSync('git',['show','40c16e6602bef8338d43fd833fe578fced9d670f:package-lock.json'],{encoding:'utf8'})).packages;
- const after=JSON.parse(readFileSync('package-lock.json','utf8')).packages;for(const[p,v]of Object.entries(before)as [string,any][]){if(!p)continue;assert.equal(after[p]?.version,v.version,p);assert.equal(after[p]?.integrity,v.integrity,p);}
+ const after=JSON.parse(readFileSync('package-lock.json','utf8')).packages;
+ const reviewed=JSON.parse(readFileSync('docs/security-lock-review.json','utf8')).changes;
+ assert.deepEqual(Object.keys(reviewed).sort(),['@isaacs/fs-minipass','chownr','cross-spawn','minizlib','tar','ws','yallist'].map(p=>'node_modules/'+p).sort());
+ for(const[p,v]of Object.entries(before)as [string,any][]){if(!p)continue;
+  const change=reviewed[p];
+  if(change){assert.deepEqual({version:v.version,integrity:v.integrity},change.before,p);assert.deepEqual(after[p]?{version:after[p].version,integrity:after[p].integrity}:null,change.after,p);}
+  else{assert.equal(after[p]?.version,v.version,p);assert.equal(after[p]?.integrity,v.integrity,p);}
+ }
  assert.equal(after['node_modules/express-openid-connect'].version,'3.4.0');
 });
 test('Auth0 cookie is an authenticated JWE; tampering or another application is rejected',async()=>{

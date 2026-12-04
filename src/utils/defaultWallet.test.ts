@@ -126,7 +126,7 @@ test('cartera: validación estricta 3.2 y ausencia de contaminación de formatos
 for (const version of ['2.5', '2.6', '2.7', '2.8', '2.9', '3.0', '3.1'] as const) test(`cartera: carga/restauración ${version}, ampliación a 3.2 y vuelta completa sin escrituras al leer`, async () => {
   let data = fixture();
   if (version >= '2.9') data = savePlanning(data, '2026-10', [{ type: 'GASTO', code: 'g', amountCents: 1000 }], 0, planningScope(data, '2026-10'));
-  if (version >= '3.0') data = applyAutomationPreview(data, previewAutomation(data, { kind: 'copy', source: '2026-10', first: '2026-11', last: '2026-11', keys: ['GASTO:g'], savings: false, overwrite: [] }));
+  if (version >= '3.0') { const now=new Date('2026-10-15T12:00:00Z'); data = applyAutomationPreview(data, previewAutomation(data, { kind: 'copy', source: '2026-10', first: '2026-11', last: '2026-11', keys: ['GASTO:g'], savings: false, overwrite: [] },now),now); }
   if (version === '3.1') data = { ...data, intelligentFinance: { recurringRules: [], occurrences: [], obligations: [] } };
   const backup = parseBackup(JSON.stringify({ ...makeBackup(data), version })); const storage = new MemoryStorage(); storage.setItem(DATA_KEY, JSON.stringify(backup));
   const raw = storage.getItem(DATA_KEY), writes = storage.writes; const store = new FinanceStore(storage, fixture(), async write => write());

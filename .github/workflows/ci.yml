@@ -43,6 +43,8 @@ jobs:
         run: node scripts/ci/run-check.mjs tools
       - name: Pruebas unitarias completas
         run: node scripts/ci/run-check.mjs unit
+      - name: Sincronización explícita y recuperación de respuestas perdidas
+        run: node --import tsx scripts/registryClient.integration.ts && node --import tsx scripts/registrySync.integration.ts
       - name: Conservar logs y resúmenes
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24
@@ -104,6 +106,8 @@ jobs:
         run: node scripts/ci/resolve-browser.mjs
       - name: Batería completa Chromium y axe estricta
         run: node scripts/ci/run-check.mjs browser
+      - name: Diseño adaptable y sincronización revisada
+        run: node --import tsx scripts/redesign.browser.ts && node --import tsx scripts/registrySync.browser.ts
       - name: Conservar diagnóstico del fallo
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24
@@ -144,11 +148,19 @@ jobs:
         run: npm run test:postgres
       - name: Verificar evidencia del motor y SHA limpio
         run: node --import tsx scripts/postgres/verify.ts
+      - name: Libpq 18 strict y planes Neon, sólo laboratorio ficticio
+        run: npm run test:neon:local
+      - name: Verificar evidencia de etapa A sin atribuir resultados a Neon
+        run: node --import tsx scripts/neon/verify.ts
+      - name: Perfiles, migración 002, aislamiento e identidad
+        run: npm run test:registry:local && npm run test:registry:activation
       - name: Conservar informe sin credenciales ni archivos de base de datos
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: postgres-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ci-artifacts/postgres/*.json
+          path: |
+            ci-artifacts/postgres/*.json
+            ci-artifacts/neon/*.json
           retention-days: 7
           if-no-files-found: warn

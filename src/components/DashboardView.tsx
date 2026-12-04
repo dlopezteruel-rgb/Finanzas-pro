@@ -159,7 +159,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* 4. Revolut Compact Widget Cards (Horizontal / Grid) */}
       <div className="home-kpis grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Widget 1: Presupuesto Restante */}
-        <div
+        <div role="button" tabIndex={0} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.currentTarget.click();}}}
           onClick={() => onNavigateToTab('budgets')}
           className="bg-[#141926] hover:bg-[#181f30] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between transition-colors cursor-pointer"
         >
@@ -184,7 +184,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Widget 2: Balance Previsto vs Real */}
-        <div
+        <div role="button" tabIndex={0} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.currentTarget.click();}}}
           onClick={() => onNavigateToTab('budgets')}
           className="bg-[#141926] hover:bg-[#181f30] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between transition-colors cursor-pointer"
         >
@@ -207,7 +207,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Widget 3: Deudas Activas */}
-        <div
+        <div role="button" tabIndex={0} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.currentTarget.click();}}}
           onClick={() => onNavigateToTab('loans')}
           className="bg-[#141926] hover:bg-[#181f30] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between transition-colors cursor-pointer"
         >

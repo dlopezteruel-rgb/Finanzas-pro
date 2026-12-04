@@ -2,9 +2,11 @@ import express,{type Request,type Response,type NextFunction} from 'express';
 import {auth,type ConfigParams} from 'express-openid-connect';
 import {randomUUID} from 'node:crypto';
 import type {AuthConfig} from './config';
+import {createRegistryRouter} from '../registry/router';
+import type {RegistryBackend,RegistrySession} from '../registry/service';
 const expectedKey=Symbol('reauth-subject');
 const locales:Record<string,string>={es:'es',en:'en',it:'it',fr:'fr',pt:'pt-PT'};
-export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams['customFetch']){
+export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams['customFetch'],registry?:RegistryBackend){
  const router=express.Router(),p=config.prefix;
  router.use((req,res,next)=>{if(req.path===p||req.path.startsWith(p+'/')){res.set({'Cache-Control':'no-store','Pragma':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});}next();});
  if(!config.ready){
@@ -23,7 +25,7 @@ export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams[
  router.use(p,sameOrigin);
  router.use(p,express.urlencoded({extended:false,limit:'2kb'}));
  const sdkConfig:ConfigParams={customFetch:transport,authRequired:false,auth0Logout:true,attemptSilentLogin:false,enableTelemetry:false,
-  issuerBaseURL:config.issuer,baseURL:config.origin,clientID:config.clientID,clientSecret:config.clientSecret,secret:config.secret,
+  issuerBaseURL:config.issuer,baseURL:config.origin,clientID:config.clientID,clientSecret:config.clientSecret,clientAuthMethod:config.clientAuthMethod,secret:config.secret,
   getLoginState:req=>({returnTo:config.access,...((req as Request&{[expectedKey]?:string})[expectedKey]?{expectedSubject:(req as Request&{[expectedKey]?:string})[expectedKey]}:{})}),
   authorizationParams:{response_type:'code',response_mode:'query',scope:'openid profile email'},
   routes:{login:false,logout:false,callback:p+'/callback',postLogoutRedirect:config.access},
@@ -35,12 +37,19 @@ export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams[
    if(state.expectedSubject&&(c.sub!==state.expectedSubject||!Number.isFinite(c.auth_time)||Date.now()/1000-Number(c.auth_time)>60))throw Error('REAUTH_IDENTITY_MISMATCH');
    // No API access/refresh token is needed for this identity-only surface.
    const providerCeiling=typeof session.sessionExpiresAt==='number'?session.sessionExpiresAt*1000-30000:Infinity;
+   const deadline=Math.min(Number(c.exp)*1000,Date.now()+900000,providerCeiling);
+   const binding=registry?await registry.sessionBinding({issuer:config.issuer,subject:c.sub,expiresAtMs:deadline}):null;
    return {id_token:session.id_token,access_token:'',refresh_token:'',token_type:'',expires_at:'',sid:session.sid,
     ...(session.sessionExpiresAt!==undefined?{sessionExpiresAt:session.sessionExpiresAt}:{}),
-    reference:randomUUID(),deadline:Math.min(Number(c.exp)*1000,Date.now()+900000,providerCeiling)};
+    reference:randomUUID(),deadline,registryUserId:binding?.userId??null,registryEpoch:binding?.authorizationEpoch??null};
   }};
  const sdk=auth(sdkConfig);
  router.use((req,res,next)=>req.path.startsWith(p+'/')?sdk(req,res,next):next());
+ router.use(p+'/registry',createRegistryRouter(registry,config.origin,(req):RegistrySession|null=>{
+  const c=validClaims(req),s=(req as unknown as Record<string,any>)[COOKIE];
+  if(!c||!req.oidc.isAuthenticated()||!s||!(s.deadline>Date.now())||typeof c.sub!=='string'||typeof s.registryUserId!=='string'||!Number.isSafeInteger(s.registryEpoch))return null;
+  return {issuer:config.issuer,subject:c.sub,expiresAtMs:s.deadline,userId:s.registryUserId,authorizationEpoch:s.registryEpoch};
+ }));
  router.get(p+'/session',(req,res)=>{
   const c=validClaims(req),s=(req as unknown as Record<string,any>)[COOKIE];
   const methods={email:!!config.connections.email,google:!!config.connections.google,apple:!!config.connections.apple};

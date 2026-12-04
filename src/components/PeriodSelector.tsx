@@ -59,7 +59,7 @@ export function PeriodSelector({
         ›
       </button>
       <button
-        aria-label={uiText("period_selector.elegir_mes_y_ano")}
+        aria-label={uiText("period_selector.fecha")+': '+uiText("period_selector.elegir_mes_y_ano")}
         onClick={() => {
           setYear(month.slice(0, 4));
           setNumber(month.slice(5));
@@ -67,7 +67,7 @@ export function PeriodSelector({
         }}
       >{uiText("period_selector.fecha")}</button>
       <button
-        aria-label={uiText("period_selector.ir_al_mes_actual")}
+        aria-label={uiText("period_selector.hoy")+': '+uiText("period_selector.ir_al_mes_actual")}
         onClick={() => onChange(currentMonth())}
       >{uiText("period_selector.hoy")}</button>
       {open && (

@@ -436,7 +436,7 @@ test(
             true,
           );
           await p
-            .getByRole("button", { name: "Ir al mes actual", exact: true })
+            .getByRole("button", { name: "Hoy: Ir al mes actual", exact: true })
             .click();
           assert.deepEqual(await snapshot(p), before);
           await nav(p, "Presupuestos");
@@ -1340,7 +1340,7 @@ test(
               await nav(p, "Asistente");
               await check("asistente");
               await p
-                .getByRole("button", { name: "Elegir mes y año", exact: true })
+                .getByRole("button", { name: "Fecha: Elegir mes y año", exact: true })
                 .click();
               assert.equal(
                 await review(p, "Elegir mes y año").evaluate((el) =>

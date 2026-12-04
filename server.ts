@@ -1,5 +1,7 @@
 import {readAuthConfig} from './server/identity/config';
 import {createIdentityRouter} from './server/identity/router';
+import {configuredApplicationRegistry} from './server/registry/remoteConfig';
+import {createServer as createHttpServer} from 'node:http';
 import express, { Request, Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -21,7 +23,8 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 const paths = applicationPaths(process.env.APP_BASE_PATH);
 
-app.use(createIdentityRouter(readAuthConfig(process.env)));
+const registry=await configuredApplicationRegistry(process.env);
+app.use(createIdentityRouter(readAuthConfig(process.env),undefined,registry));
 app.use(express.json());
 if (paths.home !== '/') {
   app.get(paths.home.slice(0, -1), (req, res, next) => {
@@ -105,9 +108,10 @@ Pregunta o petición del usuario: "${message}"
 });
 
 async function start() {
+  const httpServer = createHttpServer(app);
   if (!isProduction) {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, ws: { server: httpServer } },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -118,7 +122,7 @@ async function start() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, isProduction ? '0.0.0.0' : 'localhost', () => {
     console.log(`FinanZas Pro running on http://localhost:${PORT}`);
   });
 }

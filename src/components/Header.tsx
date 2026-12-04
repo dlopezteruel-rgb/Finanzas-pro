@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n';
 import { LanguageSelector } from './LanguageSelector';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { Brand } from './Brand';
 import { PeriodSelector } from './PeriodSelector';
 import { Calendar, Download, Upload, RotateCcw, MoreHorizontal, ChevronDown, Check, Sparkles, Trash2, Sun, Moon } from 'lucide-react';
@@ -36,6 +36,26 @@ export const Header: React.FC<HeaderProps> = ({
   onClearAllData,
 }) => {
   const { t } = useI18n();
+  const header = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const element = header.current;
+    const app = element?.closest<HTMLElement>('.finance-app');
+    if (!element || !app) return;
+    // Native status banners and translated text can move the sticky header.
+    const update = () => app.style.setProperty('--header-bottom', `${Math.max(0, element.getBoundingClientRect().bottom)}px`);
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    observer.observe(document.body);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      app.style.removeProperty('--header-bottom');
+    };
+  }, []);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuPanel = useRef<HTMLDivElement>(null);
   const [showMenu, setShowMenu] = useState(false);
@@ -49,7 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 
   return (
-    <header className="app-header sticky top-0 z-40 border-b">
+    <header ref={header} className="app-header sticky top-0 z-40 border-b">
       <div className="app-shell app-header-inner">
         <span className="header-brand"><Brand description /></span>
         <div className="header-period"><PeriodSelector month={currentMonthYear} periods={availableMonths} onChange={onChangeMonthYear}/></div>

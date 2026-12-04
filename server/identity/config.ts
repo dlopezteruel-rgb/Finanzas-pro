@@ -17,7 +17,9 @@ export function readAuthConfig(env: Record<string,string|undefined>) {
     const connection=(key:string)=>{const v=env[key];if(!v)return null;if(!/^[A-Za-z0-9_-]{1,100}$/.test(v))throw Error();return v;};
     const connections={email:connection('AUTH0_EMAIL_CONNECTION'),google:connection('AUTH0_GOOGLE_CONNECTION'),apple:connection('AUTH0_APPLE_CONNECTION')};
     if(!Object.values(connections).some(Boolean))throw Error();
+    const clientAuthMethod=env.AUTH0_CLIENT_AUTH_METHOD??'client_secret_basic';
+    if(!['client_secret_basic','client_secret_post'].includes(clientAuthMethod))throw Error();
     return {ready:true as const,access,prefix,origin:origin.origin,issuer:issuer.origin+'/',clientID:env.AUTH0_CLIENT_ID!,
-      clientSecret:env.AUTH0_CLIENT_SECRET!,secret:env.AUTH0_SESSION_SECRET!,connections,secure:origin.protocol==='https:'};
+      clientSecret:env.AUTH0_CLIENT_SECRET!,clientAuthMethod,secret:env.AUTH0_SESSION_SECRET!,connections,secure:origin.protocol==='https:'};
   }catch{return {...disabled,reason:'configuration' as const};}
 }
