@@ -153,7 +153,7 @@ jobs:
       - name: Verificar evidencia de etapa A sin atribuir resultados a Neon
         run: node --import tsx scripts/neon/verify.ts
       - name: Perfiles, migración 002, aislamiento e identidad
-        run: npm run test:registry:local
+        run: npm run test:registry:local && npm run test:registry:activation
       - name: Conservar informe sin credenciales ni archivos de base de datos
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

@@ -23,3 +23,5 @@ La configuración de servidor incluida en esta entrega admite únicamente `local
 - Diseño: 32 superficies en cuatro anchuras y dos temas; controles de accesibilidad automatizados y navegación de teclado.
 
 La evidencia local no sustituye a la CI del commit que se integre ni acredita dispositivos físicos, carga de producción o sincronización financiera real con una cuenta del propietario.
+
+La preparación administrativa de perfiles también está implementada y probada: exige identidad verificada vigente del tenant de desarrollo, crea un perfil vacío sin importar datos, rechaza reasociaciones y prepara recuperación mediante bloqueo y revocación de sesiones. Siete comprobaciones locales pasaron. Esta preparación no ejecuta SQL remoto ni se expone a peticiones HTTP.

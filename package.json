@@ -36,6 +36,7 @@
     "test:registry:local": "node --import tsx scripts/postgres/registry.integration.ts && node --import tsx scripts/registryIdentity.integration.ts",
     "test:registry:client": "node --import tsx scripts/registryClient.integration.ts",
     "test:registry:sync": "node --import tsx scripts/registrySync.integration.ts",
+    "test:registry:activation": "node --import tsx scripts/registryActivation.integration.ts",
     "test:registry:browser": "npm run build && node --import tsx scripts/registrySync.browser.ts",
     "test:registry:full": "node --import tsx scripts/registryFullStack.integration.ts",
     "test:ui:redesign": "npm run build && node --import tsx scripts/redesign.browser.ts",

@@ -42,7 +42,10 @@ No se leen ni importan documentos del navegador o del almacén nativo.
   aislamiento A/B, lectura/escritura, recibos, cierre y revocación por época.
 - Auth0 real: inicio, cierre y correo verificado comprobados por navegador en
   development. Estas pruebas reales no vinculan todavía una cuenta a un perfil.
-- Stage B permanece cerrado y `financialAccess=false`. No se aplicó 002 en Neon.
+- La ventana autorizada del 04/12 aplicó 002 en Neon development y verificó
+  permisos directos y agrupados. Se restauró la copia previa en PostgreSQL 18.7.
+  La puerta operativa volvió a cerrarse; `financialAccess=false` permanece.
+  Véase `docs/phase-7b2a1-neon/financial-sync-2026-12-04.md`.
 
 La conexión por proceso prioriza aislamiento y autenticación estricta. No es una
 prueba de carga ni una certificación de rendimiento de producción. Antes de
@@ -60,6 +63,7 @@ un servidor confiable: los parámetros de identidad y GUC de actor no son creden
 | --- | --- | --- |
 | GET | `/profiles` | Solo perfiles del usuario vinculado y activo |
 | GET | `/profiles/:id/document` | Documento y revisión, o revisión 0 si no existe |
+| GET | `/profiles/:id/operations/:operationId` | Recibo confirmado, aislado por propietario |
 | PUT | `/profiles/:id/document` | `{operationId, expectedRevision, document}` |
 
 El guardado valida todo el documento antes de iniciar la transacción. El recibo
@@ -84,15 +88,14 @@ deshabilitado, CSRF, campos de actor falsificados y cookie manipulada.
 1. Preparar el transporte de servidor remoto con TLS y channel binding obligatorios,
    usando solo una credencial runtime. El archivo administrativo de cuatro URI
    no debe ser la configuración de la aplicación.
-2. Revisar/aplicar `002` en otra ventana de development. El ejecutor actual solo
-   permite la migración `001`; sus verificadores rechazan funciones definer y
-   tablas nuevas. Adaptarlos con una lista explícita, sin relajar el resto.
+2. `002` aplicada mediante un ejecutor acotado y verificadores explícitos. El
+   ejecutor genérico de 001 sigue sin admitir automáticamente la nueva migración.
 3. Auth0 de desarrollo ya está configurado en almacenamiento privado y verificado.
    Vincular una identidad de prueba real mediante un proceso administrativo
    revisado; no aceptar un UUID ni un correo aportado por el cliente como propiedad.
-4. Conectar el cliente de la aplicación, resolver conflictos y reconciliación
-   de recibos, y ofrecer una importación voluntaria del documento local. Nunca
-   sustituir o subir silenciosamente los datos existentes.
+4. Cliente conectado a la pantalla de sincronización explícita; recibos y CAS
+   probados. Falta validar el recorrido con el servidor remoto activado y una
+   identidad real provisionada. No hay envío ni sustitución automática.
 5. Revisar la política de cifrado y retención del documento financiero. Este
    candidato JSONB no implementa cifrado de aplicación ni borrado/retención.
 6. Probar el recorrido real completo y recuperación después de `002` antes de
@@ -100,3 +103,9 @@ deshabilitado, CSRF, campos de actor falsificados y cookie manipulada.
 
 No provisionar usuarios reales, cambiar grants ni activar el backend como
 consecuencia de una simple petición HTTP de inicio de sesión.
+
+`activation.ts` prepara, sin ejecutar, una asociación explícita a un perfil vacío
+desde la identidad del servidor verificada y vigente del tenant de desarrollo.
+No está expuesto por HTTP. Su recuperación deshabilita usuario y perfil e
+incrementa la época de autorización, preservando documentos y recibos. Las
+pruebas locales verifican idempotencia, conflicto de identidad y revocación.
