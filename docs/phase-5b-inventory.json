@@ -4,7 +4,7 @@
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
     "type-or-import": 1226,
-    "review": 3770,
+    "review": 3778,
     "attribute-internal": 2247,
     "translation-key": 1580,
     "ui-message-candidate": 409,
@@ -1137,10 +1137,10 @@
     {
       "file": "src/components/Header.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "875c5ac8d58fff0e0d64676f5fdc654627ad90e231cbfff57a8ee910a296dc2b",
+      "sourceSha256": "b0029a08761e21df296ca2bc7222cfa1bc6fdcf542e25f4f41e696016806c5e3",
       "counts": {
         "type-or-import": 8,
-        "review": 5,
+        "review": 13,
         "attribute-internal": 27,
         "translation-key": 15
       },

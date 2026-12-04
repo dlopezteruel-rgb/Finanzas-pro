@@ -61,7 +61,7 @@
 .access-notice {background:var(--brand-soft);border-color:var(--line)!important}
 .access-panel section {padding:18px;border:1px solid var(--line);border-radius:16px;margin-block:20px;background:var(--surface-muted)}
 @media(min-width:1280px){
- .finance-app .desktop-navigation {position:fixed;top:88px;bottom:0;left:0;width:220px;padding:28px 12px;background:var(--surface);border-right:1px solid var(--line);z-index:35;overflow:auto}
+ .finance-app .desktop-navigation {position:fixed;top:var(--header-bottom,88px);bottom:0;left:0;width:220px;padding:28px 12px;background:var(--surface);border-right:1px solid var(--line);z-index:35;overflow:auto}
  .finance-app .desktop-navigation .app-shell {padding:0}
  .finance-app .desktop-nav-items {grid-template-columns:1fr;gap:8px;border:0;padding:0;background:transparent}
  .finance-app .desktop-nav-items .nav-button {justify-content:flex-start;flex-wrap:nowrap;padding:14px 16px;font-size:.95rem;min-height:52px}
