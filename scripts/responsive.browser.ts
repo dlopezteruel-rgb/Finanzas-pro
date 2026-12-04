@@ -78,7 +78,7 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
             assert.ok((await input.boundingBox())!.width > 120);
           }
           await noOverflow(page);
-          if (width >= 1280) assert.ok((await page.getByRole('main').boundingBox())!.width > width * .95);
+          if (width >= 1280) {const main=(await page.getByRole('main').boundingBox())!,navigation=(await page.locator('.desktop-navigation').boundingBox())!;assert.ok(navigation.width>=200&&navigation.width<=240);assert.ok(main.x>=navigation.x+navigation.width-1);assert.ok(main.width>(width-navigation.width)*.95);assert.ok(main.x+main.width<=width+1);}
           if (width >= 1280 && ['Contactos', 'Deudas', 'Cuentas'].includes(name)) {
             const grid = page.locator(name === 'Contactos' ? '.contact-cards' : name === 'Deudas' ? '.loan-cards' : '.wallet-cards');
             assert.ok((await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)) >= 2);

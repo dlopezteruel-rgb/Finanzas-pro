@@ -82,9 +82,16 @@ test('Auth0 and optional local registry retain the original financial server byt
  source=source.replace("app.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',","app.listen(PORT, '0.0.0.0',");
  assert.equal(createHash('sha256').update(source).digest('hex'),'ed3b4ae2cceafd2cd51370a4ce4279dd6bc621b63cca19804eb7ae6a883406e6');
 });
-test('Auth0 dependency addition preserves every existing locked version and integrity',async()=>{
+test('Auth0 dependency addition preserves locked dependencies except explicitly reviewed security updates',async()=>{
  const {readFileSync}=await import('node:fs');const {execFileSync}=await import('node:child_process');const before=JSON.parse(execFileSync('git',['show','40c16e6602bef8338d43fd833fe578fced9d670f:package-lock.json'],{encoding:'utf8'})).packages;
- const after=JSON.parse(readFileSync('package-lock.json','utf8')).packages;for(const[p,v]of Object.entries(before)as [string,any][]){if(!p)continue;assert.equal(after[p]?.version,v.version,p);assert.equal(after[p]?.integrity,v.integrity,p);}
+ const after=JSON.parse(readFileSync('package-lock.json','utf8')).packages;
+ const reviewed=JSON.parse(readFileSync('docs/security-lock-review.json','utf8')).changes;
+ assert.deepEqual(Object.keys(reviewed).sort(),['@isaacs/fs-minipass','chownr','cross-spawn','minizlib','tar','ws','yallist'].map(p=>'node_modules/'+p).sort());
+ for(const[p,v]of Object.entries(before)as [string,any][]){if(!p)continue;
+  const change=reviewed[p];
+  if(change){assert.deepEqual({version:v.version,integrity:v.integrity},change.before,p);assert.deepEqual(after[p]?{version:after[p].version,integrity:after[p].integrity}:null,change.after,p);}
+  else{assert.equal(after[p]?.version,v.version,p);assert.equal(after[p]?.integrity,v.integrity,p);}
+ }
  assert.equal(after['node_modules/express-openid-connect'].version,'3.4.0');
 });
 test('Auth0 cookie is an authenticated JWE; tampering or another application is rejected',async()=>{
