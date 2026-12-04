@@ -22,13 +22,14 @@ test('integración: rutas reales en desarrollo, producción y previsualización 
     for (const base of bases) {
       build(base);
       for (const mode of ['production', 'development']) await t.test(`${mode}: ${base} landing, app, recursos, API local y almacenamiento`, async () => {
-        const listener = createServer(); await new Promise<void>(r => listener.listen(0, '127.0.0.1', r));
+        const host=mode==='development'?'localhost':'127.0.0.1';
+        const listener = createServer(); await new Promise<void>(r => listener.listen(0, host, r));
         const port = (listener.address() as { port: number }).port; await new Promise<void>(r => listener.close(() => r()));
         const server = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], {
           env: { ...process.env, NODE_ENV: mode, PORT: String(port), APP_BASE_PATH: base, DISABLE_HMR: 'true', GEMINI_API_KEY: '', GOOGLE_API_KEY: '' }, stdio: 'pipe',
         });
         let log = ''; server.stdout.on('data', c => log += c); server.stderr.on('data', c => log += c);
-        const origin = `http://127.0.0.1:${port}`, home = origin + base;
+        const origin = `http://${host}:${port}`, home = origin + base;
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', acceptDownloads: true });
         const errors: string[] = [], external: string[] = [], api: string[] = [], failures: string[] = [];
         const backup = JSON.stringify({ ...makeBackup(visualFixture()), exportedAt: VISUAL_TIME });

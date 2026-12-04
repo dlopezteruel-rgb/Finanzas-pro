@@ -78,8 +78,11 @@ test('Auth0 application session survives a new server instance with the same pro
  }finally{await b.close();}});
 test('Auth0 and optional local registry retain the original financial server bytes',async()=>{
  const {readFileSync}=await import('node:fs');let source=readFileSync('server.ts','utf8');for(const line of ["import {readAuthConfig} from './server/identity/config';\n","import {createIdentityRouter} from './server/identity/router';\n","import {configuredApplicationRegistry} from './server/registry/remoteConfig';\n","const registry=await configuredApplicationRegistry(process.env);\n","app.use(createIdentityRouter(readAuthConfig(process.env),undefined,registry));\n"]){assert.equal(source.includes(line),true);source=source.replace(line,'');}
- assert.ok(source.includes("app.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',"));
- source=source.replace("app.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',","app.listen(PORT, '0.0.0.0',");
+ for(const line of ["import {createServer as createHttpServer} from 'node:http';\n","  const httpServer = createHttpServer(app);\n"]){assert.ok(source.includes(line));source=source.replace(line,'');}
+ assert.ok(source.includes('server: { middlewareMode: true, ws: { server: httpServer } }'));
+ source=source.replace('server: { middlewareMode: true, ws: { server: httpServer } }','server: { middlewareMode: true }');
+ assert.ok(source.includes("httpServer.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',"));
+ source=source.replace("httpServer.listen(PORT, isProduction ? '0.0.0.0' : 'localhost',","app.listen(PORT, '0.0.0.0',");
  assert.equal(createHash('sha256').update(source).digest('hex'),'ed3b4ae2cceafd2cd51370a4ce4279dd6bc621b63cca19804eb7ae6a883406e6');
 });
 test('Auth0 dependency addition preserves locked dependencies except explicitly reviewed security updates',async()=>{

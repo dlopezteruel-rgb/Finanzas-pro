@@ -4,7 +4,7 @@
   "files": {
     ".github/workflows/ci.yml": "954bfb748a1906c62137ee937252f610574430c9880d55017003197d86323658",
     "config/appPaths.ts": "4cb32eaedf96076825d3be3036a88f2e8a60325790210bb9d0978644e78cad5c",
-    "server.ts": "ca6c95d6aca107e28ca054c175dd3b4d988e5b6d86a2afa5225d6c8f1242a794",
+    "server.ts": "3a108f7ca44e4f4d21b1170c904c4193a335805058c53b0a080f01c1345e09ae",
     "src/constants/categories.ts": "c90905d1b19f9e1be13afae75913fec8dc8538343a68061f75990eb7790171bf",
     "src/types/finance.ts": "7cd4904a98956836f592376b33a57f03c0d0b2e17bed94865fc9a1ab6f1443f8",
     "src/utils/backup.ts": "ce4df2e20046344ba501bc3955a68de87b3945a8ba9d4e14a454d754b53aa12d",
@@ -65,5 +65,6 @@
   },
   "registryReview": "2026-12-04: only optional local runtime registry mount and loopback development listener changed; original financial server bytes still reconstructed and verified by src/identity/auth0.test.ts; remaining 43 hashes unchanged.",
   "syncWorkflowReview": "2026-12-04: additional sync client, recovery, browser and activation checks. Original three-job content reconstructed byte-for-byte by server/postgres/config.test.ts; no existing test removed.",
-  "developmentRuntimeReview": "2026-12-04: explicit owner-authorized Neon development runtime with fixed pooled endpoint and runtime-only role; independent metadata renewed before transactions. Administrative stage B remains closed. Original financial server reconstructed and hashed by Auth0 test."
+  "developmentRuntimeReview": "2026-12-04: explicit owner-authorized Neon development runtime with fixed pooled endpoint and runtime-only role; independent metadata renewed before transactions. Administrative stage B remains closed. Original financial server reconstructed and hashed by Auth0 test.",
+  "previewTransportReview": "2026-12-04: bind the Vite development WebSocket to the application HTTP server to isolate concurrent previews and preserve the correct origin. HMR policy remains unchanged. Four route variants retain original assertions; original financial server bytes remain reconstructed and hashed."
 }
