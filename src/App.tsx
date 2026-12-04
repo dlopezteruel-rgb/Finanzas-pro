@@ -646,6 +646,11 @@ export default function App() {
         {sharedMigration.issues.map(issue => <p key={issue}>{storageOwnedText(issue,uiText)}</p>)}
         {sharedMigration.candidates.length > 0 && <button className="underline" onClick={() => prepareRestoration(makeBackup(migrateSharedExpenses(data)), 'Migrar gastos compartidos a 2.7')}>{uiText("app.revisar_migracion_de_gastos_compartidos")}</button>}
       </div>}
+      {(dataError || saveError || dataNotice) && <div className="app-banner app-notice bg-[#141926] border border-sky-500/40 rounded-2xl p-4 text-sm shadow-xl" role={dataError || saveError ? 'alert' : 'status'}>
+        <p>{storageOwnedText(dataError || saveError || dataNotice,uiText)}</p>
+        {conflict && <button className="block mt-2 text-sky-400" onClick={() => window.location.reload()}>{uiText("app.recargar_datos_actualizados")}</button>}
+        <button className="mt-2 text-sky-400" onClick={() => { setDataError(''); setDataNotice(''); }}>{uiText("app.cerrar_aviso")}</button>
+      </div>}
       {/* Main Content Viewport */}
       <main id="app-content" tabIndex={-1} data-module={activeTab} className="app-main flex-1">
         {!platform.prototype&&<ProfileSync snapshot={exportJSON} onRestore={prepareRestoration}/>}
@@ -766,11 +771,6 @@ export default function App() {
         )}
       </main>
 
-      {(dataError || saveError || dataNotice) && <div className={`fixed bottom-20 left-4 right-4 ${dataError ? 'z-[60]' : 'z-40'} max-w-xl mx-auto bg-[#141926] border border-sky-500/40 rounded-2xl p-4 text-sm shadow-xl`} role={dataError || saveError ? 'alert' : 'status'}>
-        <p>{storageOwnedText(dataError || saveError || dataNotice,uiText)}</p>
-        {conflict && <button className="block mt-2 text-sky-400" onClick={() => window.location.reload()}>{uiText("app.recargar_datos_actualizados")}</button>}
-        <button className="mt-2 text-sky-400" onClick={() => { setDataError(''); setDataNotice(''); }}>{uiText("app.cerrar_aviso")}</button>
-      </div>}
       {pendingPlanningNavigation && <SafeDialog title={uiText("app.cambios_de_planificacion_sin_guardar")} onCancel={() => {if(!planningBusy)setPendingPlanningNavigation(null)}}>
         {planningNavigationFailure&&<p role="alert">{saveError?storageOwnedText(saveError,uiText):uiText("app.corrige_los_importes_antes_de_guardar_puedes_seguir_editando")}</p>}
         <p>{uiText("app.hay_importes_u_objetivo_sin_guardar_puedes_volver_al")}</p>

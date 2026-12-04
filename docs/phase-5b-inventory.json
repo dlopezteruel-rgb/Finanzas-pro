@@ -5,7 +5,7 @@
   "currentCounts": {
     "type-or-import": 1226,
     "review": 3770,
-    "attribute-internal": 2249,
+    "attribute-internal": 2247,
     "translation-key": 1580,
     "ui-message-candidate": 409,
     "visible-text": 78,
@@ -599,13 +599,13 @@
     {
       "file": "src/App.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "f74eeca84470966300f6c0cc293c8fc9b224497f8a4cc11c05e7bc61420e3dd2",
+      "sourceSha256": "a84c6241a67eb02d35c82f515b7a5e6cdb2c798fa3021ed12a84a673bf64dd9a",
       "counts": {
         "type-or-import": 64,
         "review": 99,
         "translation-key": 50,
         "ui-message-candidate": 29,
-        "attribute-internal": 95
+        "attribute-internal": 93
       },
       "visibleCandidateLines": [
         138,
@@ -628,12 +628,12 @@
         578,
         581,
         585,
-        697,
-        699,
+        702,
         704,
-        705,
-        706,
-        707
+        709,
+        710,
+        711,
+        712
       ],
       "presentationCalls": []
     },
