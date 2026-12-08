@@ -1,13 +1,13 @@
 import React,{useMemo} from 'react';
 import {useI18n} from '../i18n';
-import {useCatalogNames} from '../i18n/catalogNames';
+import {chartFamilyForDisplay} from '../i18n/chartMessages';
 import {compactMessages} from '../i18n/compactMessages';
 import {economicChartData,monthEnd,type EconomicFilter} from '../utils/chartData';
 import type {FinanceData} from '../utils/backup';
 import {Hint} from './ContextHelp';
 
 export function CompactCharts({data,month,navigate}:{data:FinanceData;month:string;navigate:(filter:EconomicFilter)=>void}){
- const {language,t,formatMoney,formatDate}=useI18n(),m=compactMessages(language),names=useCatalogNames();
+ const {language,t,formatMoney,formatDate}=useI18n(),m=compactMessages(language);
  const result=useMemo(()=>{
   try{
    const end=new Date(`${month}-01T12:00:00Z`);end.setUTCMonth(end.getUTCMonth()-5);
@@ -29,7 +29,7 @@ export function CompactCharts({data,month,navigate}:{data:FinanceData;month:stri
  {!series.hasData&&<p className="compact-empty">{m.empty}</p>}
  </section>
  <section className="compact-chart"><div className="compact-heading"><h2>{m.distribution}</h2><span>{formatDate(month+'-15',{month:'short'})}</span></div>
- <div className="compact-distribution">{current.distribution.slice(0,4).map(row=>{const group=data.budgetGroups.find(g=>`${g.type}:${g.code}`===row.id);return <button type="button" key={row.id} onClick={()=>navigate({...filter,from:month+'-01',family:row.id,type:'GASTO'})}><span>{group?names.family(group):row.label}<strong>{formatMoney(row.values.amount??0)}</strong></span><i><b style={{width:Math.min(100,row.values.percent??0)+'%'}}/></i></button>;})}</div>
+ <div className="compact-distribution">{current.distribution.slice(0,4).map(row=><button type="button" key={row.id} onClick={()=>navigate({...filter,from:month+'-01',family:row.id,type:'GASTO'})}><span>{chartFamilyForDisplay(row,t,data).label}<strong>{formatMoney(row.values.amount??0)}</strong></span><i><b style={{width:Math.min(100,row.values.percent??0)+'%'}}/></i></button>)}</div>
  {!current.distribution.length&&<p className="compact-empty">{m.empty}</p>}
  {current.distribution.length>4&&<button type="button" className="compact-link" onClick={()=>navigate({...filter,from:month+'-01',type:'GASTO'})}>{t('dashboard.ver')}</button>}
  </section>

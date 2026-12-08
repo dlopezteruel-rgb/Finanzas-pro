@@ -4,7 +4,7 @@
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
     "type-or-import": 1269,
-    "review": 3797,
+    "review": 3796,
     "attribute-internal": 2166,
     "translation-key": 1552,
     "ui-message-candidate": 409,
@@ -1018,10 +1018,10 @@
     {
       "file": "src/components/CompactCharts.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "39c907b7db2fda27a0cb7e1fc8b374428322de0d274b5a442ad8f8fd72e33f12",
+      "sourceSha256": "93fc890c49b766857842b117c2e4a0d3fdf1c2d0520bc15c95d6943857481513",
       "counts": {
         "type-or-import": 7,
-        "review": 7,
+        "review": 6,
         "attribute-internal": 25,
         "translation-key": 8,
         "visible-attribute": 6
