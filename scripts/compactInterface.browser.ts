@@ -1,4 +1,5 @@
 import './webStorageBrowserPrelude.mjs';
+import {waitForStoredCondition} from './asyncStorageCondition';
 import assert from 'node:assert/strict';
 import express from 'express';
 import path from 'node:path';
@@ -80,7 +81,7 @@ try{
   await page.getByRole('button',{name:'+ Partida: Grupo de prueba',exact:true}).click();form=page.getByRole('dialog',{name:'Crear partida',exact:true});await form.getByLabel('Nombre del catálogo',{exact:true}).fill('Partida de prueba');await form.getByRole('button',{name:'Guardar catálogo',exact:true}).click();await form.waitFor({state:'hidden'});
   let newGroup=parseSnapshot((await saved())!).budgetGroups.find(g=>g.name==='Grupo de prueba')!;assert.equal(newGroup.partidas.length,1);
   await page.getByRole('button',{name:'Más opciones: Partida de prueba',exact:true}).click();await page.getByRole('button',{name:'Duplicar partida Partida de prueba',exact:true}).click();
-  await page.waitForFunction(async key=>{const value=await window.__fixtureStorage.getItem(key);return JSON.parse(value!).budgetGroups.find((g:any)=>g.name==='Grupo de prueba')?.partidas.length===2;},DATA_KEY);
+  await waitForStoredCondition(page,async key=>{const value=await window.__fixtureStorage.getItem(key);return JSON.parse(value!).budgetGroups.find((g:any)=>g.name==='Grupo de prueba')?.partidas.length===2;},DATA_KEY);
   newGroup=parseSnapshot((await saved())!).budgetGroups.find(g=>g.name==='Grupo de prueba')!;assert.equal(newGroup.partidas.length,2);
   await page.getByRole('button',{name:'Renombrar familia Grupo de prueba',exact:true}).click();form=page.getByRole('dialog').last();await form.getByLabel('Nombre del catálogo',{exact:true}).fill('Grupo renombrado');await form.getByRole('button',{name:'Guardar catálogo',exact:true}).click();await form.waitFor({state:'hidden'});
   assert.equal(parseSnapshot((await saved())!).budgetGroups.find(g=>g.code===newGroup.code)?.name,'Grupo renombrado');
