@@ -3,8 +3,9 @@ import React, { useId } from 'react';
 
 
 /** A disclosure hides DOM only; its summaries and controlled inputs remain mounted. */
-export function PlanningSection({ title, family = false, open, onToggle, onAll, planned, executed, count, invalidCount, warning, carried = 0, children }: {
+export function PlanningSection({ title, family = false, open, onToggle, onAll, planned, executed, count, invalidCount, warning, carried = 0, actions, children }: {
   title: string;
+  actions?:React.ReactNode;
   family?: boolean;
   open: boolean;
   onToggle: () => void;
@@ -21,11 +22,11 @@ export function PlanningSection({ title, family = false, open, onToggle, onAll, 
   const id = useId();
   const Heading = family ? 'h3' : 'h2';
   return <section className={family ? 'planning-family space-y-3' : 'planning-card space-y-3'} aria-labelledby={`${id}-title`}>
-    <Heading id={`${id}-title`} className="text-lg font-bold">
+    <div className="planning-family-heading"><Heading id={`${id}-title`} className="text-lg font-bold">
       <button className="planning-disclosure" type="button" aria-expanded={open} aria-controls={`${id}-content`} onClick={onToggle}>
         <span aria-hidden="true">{open ? '▾' : '▸'}</span> {title}
       </button>
-    </Heading>
+    </Heading>{actions}</div>
     <div className="planning-section-totals">
       <p><I18nText id="planning_section.previsto" values={{ items: uiCount("budgetItems",count), planned: (<strong>{planned === null ? uiText("planning_section.pendiente_de_corregir") : formatPlanningCents(planned)}</strong>) }} /></p>
       <p><I18nText id="planning_section.ejecutado_diferencia" values={{ executed: (<strong>{formatPlanningCents(executed)}</strong>), content: (<strong>{planned === null ? '—' : formatPlanningCents(planned - executed)}</strong>) }} /></p>

@@ -1,3 +1,5 @@
+import {compactMessages} from '../i18n/compactMessages';
+import {Hint} from './ContextHelp';
 import {useCatalogNames} from '../i18n/catalogNames';
 import { useI18n, I18nText } from "../i18n";
 import type {BudgetPartida} from '../types/finance';
@@ -57,7 +59,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateToTab,
   onOpenNewTransaction,
 }) => {
-  const { t: uiText, tn: uiCount , formatMoney: formatCurrency,formatDate,formatPercent } = useI18n();
+  const { t: uiText, tn: uiCount , formatMoney: formatCurrency,formatDate,formatPercent,language } = useI18n();
+  const compact=compactMessages(language);
   const catalogNames=useCatalogNames();
   const totalLiquid = wallets.filter(w=>w.type!=='INVESTMENT').reduce((sum,w)=>sum+(walletBalances[w.name]??0),0);
 
@@ -90,143 +93,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="dashboard-view">
-      <h1 className="module-title">{uiText("dashboard.inicio")}</h1>
-      {/* 1. Revolut Hero Balance Header */}
-      <div className="home-hero text-center pt-2 pb-1 space-y-1">
-        <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">{uiText("dashboard.saldo_liquido_actual")}</span>
-        <div className="text-3xl sm:text-4xl font-black tracking-tight text-white font-mono">
-          {formatCurrency(totalLiquid)}
-        </div>
-        <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
-          <span>{uiText("dashboard.balance_real_mes")}</span>
-          <span className={`font-bold font-mono ${summary.balanceReal >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {summary.balanceReal >= 0 ? '+' : ''}{formatCurrency(summary.balanceReal)}
-          </span>
-          <span className="text-[11px] text-slate-400">{uiText('dashboard.savingsPercentage',{rate:formatPercent(summary.tasaAhorroReal)})}</span>
-        </div>
+      <div className="compact-heading"><h1 className="module-title">{compact.overview}</h1>
+        <div className="home-actions"><button type="button" className="button-primary" onClick={onOpenNewTransaction}><Plus size={16}/>{uiText("dashboard.anadir")}</button></div>
       </div>
-
-      {/* 2. Revolut Circular Action Buttons */}
-      <div className="home-actions flex items-center justify-center gap-4 sm:gap-6 pt-1">
-        {/* Add Movement */}
-        <button
-          onClick={onOpenNewTransaction}
-          className="flex flex-col items-center gap-1.5 group cursor-pointer"
-        >
-          <div className="w-12 h-12 rounded-full bg-white text-slate-950 flex items-center justify-center shadow-lg group-hover:scale-105 active:scale-95 transition-all">
-            <Plus className="w-5 h-5 stroke-[2.8]" />
-          </div>
-          <span className="text-[11px] font-semibold text-slate-300 group-hover:text-white">{uiText("dashboard.anadir")}</span>
-        </button>
-
-        {/* Budgets / Analytics */}
-        <button
-          onClick={() => onNavigateToTab('budgets')}
-          className="flex flex-col items-center gap-1.5 group cursor-pointer"
-        >
-          <div className="w-12 h-12 rounded-full bg-[#181f30] text-sky-400 flex items-center justify-center border border-white/[0.08] group-hover:bg-[#1f293d] group-hover:scale-105 active:scale-95 transition-all">
-            <PieChart className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <span className="text-[11px] font-semibold text-slate-300 group-hover:text-white">{uiText("dashboard.presupuesto")}</span>
-        </button>
-
-        {/* Loans */}
-        <button
-          onClick={() => onNavigateToTab('loans')}
-          className="flex flex-col items-center gap-1.5 group cursor-pointer"
-        >
-          <div className="w-12 h-12 rounded-full bg-[#181f30] text-indigo-400 flex items-center justify-center border border-white/[0.08] group-hover:bg-[#1f293d] group-hover:scale-105 active:scale-95 transition-all">
-            <CreditCard className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <span className="text-[11px] font-semibold text-slate-300 group-hover:text-white">{uiText("dashboard.deudas")}</span>
-        </button>
-
-        {/* Wallets */}
-        <button
-          onClick={() => onNavigateToTab('wallets')}
-          className="flex flex-col items-center gap-1.5 group cursor-pointer"
-        >
-          <div className="w-12 h-12 rounded-full bg-[#181f30] text-emerald-400 flex items-center justify-center border border-white/[0.08] group-hover:bg-[#1f293d] group-hover:scale-105 active:scale-95 transition-all">
-            <Landmark className="w-5 h-5 stroke-[2.2]" />
-          </div>
-          <span className="text-[11px] font-semibold text-slate-300 group-hover:text-white">{uiText("dashboard.cuentas")}</span>
-        </button>
+      <div className="home-kpis">
+        {[
+          {label:uiText('dashboard.saldo_liquido_actual'),value:totalLiquid,tab:'wallets'},
+          {label:uiText('planning.ingresos'),value:summary.ingresosReales,tab:'transactions'},
+          {label:uiText('planning.gastos'),value:summary.gastosEjecutados,tab:'transactions'},
+          {label:uiText('dashboard.balance_real_mes'),value:summary.balanceReal,tab:'budgets'},
+        ].map(metric=><button key={metric.label} type="button" onClick={()=>onNavigateToTab(metric.tab)}><span>{metric.label}</span><strong>{formatCurrency(metric.value)}</strong></button>)}
       </div>
-
-      {/* 3. Revolut Quick Search / NLP Input */}
-      <div className="home-quick"><QuickNaturalLanguageInput partidas={classificationPartidas} subitems={subitems} wallets={wallets} defaultWalletId={defaultWalletId} onAddTransaction={onAddTransaction} /></div>
-
-      {/* 4. Revolut Compact Widget Cards (Horizontal / Grid) */}
-      <div className="home-kpis grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Widget 1: Presupuesto Restante */}
-        <div role="button" tabIndex={0} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.currentTarget.click();}}}
-          onClick={() => onNavigateToTab('budgets')}
-          className="bg-[#141926] hover:bg-[#181f30] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between transition-colors cursor-pointer"
-        >
-          <div className="flex items-center justify-between text-[11px] text-slate-400">
-            <span>{uiText("dashboard.presupuesto_restante")}</span>
-            <span className="text-sky-400 font-bold">{uiText("dashboard.detalle")}</span>
-          </div>
-          <div className="my-1.5">
-            <span className={`text-xl font-black font-mono ${summary.restoTotal >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {summary.restoTotal >= 0 ? '+' : ''}{formatCurrency(summary.restoTotal)}
-            </span>
-            <span className="text-[10px] text-slate-400 block">{uiText("dashboard.resto_previsto_ejecutado")}</span>
-          </div>
-          <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
-            <div
-              className={`h-full rounded-full ${summary.restoTotal < 0 ? 'bg-rose-500' : 'bg-emerald-500'}`}
-              style={{
-                width: `${Math.min(100, Math.round((summary.gastosEjecutados / (summary.gastosPrevistos || 1)) * 100))}%`,
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Widget 2: Balance Previsto vs Real */}
-        <div role="button" tabIndex={0} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.currentTarget.click();}}}
-          onClick={() => onNavigateToTab('budgets')}
-          className="bg-[#141926] hover:bg-[#181f30] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between transition-colors cursor-pointer"
-        >
-          <div className="flex items-center justify-between text-[11px] text-slate-400">
-            <span>{uiText("dashboard.balance_previsto")}</span>
-            <span className="text-slate-400 font-mono text-[10px]">{formatCurrency(summary.balancePrevisto)}</span>
-          </div>
-          <div className="my-1.5">
-            <span className="text-xl font-black font-mono text-white">
-              {formatCurrency(summary.balanceReal)}
-            </span>
-            <span className="text-[10px] text-emerald-400 font-medium block"><I18nText id="dashboard.ingr_gast" values={{ ingresosReales: (formatCurrency(summary.ingresosReales)), gastosEjecutados: (formatCurrency(summary.gastosEjecutados)) }} /></span>
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-white/[0.04]">
-            <span>{uiText("dashboard.desviacion")}</span>
-            <span className={`font-bold ${summary.balanceReal >= summary.balancePrevisto ? 'text-emerald-400' : 'text-amber-400'}`}>
-              {summary.balanceReal >= summary.balancePrevisto ? '+' : ''}{formatCurrency(summary.balanceReal - summary.balancePrevisto)}
-            </span>
-          </div>
-        </div>
-
-        {/* Widget 3: Deudas Activas */}
-        <div role="button" tabIndex={0} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.currentTarget.click();}}}
-          onClick={() => onNavigateToTab('loans')}
-          className="bg-[#141926] hover:bg-[#181f30] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between transition-colors cursor-pointer"
-        >
-          <div className="flex items-center justify-between text-[11px] text-slate-400">
-            <span>{uiText("dashboard.deuda_pendiente_real")}</span>
-            <span className="text-indigo-400 font-bold">{uiCount("loans",loans.length)}</span>
-          </div>
-          <div className="my-1.5">
-            <span className="text-xl font-black font-mono text-rose-400">
-              {formatCurrency(totalPendingDebt)}
-            </span>
-            <span className="text-[10px] text-slate-400 block"><I18nText id="dashboard.cuota_mes" values={{ formatCurrency: (formatCurrency(loans.reduce((s, l) => s + l.monthlyPayment, 0))) }} /></span>
-          </div>
-          <div className="flex flex-wrap gap-x-2 items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-white/[0.04]">
-            <span>{uiText("dashboard.estado_amortizacion")}</span>
-            <span className="text-emerald-400 font-medium">{uiText("dashboard.tramitaciones_al_dia")}</span>
-          </div>
-        </div>
+      <div className="home-charts">{charts}</div>
+      <div className="home-secondary-stats">
+        <button type="button" onClick={()=>onNavigateToTab('budgets')}><span>{uiText('dashboard.presupuesto_restante')}</span><strong>{formatCurrency(summary.restoTotal)}</strong></button>
+        <button type="button" onClick={()=>onNavigateToTab('budgets')}><span>{uiText('dashboard.balance_previsto')}</span><strong>{formatCurrency(summary.balancePrevisto)}</strong></button>
+        <button type="button" onClick={()=>onNavigateToTab('loans')}><span>{uiText('dashboard.deuda_pendiente_real')}</span><strong>{formatCurrency(totalPendingDebt)}</strong></button>
       </div>
+      <div className="home-quick"><QuickNaturalLanguageInput partidas={classificationPartidas} subitems={subitems} wallets={wallets} defaultWalletId={defaultWalletId} onAddTransaction={onAddTransaction}/></div>
 
       {/* 5. Compact Budget Alerts Strip (Revolut Style) */}
       {(exceededRows.length > 0 || warningRows.length > 0) && (
@@ -251,7 +135,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      <div className="home-charts">{charts}</div>
       {/* 6. Revolut-Style Transactions List */}
       <div className="home-recent bg-[#141926] border border-white/[0.06] rounded-2xl overflow-hidden shadow-sm">
         <div className="p-3.5 border-b border-white/[0.06] flex items-center justify-between">

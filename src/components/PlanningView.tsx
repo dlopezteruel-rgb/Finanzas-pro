@@ -1,3 +1,5 @@
+import {CatalogToolbar,CatalogFamilyActions,CatalogItemActions,AddCatalogItem} from './CatalogEditing';
+import {Hint} from './ContextHelp';
 import {useCatalogNames} from '../i18n/catalogNames';
 import {rememberHistoricalPartida,partidaDisplayName} from '../i18n/labels';
 import {storageOwnedText} from '../i18n/storageMessages';
@@ -138,8 +140,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
   const names = new Map(partidas.map(p => [planningKey(p), displayName(p)]));
   return <section className="planning space-y-4" aria-label={uiText("planning.planificacion_financiera")}>
     <div className="planning-card space-y-3">
-      <h2 className="text-xl font-bold">{uiText("planning.planificacion_financiera")}</h2>
-      <p>{uiText("planning.ingresos_ahorro_objetivo_y_distribucion_de_gastos_el_ahorro")}</p>
+      <div className="compact-heading"><h2 className="text-xl font-bold">{uiText("planning.planificacion_financiera")}</h2><div className="catalog-inline-actions"><Hint>{uiText("planning.ingresos_ahorro_objetivo_y_distribucion_de_gastos_el_ahorro")}</Hint><CatalogToolbar/></div></div>
       <div className="flex flex-wrap gap-3 items-center">
         <label>{uiText("planning.mes_de_planificacion")}<input aria-label={uiText("planning.mes_de_planificacion_358662")} type="month" min="0001-01" max="9999-12" value={month} disabled={submission.saving} onChange={e => { if (/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) onMonth(e.target.value); }} /></label>
         <button type="button" aria-pressed={annual} onClick={() => setAnnual(!annual)}>{annual ? uiText("planning.ocultar_resumen_anual") : uiText("planning.ver_resumen_anual")}</button>
@@ -171,7 +172,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
           }}>{tab.name}{tab.id !== 'multi' && partidas.some(p => p.type === tab.id && errors[planningKey(p)]) ? uiText("planning.revisar_importes") : ''}</button>)}
       </div>
       <div className="planning-multiperiod" id={`${editorId}-panel-multi`} role={mobile ? 'tabpanel' : undefined} aria-labelledby={mobile ? `${editorId}-tab-multi` : undefined} hidden={mobile && editorTab !== 'multi'}>
-        <details open><summary>{uiText("planning.planificacion_multiperiodo")}</summary>
+        <details><summary>{uiText("planning.planificacion_multiperiodo")}</summary>
           <PlanningAutomationPanel data={data} month={month} blocked={dirty||submission.saving} onBusy={setAutomationBusy} onApply={onAutomation} requestCarryReview={carryReview}/>
         </details>
       </div>
@@ -203,7 +204,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
       <PlanningSection title={title} open={isOpen(blockKey)} onToggle={() => toggle(blockKey)}
         {...blockStats} warning={[blockStats.warning, deficitWarning].filter(Boolean).join(' ')}
         onAll={open => setExpanded(previous => ({ ...previous, [blockKey]: open, ...Object.fromEntries(groups.map(g => [g.key, open])) }))}>
-        {groups.map(group => <PlanningSection key={group.key} title={catalogNames.familyRef(group.code,group.name)} family open={isOpen(group.key)} onToggle={() => toggle(group.key)} {...stats(group.partidas)}>
+        {groups.map(group => <PlanningSection key={group.key} title={catalogNames.familyRef(group.code,group.name)} family actions={group.code?<CatalogFamilyActions group={data.budgetGroups.find(g=>g.code===group.code)!}/>:undefined} open={isOpen(group.key)} onToggle={() => toggle(group.key)} {...stats(group.partidas)}>
           <fieldset disabled={submission.saving} className="space-y-2" aria-label={uiText("planning.importes_de", { name: catalogNames.familyRef(group.code,group.name) })}>
             {group.partidas.map(p => { const key = planningKey(p), row = rows.find(r => planningKey(r) === key)!;
               const carries=data.planningAutomation?.carryovers.filter(c=>c.toMonth===month&&c.code===p.code&&p.type==='GASTO') ?? [];
@@ -213,7 +214,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
                 <div><input id={`plan-${key}`} aria-label={uiText("planning.previsto", { type: uiText(type === "GASTO" ? "planning.expenseType" : "planning.incomeType"), name: displayName(p) })} inputMode="decimal" readOnly={!!p.archived||breakdowns[key]!==undefined} value={calculated[key]!==undefined ? storageOwnedText(calculated[key],uiText) : fields[key] ?? '0'} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `error-${key}` : undefined} onChange={e => { setFields(prev => ({ ...prev, [key]: e.target.value })); setNotice(''); submission.clearError(); }} />
                   {errors[key] && <p id={`error-${key}`} role="alert">{storageOwnedText(errors[key],uiText)}</p>}</div>
                 <span><I18nText id="planning.ejecutado" values={{ ejecutado: (formatCurrency(row.ejecutado)) }} /></span><span><I18nText id="planning.diferencia" values={{ content: (cents === undefined ? '—' : money(cents - Math.round(row.ejecutado * 100))) }} /></span>
-                <button onClick={() => onDetail(p, row)} type="button" aria-label={uiText("planning.detalle_06a921", { name: displayName(p) })}>{uiText("planning.detalle")}</button>
+                <div className="catalog-inline-actions"><CatalogItemActions item={p}/><button onClick={() => onDetail(p, row)} type="button" aria-label={uiText("planning.detalle_06a921", { name: displayName(p) })}>{uiText("planning.detalle")}</button></div>
                 {!p.archived&&<PlanningSubitems data={data} partida={p} month={month} value={breakdowns[key]} onChange={value=>{setBreakdowns(prev=>({...prev,[key]:value}));setNotice('');submission.clearError();}}/>}
                 {carries.length>0&&<div className="planning-carry" role="group" aria-label={uiText("planning.arrastre_de", { name: displayName(p) })}>
                   {carries.map(c=><div key={c.id}><p><I18nText id="planning.arrastrados_de" values={{ amountCents: (<strong>+{money(c.amountCents)}</strong>), content: (formatDate(`${c.fromMonth}-15T12:00:00Z`, {month:'long',year:'numeric'})), fromMonth: (<span>({c.fromMonth})</span>) }} /></p>
@@ -226,6 +227,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
               </div>;
             })}
           </fieldset>
+          {group.code&&<AddCatalogItem group={data.budgetGroups.find(g=>g.code===group.code)!}/>}
         </PlanningSection>)}
       </PlanningSection></div>;
     })}

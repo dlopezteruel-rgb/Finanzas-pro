@@ -31,7 +31,7 @@ test('5B planificación: cinco idiomas previstos, 390/768/1280 px y dos temas; n
    await c.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():(external.push(r.request().url()),r.abort()));
    await c.addInitScript(({key,value,preference,language})=>{(window as any).__name=(fn:unknown)=>fn;if(!localStorage.getItem(key))localStorage.setItem(key,value);if(!localStorage.getItem(preference))localStorage.setItem(preference,language);},{key:DATA_KEY,value:JSON.stringify(backup),preference:LANGUAGE_KEY,language});
    const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/app');const tr=translatorFor(language);
-   await p.getByRole('navigation',{name:tr('nav.label')}).filter({visible:true}).getByRole('button',{name:tr('nav.budgets'),exact:true}).click();
+   await p.getByRole('navigation',{name:tr('nav.label')}).filter({visible:true}).getByRole('button',{name:tr('nav.budgets'),exact:true}).click();await p.getByRole('tab',{name:tr('planning.planificacion_financiera'),exact:true}).click();
    const editor=p.getByRole('region',{name:tr('planning.planificacion_financiera'),exact:true});await editor.getByLabel(tr('planning.mes_de_planificacion_358662'),{exact:true}).fill('2028-02');
    const before=await p.evaluate(async k=>(await window.__fixtureStorage.getItem(k)),DATA_KEY);
    await p.evaluate(key=>{(window as any).__financialWrites=0;const original=window.__fixtureIo.setItem;window.__fixtureIo.setItem=function(k,v){if(k===key)(window as any).__financialWrites++;return original.call(this,k,v);};},DATA_KEY);
@@ -66,7 +66,7 @@ test('5B planificación: cinco idiomas previstos, 390/768/1280 px y dos temas; n
    const saved=JSON.parse((await p.evaluate(async k=>(await window.__fixtureStorage.getItem(k)),DATA_KEY))!);const approval=saved.planningMonths.find((m:any)=>m.monthYear==='2028-02').approval;
    assert.equal(approval.totals.income,300001);assert.equal(approval.totals.expenses,100000);assert.equal(approval.totals.savings,250000);assert.equal(approval.number,1);
    assert.deepEqual(saved.transactions,backup.transactions);assert.deepEqual(saved.wallets,backup.wallets);assert.deepEqual(saved.budgetGroups,backup.budgetGroups);assert.equal(await p.evaluate(()=>(window as any).__financialWrites),1);
-   await p.reload();await p.getByRole('navigation',{name:tr('nav.label')}).filter({visible:true}).getByRole('button',{name:tr('nav.budgets'),exact:true}).click();await editor.getByLabel(tr('planning.mes_de_planificacion_358662'),{exact:true}).fill('2028-02');await editor.getByText(tr('planning.approvedNotice'),{exact:true}).waitFor({state:'hidden'});
+   await p.reload();await p.getByRole('navigation',{name:tr('nav.label')}).filter({visible:true}).getByRole('button',{name:tr('nav.budgets'),exact:true}).click();await p.getByRole('tab',{name:tr('planning.planificacion_financiera'),exact:true}).click();await editor.getByLabel(tr('planning.mes_de_planificacion_358662'),{exact:true}).fill('2028-02');await editor.getByText(tr('planning.approvedNotice'),{exact:true}).waitFor({state:'hidden'});
    assert.ok((await editor.locator('[role=status]').allTextContents()).some(value=>value===tr('planning.approvedStatus')));assert.equal(JSON.parse((await p.evaluate(async k=>(await window.__fixtureStorage.getItem(k)),DATA_KEY))!).planningMonths.find((m:any)=>m.monthYear==='2028-02').approval.number,1);
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   }finally{await c.close();}

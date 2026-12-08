@@ -107,7 +107,7 @@ jobs:
       - name: Batería completa Chromium y axe estricta
         run: node scripts/ci/run-check.mjs browser
       - name: Diseño adaptable y sincronización revisada
-        run: node --import tsx scripts/redesign.browser.ts && node --import tsx scripts/registrySync.browser.ts
+        run: node --import tsx scripts/redesign.browser.ts && node --import tsx scripts/compactInterface.browser.ts && node --import tsx scripts/registrySync.browser.ts
       - name: Conservar diagnóstico del fallo
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24

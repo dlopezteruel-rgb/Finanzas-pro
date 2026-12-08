@@ -13,7 +13,7 @@ import { chartFixture } from './chartFixture';
 
 const lines=[{type:'INGRESO' as const,code:'i',amountCents:300000},{type:'GASTO' as const,code:'g',amountCents:220000}];
 function initialData(){const d=chartFixture();return savePlanning(d,'2028-02',lines,60000,planningScope(d,'2028-02'))}
-const nav=(page:Page,name:string)=>page.getByRole('button',{name:new RegExp('^(?:\\d+\\s*)?'+name+'(?:\\s*\\d+)?$')}).first().click();
+const nav=async(page:Page,name:string)=>{await page.getByRole('navigation',{name:'Navegación principal'}).filter({visible:true}).getByRole('button',{name:new RegExp('^'+name)}).first().click();if(name==='Presupuestos')await page.getByRole('tab',{name:'Planificación financiera',exact:true}).click();};
 const planner=(page:Page)=>page.getByRole('region',{name:'Planificación financiera',exact:true});
 const operations=(page:Page)=>planner(page).getByRole('region',{name:'Automatización de planificación',exact:true});
 const preview=(page:Page)=>page.getByRole('dialog',{name:'Confirmar operación de planificación',exact:true});

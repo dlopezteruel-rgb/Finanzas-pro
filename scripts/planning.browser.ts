@@ -14,7 +14,7 @@ const fixture = (theme: 'light' | 'dark' = 'dark'): FinanceData => ({ theme, tra
     {code:'I',name:'Ingresos ficticios',type:'INGRESO',partidas:[{code:'i',name:'Sueldo ficticio',groupCode:'I',groupName:'Ingresos ficticios',type:'INGRESO',keywords:[]}]},
     {code:'G',name:'Gastos ficticios',type:'GASTO',partidas:[{code:'g',name:'Comida ficticia',groupCode:'G',groupName:'Gastos ficticios',type:'GASTO',keywords:[]},{code:'r',name:'Alquiler ficticio',groupCode:'G',groupName:'Gastos ficticios',type:'GASTO',keywords:[]}]},
   ] });
-const nav=(page:Page,name:string)=>page.getByRole('button',{name:new RegExp('^'+name+'(?:\\s*\\d+)?$')}).first().click();
+const nav=async(page:Page,name:string)=>{await page.getByRole('navigation',{name:'Navegación principal'}).filter({visible:true}).getByRole('button',{name:new RegExp('^'+name)}).first().click();if(name==='Presupuestos')await page.getByRole('tab',{name:'Planificación financiera',exact:true}).click();};
 const editor=(page:Page)=>page.getByRole('region',{name:'Planificación financiera'});
 const raw=(page:Page)=>page.evaluate(async key=>(await window.__fixtureStorage.getItem(key)),DATA_KEY);
 const saved=async(page:Page)=>JSON.parse((await raw(page))!);
@@ -38,7 +38,7 @@ test('3A: planificación, aprobación y compatibilidad en Chromium aislado', {ti
   async function setup(mobile=false,theme:'dark'|'light'='dark',initial=fixture(theme)) {
     const context=await browser.newContext(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1280,height:1000}});
     await context.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value)}, {key:DATA_KEY,value:JSON.stringify(makeBackup(initial))});
-    const page=await context.newPage();page.setDefaultTimeout(7000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await nav(page,'Presupuestos');
+    const page=await context.newPage();page.setDefaultTimeout(7000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await nav(page,'Presupuestos');await page.getByRole('tab',{name:'Planificación financiera',exact:true}).click();
     await editor(page).getByLabel('Mes de planificación').fill('2028-02');
     return {page,context,close:async()=>{await context.close();assert.deepEqual(errors,[])}};
   }
@@ -65,7 +65,7 @@ test('3A: planificación, aprobación y compatibilidad en Chromium aislado', {ti
       assert.equal(await page.evaluate(async prefix=>(await window.__fixtureStorage.keys()).filter(k=>k.startsWith(prefix)).length,RECOVERY_PREFIX),1);
       await editor(page).getByRole('button',{name:'Ver resumen anual'}).click();assert.match((await editor(page).textContent()) ?? '',/Cobertura 1\/12/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true,'sin desbordamiento horizontal global');
-      await page.reload();await nav(page,'Presupuestos');await editor(page).getByLabel('Mes de planificación').fill('2028-02');assert.match((await editor(page).textContent()) ?? '',/Aprobado/);assert.equal((await saved(page)).planningMonths[0].approval.number,1);
+      await page.reload();await nav(page,'Presupuestos');await page.getByRole('tab',{name:'Planificación financiera',exact:true}).click();await editor(page).getByLabel('Mes de planificación').fill('2028-02');assert.match((await editor(page).textContent()) ?? '',/Aprobado/);assert.equal((await saved(page)).planningMonths[0].approval.number,1);
     }finally{await s.close()}
   });
   await t.test('guardar borrador, aprobación deficitaria explícita y edición antigua invalida sin perder fotografía',async()=>{

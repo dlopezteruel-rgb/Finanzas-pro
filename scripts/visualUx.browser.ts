@@ -46,10 +46,10 @@ test('experiencia visual: rutas, carga real, móvil y protección de datos', { t
     const s = await setup(); const { p } = s;
     try {
       await p.goto(origin, { waitUntil: 'networkidle' });
-      await p.getByRole('heading', { name: 'Entiende tu dinero. Decide con tranquilidad.', exact: true }).waitFor();
+      await p.getByRole('heading', { name: 'Tu dinero. Todo a la vista.', exact: true }).waitFor();
       assert.equal(await p.locator('article').count(), 3); assert.equal(await p.evaluate(() => (window as any).visualReads), 0);
       assert.equal(s.requests.some(u => /\/App-[^/]+\.js$/.test(u)), false);
-      assert.equal(await p.locator('.landing-preview img').evaluate(i => (i as HTMLImageElement).naturalWidth > 0), true);
+      assert.equal(await p.locator('.landing-live-preview svg').evaluate(i => i.getBoundingClientRect().width > 0), true);
       const before = await saved(p);
       await p.getByRole('link', { name: 'Abrir FinanZas', exact: true }).first().click();
       await p.waitForURL(`${origin}/app`); await p.getByLabel('Seleccionar periodo contable').waitFor();
@@ -64,7 +64,7 @@ test('experiencia visual: rutas, carga real, móvil y protección de datos', { t
     try {
       await s.p.goto(`${origin}/app`, { waitUntil: 'domcontentloaded' });
       const splash = s.p.getByRole('status').filter({ hasText: 'Preparando FinanZas' }); await splash.waitFor();
-      assert.equal(await splash.locator('img').isVisible(), true);
+      assert.equal(await splash.locator('.brand-mark').isVisible(), true);
       assert.equal(await splash.locator('.loading-line').evaluate(el => getComputedStyle(el).animationName), 'none');
       release(); await navigateModule(s.p, 'Contactos'); await s.p.getByLabel('Seleccionar periodo contable').waitFor(); await splash.waitFor({ state: 'hidden' });
       assert.equal(await s.p.evaluate(() => (window as any).visualWrites), 0);

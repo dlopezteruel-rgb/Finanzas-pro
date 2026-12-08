@@ -63,7 +63,7 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
       const before = await raw(page);
       if (!baseline) {
         for (const name of ['Inicio', 'Movimientos', 'Cuentas', 'Contactos', 'Deudas', 'Asistente']) {
-          await nav(page, name); assert.equal(await page.getByRole('navigation').getByRole('button').count(), width < 768 ? 5 : 7);
+          await nav(page, name); assert.equal(await page.getByRole('navigation').getByRole('button').count(), width < 768 ? 5 : 8);
           const charts = page.locator('details.financial-charts');
           if (await charts.count()) {
             await charts.locator('summary').click(); await charts.getByRole('table').first().waitFor();
@@ -78,7 +78,7 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
             assert.ok((await input.boundingBox())!.width > 120);
           }
           await noOverflow(page);
-          if (width >= 1280) {const main=(await page.getByRole('main').boundingBox())!,navigation=(await page.locator('.desktop-navigation').boundingBox())!;assert.ok(navigation.width>=200&&navigation.width<=240);assert.ok(main.x>=navigation.x+navigation.width-1);assert.ok(main.width>(width-navigation.width)*.95);assert.ok(main.x+main.width<=width+1);}
+          if (width >= 1280) {const main=(await page.getByRole('main').boundingBox())!,navigation=(await page.locator('.desktop-navigation').boundingBox())!;assert.ok(navigation.width>=170&&navigation.width<=180);assert.ok(main.x>=navigation.x+navigation.width-1);assert.ok(main.width>(width-navigation.width)*.95);assert.ok(main.x+main.width<=width+1);}
           if (width >= 1280 && ['Contactos', 'Deudas', 'Cuentas'].includes(name)) {
             const grid = page.locator(name === 'Contactos' ? '.contact-cards' : name === 'Deudas' ? '.loan-cards' : '.wallet-cards');
             assert.ok((await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)) >= 2);
@@ -91,7 +91,7 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
       await photo(page, `${width}-${theme}-planificacion`);
       if (baseline) return;
       await page.getByRole('tab',{name:'Catálogo y detalle de partidas',exact:true}).click();await noOverflow(page);await photo(page,`${width}-${theme}-catalogo`);
-      if(width>=1280)assert.ok(await page.locator('.catalog-families').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)>=2);
+      assert.equal(await page.locator('.catalog-families').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'The compact table keeps aligned columns and non-overlapping actions');
       const family=page.getByRole('button',{name:'Familia Vida diaria',exact:true});const wasOpen=await family.getAttribute('aria-expanded');await family.focus();await page.keyboard.press('Space');assert.notEqual(await family.getAttribute('aria-expanded'),wasOpen);await page.keyboard.press('Enter');assert.equal(await family.getAttribute('aria-expanded'),wasOpen);
       await page.getByRole('tab',{name:'Planificación financiera',exact:true}).click();
       await planner(page).getByRole('button',{name:'Ver resumen anual',exact:true}).click();

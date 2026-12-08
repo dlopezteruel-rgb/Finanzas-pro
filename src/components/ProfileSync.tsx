@@ -6,8 +6,9 @@ import {useI18n} from '../i18n';
 import {syncMessages} from '../i18n/syncMessages';
 import {parseBackup,type Backup} from '../utils/backup';
 import {SafeDialog} from './SafeDialog';
+import {RefreshCw} from 'lucide-react';
 
-export function ProfileSync({snapshot,onRestore}:{snapshot:()=>Promise<string>;onRestore:(backup:Backup,label:string)=>void}){
+export function ProfileSync({snapshot,onRestore,compact=false}:{snapshot:()=>Promise<string>;onRestore:(backup:Backup,label:string)=>void;compact?:boolean}){
  const {language,formatNumber}=useI18n(),m=syncMessages(language);
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState<number|null>(null);
  const [profiles,setProfiles]=useState<FinancialProfile[]>([]),[selected,setSelected]=useState(''),[revision,setRevision]=useState<number|null>(null);
@@ -20,8 +21,8 @@ export function ProfileSync({snapshot,onRestore}:{snapshot:()=>Promise<string>;o
   finally{try{setPending(Boolean(selected&&sync().pending(selected)));}catch{setPending(true);}setBusy(false);lock.current=false;}
  }
  function choose(id:string){setSelected(id);setPrepared(null);setRevision(null);setNotice(null);try{setPending(Boolean(id&&sync().pending(id)));}catch{setPending(true);setNotice(15);}}
- return <div className="planning-card">
-  <button className="button-secondary" onClick={()=>setOpen(true)}>{m[0]}</button>
+ return <div className={compact?'profile-sync-compact':'profile-sync-control'}>
+  <button className={compact?'compact-icon':'button-secondary'} aria-label={m[0]} title={m[0]} onClick={()=>setOpen(true)}>{compact?<RefreshCw size={17}/>:m[0]}</button>
   {open&&<SafeDialog title={m[0]} onCancel={()=>{if(!lock.current){setOpen(false);setPrepared(null);}}}>
    <p>{m[8]}</p>
    <button className="button-secondary" disabled={busy} onClick={()=>void run(async()=>{const list=await client.current.profiles();setProfiles(list);choose('');if(!list.length)setNotice(14);})}>{m[1]}</button>

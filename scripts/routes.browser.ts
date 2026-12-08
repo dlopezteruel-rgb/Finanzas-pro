@@ -63,11 +63,11 @@ test('integración: rutas reales en desarrollo, producción y previsualización 
             assert.equal(new URL(redirect.headers.get('location')!, origin).href, home);
           }
           await page.goto(home, { waitUntil: 'networkidle' });
-          await page.getByRole('heading', { name: 'Entiende tu dinero. Decide con tranquilidad.', exact: true }).waitFor();
+          await page.getByRole('heading', { name: 'Tu dinero. Todo a la vista.', exact: true }).waitFor();
           const open = page.getByRole('link', { name: 'Abrir FinanZas', exact: true }).first();
           assert.equal(await open.getAttribute('href'), base + 'app', 'el enlace debe conservar el prefijo del host');
-          assert.ok(await page.locator('.brand img').first().evaluate(e => (e as HTMLImageElement).naturalWidth > 0));
-          assert.ok(await page.locator('.landing-preview img').evaluate(e => (e as HTMLImageElement).naturalWidth > 0));
+          assert.ok(await page.locator('.brand-mark').first().evaluate(e => e.getBoundingClientRect().width > 0));
+          assert.ok(await page.locator('.landing-live-preview svg').evaluate(e => e.getBoundingClientRect().width > 0));
           await open.click(); await page.waitForURL(home + 'app');
           await page.getByLabel('Seleccionar periodo contable').waitFor();
           assert.equal(await page.evaluate(() => location.origin), origin);
