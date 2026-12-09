@@ -74,6 +74,33 @@ test('Planificación personal: guardado automático, recuperación y compatibili
   for(const failure of ['quota','recovery','verification','locks'] as const)await t.test(`fallo ${failure}: conserva campos y permite reintentar`,async()=>{
     const s=await setup();try{const {page}=s,before=await raw(page);await page.evaluate(({key,prefix,failure})=>{const original=window.__fixtureIo.setItem,get=window.__fixtureIo.getItem,request=navigator.locks.request.bind(navigator.locks);(window as any).failPlan=true;window.__fixtureIo.setItem=function(k,v){if((window as any).failPlan&&((failure==='quota'&&k===key)||(failure==='recovery'&&k.startsWith(prefix))))throw new DOMException('Cuota simulada','QuotaExceededError');return original.call(this,k,v)};window.__fixtureIo.getItem=function(k){if((window as any).failPlan&&failure==='verification'&&k.startsWith(prefix))return '{}';return get.call(this,k)};navigator.locks.request=((...args:any[])=>{if((window as any).failPlan&&failure==='locks')return Promise.reject(new Error('Web Locks denegado'));return(request as any)(...args)}) as typeof navigator.locks.request;},{key:DATA_KEY,prefix:RECOVERY_PREFIX,failure});const field=editor(page).getByLabel('Previsto GASTO Comida ficticia',{exact:true});await field.fill('45.67');await field.press('Tab');await page.locator('.planning-save-state[data-save-state="error"]').waitFor();assert.equal(await raw(page),before);assert.equal(await field.inputValue(),'45.67');await page.evaluate(()=>(window as any).failPlan=false);await editor(page).getByRole('button',{name:'Reintentar',exact:true}).click();await page.locator('.planning-save-state[data-save-state="saved"]').waitFor();assert.equal((await saved(page)).budgetPlans.find((p:any)=>p.code==='g').plannedAmount,45.67);}finally{await s.close()}
   });
+  await t.test('autoguarda una partida fuera del catálogo al plegar y conserva su código tras recargar', async () => {
+    const initial = fixture();
+    initial.budgetPlans = [{ monthYear: '2028-02', type: 'GASTO', code: 'old', plannedAmount: 15 }];
+    const session = await setup(false, 'dark', initial);
+    const { page } = session;
+    const field = editor(page).getByLabel('Previsto GASTO Partida histórica 1', { exact: true });
+    try {
+      await selectPlanningArea(page, 'Gastos');
+      assert.equal(Number(await field.inputValue()), 15);
+      await field.fill('25,50');
+      await editor(page).getByRole('button', { name: 'Fuera del catálogo', exact: true }).click();
+      await page.locator('.planning-save-state[data-save-state="saved"]').waitFor();
+      await page.reload();
+      await nav(page, 'Presupuestos');
+      await editor(page).getByLabel('Mes de planificación').fill('2028-02');
+      await selectPlanningArea(page, 'Gastos');
+      if (!(await field.isVisible())) {
+        await editor(page).getByRole('button', { name: 'Fuera del catálogo', exact: true }).click();
+      }
+      assert.equal(Number((await field.inputValue()).replace(',', '.')), 25.5);
+      const plans = (await saved(page)).budgetPlans.filter((p: any) => p.monthYear === '2028-02' && p.code === 'old');
+      assert.equal(plans.length, 1);
+      assert.equal(plans[0].plannedAmount, 25.5);
+    } finally {
+      await session.close();
+    }
+  });
   await t.test('conserva fotografías históricas sin crear nuevas aprobaciones',async()=>{
     const initial=fixture();const legacy=savePlanning(initial,'2028-02',[{type:'INGRESO',code:'i',amountCents:300000},{type:'GASTO',code:'g',amountCents:20000}],60000,planningScope(initial,'2028-02'),true);const photo=legacy.planningMonths![0].approval;const s=await setup(false,'dark',legacy);try{await editor(s.page).getByLabel('Previsto GASTO Comida ficticia',{exact:true}).fill('333');await savePersonalPlanning(s.page);assert.deepEqual((await saved(s.page)).planningMonths[0].approval,photo);assert.equal(await s.page.getByRole('button',{name:/aprobar|aprobación/i}).count(),0);}finally{await s.close()}
   });
