@@ -158,7 +158,7 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
       for (const name of ['Inicio', 'Movimientos', 'Presupuestos', 'Cuentas', 'Contactos', 'Deudas', 'Asistente']) { await nav(page, name); await noOverflow(page); }
       await nav(page, 'Presupuestos'); await planner(page).getByLabel('Mes de planificación').fill('2026-10'); await expandLive(page);
       await field(page, 'Previsto GASTO Comida ficticia').fill('210'); assert.equal(await metric(page, 'Margen previsto efectivo').innerText(), '490,00 €');
-      await savePersonalPlanning(page);await planner(page).getByRole('button',{name:'Copiar planificación',exact:true}).click();
+      await savePersonalPlanning(page);await planner(page).getByRole('button',{name:'Copiar mes',exact:true}).click();
       const dialog=page.getByRole('dialog',{name:'Copiar planificación',exact:true});await dialog.waitFor();
       for (let i = 0; i < 8; i++) { await page.keyboard.press('Tab'); assert.equal(await dialog.evaluate(el => el.contains(document.activeElement)), true); }
       assert.equal(await dialog.evaluate(el => { const r = el.getBoundingClientRect(); return r.x >= 0 && r.right <= innerWidth + 1 && r.width > 0; }), true);

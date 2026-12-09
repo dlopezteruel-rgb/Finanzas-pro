@@ -47,7 +47,7 @@ export function PlanningAutomationPanel({data,month,blocked,onBusy,onApply,reque
   const targetOptions=new Map([...classificationCatalog(data.budgetGroups).map(p=>[planningKey(p),partName(p.type,p.code)] as const),...(a?.rules.filter(r=>r.code&&r.id===ruleId).map(r=>[`${r.target}:${r.code}`,partName(r.target,r.code)] as const) ?? [])]);
   return <section className="planning-automation-strip" aria-label={uiText("planning_automation_panel.automatizacion_de_planificacion")}>
     <span className="planning-automation-title">{m.multi}</span>
-    <div className="planning-automation-actions">{(['copy','rules','recurrences','carry'] as const).map(key=>{const Icon=icons[key];return <button key={key} type="button" title={uiText(labels[key])} aria-label={uiText(labels[key])} disabled={blocked||submission.saving} onClick={()=>start(key)}><Icon size={15}/><span>{m[key==='recurrences'?'apply':key]}</span></button>;})}</div>
+    <div className="planning-automation-actions">{(['copy','rules','recurrences','carry'] as const).map(key=>{const Icon=icons[key],label=m[key==='recurrences'?'apply':key];return <button key={key} type="button" title={uiText(labels[key])} aria-label={label} disabled={blocked||submission.saving} onClick={()=>start(key)}><Icon size={15}/><span>{label}</span></button>;})}</div>
     {blocked&&<span role="status" className="planning-automation-status">{m.pending}</span>}
     {notice&&<span role="status" className="planning-automation-status">{m.saved}</span>}
     {!!a?.carryovers.length&&<details className="planning-carry-history"><summary>{uiText("planning_automation_panel.ajustes_de_arrastre_guardados")}</summary>{a.carryovers.filter(c=>c.toMonth===month||c.fromMonth===month).map(c=><div key={c.id} className="planning-family">

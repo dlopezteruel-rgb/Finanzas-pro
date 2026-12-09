@@ -41,7 +41,7 @@ test('Checkpoint A: presentación personal y borrador compartido', {timeout:1800
       assert.equal(await planner.getByRole('button',{name:'Guardar borrador',exact:true}).count(),0);
       assert.equal(await planner.getByRole('button',{name:'Revisar y aprobar previsión',exact:true}).count(),0);
       assert.match(await tabs.innerText(),/Ingresos · Revisar importes/);
-      await selectPlanningArea(p,'Multiperiodo');assert.equal(await planner.getByRole('button',{name:'Copiar planificación',exact:true}).isDisabled(),true);
+      await selectPlanningArea(p,'Multiperiodo');assert.equal(await planner.getByRole('button',{name:'Copiar mes',exact:true}).isDisabled(),true);
       await selectPlanningArea(p,'Ingresos');assert.equal(await income.inputValue(),'1,234');await income.fill('2000');
       await selectPlanningArea(p,'Gastos');await savePersonalPlanning(p);
       // Roving focus and manual activation keep the draft and do not write.

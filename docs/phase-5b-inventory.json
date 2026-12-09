@@ -6,7 +6,7 @@
     "type-or-import": 1291,
     "review": 3808,
     "attribute-internal": 2216,
-    "translation-key": 1494,
+    "translation-key": 1491,
     "ui-message-candidate": 403,
     "visible-attribute": 25,
     "visible-text": 70
@@ -1456,7 +1456,7 @@
     {
       "file": "src/components/PlanningAutomationPanel.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "c16bbe06e4db85e77f3347d983c205cb7d44a64f37ea064f38fdd6283286d6a3",
+      "sourceSha256": "c19a2f900e8a9c518cdb63e8f682f54784a19ae78ec935f88cbbf69c0b6be0b1",
       "counts": {
         "type-or-import": 18,
         "review": 50,
@@ -2007,37 +2007,17 @@
     {
       "file": "src/components/charts/InteractiveChart.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "39fa36817e76d93f0b19c48f20d08dd07007d16f8ddf82b33d02901b06fe751e",
+      "sourceSha256": "9aea8d1edca8e76972b03f17717e07698abdf0f899829f395b5892034eaac687",
       "counts": {
         "type-or-import": 14,
         "review": 36,
-        "translation-key": 39,
+        "translation-key": 36,
         "attribute-internal": 62
       },
       "visibleCandidateLines": [],
       "presentationCalls": [
         {
-          "line": 37,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 67,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 77,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 78,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 84,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 84,
+          "line": 35,
           "name": "formatCurrency"
         },
         {
@@ -2045,7 +2025,15 @@
           "name": "formatCurrency"
         },
         {
-          "line": 89,
+          "line": 85,
+          "name": "formatCurrency"
+        },
+        {
+          "line": 86,
+          "name": "formatCurrency"
+        },
+        {
+          "line": 90,
           "name": "formatCurrency"
         }
       ]
