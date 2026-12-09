@@ -480,9 +480,9 @@ test(
           await p
             .getByRole("button", { name: "Mes siguiente", exact: true })
             .click();
-          await guard
-            .getByRole("button", { name: "Guardar y continuar", exact: true })
-            .click();
+          // Navigation has already attempted the save and opened recovery only
+          // after it failed. Do not start a second failure and restore storage
+          // while that asynchronous attempt is still running.
           await guard.getByRole("alert").waitFor();
           assert.equal(
             await p
