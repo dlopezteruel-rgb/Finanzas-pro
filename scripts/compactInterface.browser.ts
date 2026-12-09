@@ -36,8 +36,9 @@ try{
    assert.deepEqual(violations,[],JSON.stringify({width,theme,label,violations}));
   };
   await page.locator('.compact-bars').waitFor();
-  assert.ok((await page.locator('.compact-bars').boundingBox())!.y<600,'First chart is visible immediately');
   await screen('inicio');
+  const firstChart=(await page.locator('.compact-bars').boundingBox())!;
+  assert.ok(firstChart.y<600,`First chart is visible immediately: ${JSON.stringify({width,theme,firstChart})}`);
   await page.locator('.compact-chart .context-hint button').first().click();
   const tip=page.getByRole('tooltip');await tip.waitFor();const tipBox=(await tip.boundingBox())!;
   assert.ok(tipBox.x>=0&&tipBox.x+tipBox.width<=width&&tipBox.y>=0&&tipBox.y+tipBox.height<=900,'Touch/keyboard help fits the screen');

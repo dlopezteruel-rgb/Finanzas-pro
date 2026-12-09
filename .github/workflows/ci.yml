@@ -104,12 +104,12 @@ jobs:
         run: node node_modules/playwright-core/cli.js install --with-deps --no-shell chromium
       - name: Resolver y verificar el ejecutable real
         run: node scripts/ci/resolve-browser.mjs
+      - name: Interfaz compacta, edición directa y menú plegable
+        run: npm run build && node --import tsx scripts/compactInterface.browser.ts
       - name: Batería completa Chromium y axe estricta
         run: node scripts/ci/run-check.mjs browser
       - name: Diseño adaptable y sincronización revisada
         run: node --import tsx scripts/redesign.browser.ts && node --import tsx scripts/registrySync.browser.ts
-      - name: Interfaz compacta, edición directa y menú plegable
-        run: node --import tsx scripts/compactInterface.browser.ts
       - name: Conservar diagnóstico del fallo
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24
