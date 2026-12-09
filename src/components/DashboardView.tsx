@@ -94,7 +94,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="dashboard-view">
       <div className="compact-heading"><h1 className="module-title">{compact.overview}</h1>
-        <div className="home-actions"><button type="button" className="button-primary" onClick={onOpenNewTransaction}><Plus size={16}/>{uiText("dashboard.anadir")}</button></div>
+        <div className="home-actions"><button type="button" className="button-primary" aria-label={uiText("dashboard.anadir")} title={uiText("dashboard.anadir")} onClick={onOpenNewTransaction}><Plus size={16}/><span>{uiText("dashboard.anadir")}</span></button></div>
       </div>
       <div className="home-kpis">
         {[

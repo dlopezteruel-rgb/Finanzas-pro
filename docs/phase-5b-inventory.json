@@ -6,7 +6,7 @@
     "type-or-import": 1279,
     "review": 3806,
     "attribute-internal": 2206,
-    "translation-key": 1549,
+    "translation-key": 1551,
     "ui-message-candidate": 409,
     "visible-attribute": 24,
     "visible-text": 78
@@ -1145,12 +1145,12 @@
     {
       "file": "src/components/DashboardView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "3a8c6fad674b42eeb934dad52ec9b6d5884ddffcc004503b3e6290ea6a4609ab",
+      "sourceSha256": "997383a0040e63ca2cf5d869783ed7a359fcf55c39bff431963384ab8f9f7561",
       "counts": {
         "type-or-import": 12,
         "review": 19,
         "attribute-internal": 59,
-        "translation-key": 18,
+        "translation-key": 20,
         "visible-text": 1
       },
       "visibleCandidateLines": [

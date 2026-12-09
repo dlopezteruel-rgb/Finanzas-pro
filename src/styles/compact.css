@@ -1,4 +1,7 @@
 /* One presentation system for all screens, portals, native shell and landing. */
+.home-kpis strong{white-space:nowrap}
+@media(min-width:768px) and (max-width:1100px){.finance-app .dashboard-view .home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.finance-app .home-kpis strong{font-size:clamp(16px,5.4vw,21px);white-space:nowrap}.home-actions>button>span{display:none}.finance-app .home-actions>button{min-width:44px;padding-inline:10px}}
 .contact-summary{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px!important}
 .contact-summary>.contact-meta{grid-column:1/-1;grid-row:2;padding-left:44px;font-size:12px}
 .contact-name>button{min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere;min-height:44px}

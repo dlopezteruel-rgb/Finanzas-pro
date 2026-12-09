@@ -24,6 +24,7 @@ try{
   const page=await context.newPage(),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
   await page.clock.setFixedTime(new Date(VISUAL_TIME));await page.goto(origin+'/app');
   await page.getByLabel('Seleccionar periodo contable',{exact:true}).waitFor();
+  if(process.env.COMPACT_WIDE_FONT==='1')await page.addStyleTag({content:':root{--font-ui:Verdana,sans-serif}'});
   const saved=()=>page.evaluate(async key=>window.__fixtureStorage.getItem(key),DATA_KEY);
   const before=await saved();
   const screen=async(label:string)=>{
@@ -39,6 +40,7 @@ try{
   await screen('inicio');
   const firstChart=(await page.locator('.compact-bars').boundingBox())!;
   assert.ok(firstChart.y<600,`First chart is visible immediately: ${JSON.stringify({width,theme,firstChart})}`);
+  assert.ok(await page.locator('.home-kpis strong').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1&&el.clientHeight<=parseFloat(getComputedStyle(el).lineHeight)+1)),`KPI amounts remain complete on one line: ${width} ${theme}`);
   await page.locator('.compact-chart .context-hint button').first().click();
   const tip=page.getByRole('tooltip');await tip.waitFor();const tipBox=(await tip.boundingBox())!;
   assert.ok(tipBox.x>=0&&tipBox.x+tipBox.width<=width&&tipBox.y>=0&&tipBox.y+tipBox.height<=900,'Touch/keyboard help fits the screen');
