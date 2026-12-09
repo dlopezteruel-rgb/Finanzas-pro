@@ -19,6 +19,10 @@ export function InteractiveChart({ title, rows, series, initialType = 'bars', di
   const host=useRef<HTMLElement>(null), [compact,setCompact]=useState(false);
   useEffect(()=>{const observer=new ResizeObserver(entries=>setCompact(entries[0].contentRect.width<480));if(host.current)observer.observe(host.current);return()=>observer.disconnect()},[]);
   const chartWidth=compact?480:720,plotWidth=chartWidth-100;
+  const labelStep=Math.max(1,Math.ceil(rows.length/(compact?4:8)));
+  const labelFontSize=compact?16:modern?14:11;
+  // Reserve a gap between actual tick positions, including wide uppercase names.
+  const labelLimit=modern?Math.max(2,Math.floor((plotWidth/Math.max(1,rows.length)*labelStep-12)/labelFontSize)):16;
   const [type, setType] = useState(initialType);
   // Keep crowded comparisons legible; every series remains available in the legend.
   const [hidden, setHidden] = useState<string[]>(() => series.length > 4 ? series.slice(3).map(s => s.key) : []);
@@ -79,7 +83,7 @@ export function InteractiveChart({ title, rows, series, initialType = 'bars', di
               : <g key={r.id} {...interaction(r,s.key)}><rect className="chart-bar-shape" rx={3} style={{transformOrigin:r.values[s.key]!<0?'center top':'center bottom',animationDelay:`${Math.min(i*30+si*40,300)}ms`}} x={x(i)+(si-(visible.length-1)/2)*width-width/2} y={Math.min(y(0),y(r.values[s.key]!))} width={width} height={Math.max(1,Math.abs(y(r.values[s.key]!)-y(0)))} fill={color} stroke="currentColor" strokeWidth={.5}/><rect x={x(i)+(si-(visible.length-1)/2)*width-width/2} y={Math.min(y(0),y(r.values[s.key]!))-5} width={width} height={Math.max(12,Math.abs(y(r.values[s.key]!)-y(0))+10)} fill="transparent"/><title>{pointLabel(r,s.key)}</title></g>)}
           </g>;
         })}
-        {rows.map((r,i)=>i%Math.max(1,Math.ceil(rows.length/(compact?4:8)))===0?<text key={r.id} x={x(i)} y={245} textAnchor="middle" fill="currentColor" fontSize={compact?16:modern?14:11}>{(()=>{const label=modern?r.label.replace(/^[^·]+·\s*/, ''):r.label;const limit=modern?Math.max(6,Math.floor(plotWidth/Math.min(rows.length,compact?4:8)/8)):16;return label.length>limit?label.slice(0,limit-1)+'…':label;})()}</text>:null)}
+        {rows.map((r,i)=>i%labelStep===0?<text className="chart-category-label" key={r.id} x={x(i)} y={245} textAnchor="middle" fill="currentColor" fontSize={labelFontSize}>{(()=>{const label=modern?r.label.replace(/^[^·]+·\s*/, ''):r.label;return label.length>labelLimit?label.slice(0,labelLimit-1)+'…':label;})()}</text>:null)}
       </>}
     </svg>}
     <p role="status" hidden={modern&&!(active&&activeSeries)} className="chart-readout">{active && activeSeries ? (active.note?uiText("chart.readoutNote",{row:active.label,series:activeSeries.label,value:active.values[activeSeries.key]===null?uiText("interactive_chart.sin_plan"):formatCurrency(active.values[activeSeries.key]),note:active.note}):uiText("chart.readout",{row:active.label,series:activeSeries.label,value:active.values[activeSeries.key]===null?uiText("interactive_chart.sin_plan"):formatCurrency(active.values[activeSeries.key])})) : uiText("interactive_chart.toca_pulsa_o_enfoca_un_dato_para_consultar_su")}</p>
