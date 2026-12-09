@@ -1,4 +1,4 @@
-/** Real Chromium process-group termination with isolated fictitious browser profiles.
+/** Real Chromium forced termination with isolated fictitious browser profiles.
  * node --import tsx scripts/native/webCrashRecovery.ts <production-dist> <report.json>
  * This checks the original WEB contract, not Android/iOS or power-cut durability.
  */
@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {spawn,type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
+import {forceCloseOwnedProcess,crashMechanism} from './owned-browser-process.mjs';
 import {mkdtemp,readFile,writeFile,rm,unlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -28,7 +29,7 @@ const wait=()=>new Promise<void>(resolve=>setTimeout(resolve,100));
 async function killOwnedProcess(){
  if(!processHandle)return;const child=processHandle;processHandle=undefined;
  if(child.exitCode!==null||child.signalCode!==null)return;
- const exited=once(child,'exit');try{process.kill(-child.pid!,'SIGKILL');}catch(error){if((error as NodeJS.ErrnoException).code!=='ESRCH')throw error;}await exited;
+ await forceCloseOwnedProcess(child);
 }
 async function closeGracefully(){
  if(!browser||!processHandle)return;const child=processHandle,exited=once(child,'exit');
@@ -37,7 +38,7 @@ async function closeGracefully(){
 }
 async function launch(profile:string){
  await unlink(path.join(profile,'DevToolsActivePort')).catch(error=>{if(error.code!=='ENOENT')throw error;});
- processHandle=spawn(process.env.CHROMIUM_PATH??'/usr/bin/chromium',['--headless=new','--no-sandbox','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--disable-sync','--disable-extensions','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{detached:true,stdio:['ignore','ignore','ignore']});
+ processHandle=spawn(process.env.CHROMIUM_PATH??'/usr/bin/chromium',['--headless=new','--no-sandbox','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--disable-sync','--disable-extensions','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{detached:true,windowsHide:true,stdio:['ignore','ignore','ignore']});
  const deadline=Date.now()+30000;let port='';
  while(Date.now()<deadline){
   if(processHandle.exitCode!==null)throw Error('Owned Chromium failed to start.');
@@ -78,7 +79,7 @@ try{
    console.error('Web crash scenario failed:',scenario,'stage:',stage,'type:',error instanceof Error?error.name:'UnknownError');
   } finally {await killOwnedProcess();browser=undefined;if(profile)await rm(profile,{recursive:true,force:true});}
  }
- await writeFile(report,JSON.stringify({backend,repetitions,runStartedAt,finishedAt:new Date().toISOString(),sourceCommit:process.env.DURABILITY_SOURCE_SHA??null,scope:'Real Chromium SIGKILL with isolated fictitious persistent profiles. Web only; not mobile, reader, device, power-cut or all-browser certification.',productionDist:path.resolve(dist),browser:{version:browserVersion,executable:process.env.CHROMIUM_PATH??'/usr/bin/chromium'},results},null,2)+'\n');console.log('Web crash recovery: '+results.filter(r=>r.passed).length+'/'+results.length+' scenarios passed.');if(results.some(r=>!r.passed))process.exitCode=1;
+ await writeFile(report,JSON.stringify({backend,repetitions,crashMechanism,runStartedAt,finishedAt:new Date().toISOString(),sourceCommit:process.env.DURABILITY_SOURCE_SHA??null,scope:'Real Chromium forced process termination with isolated fictitious persistent profiles. Web only; not mobile, reader, device, power-cut or all-browser certification.',productionDist:path.resolve(dist),browser:{version:browserVersion,executable:process.env.CHROMIUM_PATH??'/usr/bin/chromium'},results},null,2)+'\n');console.log('Web crash recovery: '+results.filter(r=>r.passed).length+'/'+results.length+' scenarios passed.');if(results.some(r=>!r.passed))process.exitCode=1;
 }finally{
  await killOwnedProcess();await browser?.close().catch(()=>{});await new Promise<void>(resolve=>server.close(()=>resolve()));await rm(directory,{recursive:true,force:true});
 }
