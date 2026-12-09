@@ -5,7 +5,7 @@
   "currentCounts": {
     "type-or-import": 1291,
     "review": 3808,
-    "attribute-internal": 2216,
+    "attribute-internal": 2217,
     "translation-key": 1491,
     "ui-message-candidate": 403,
     "visible-attribute": 25,
@@ -2007,33 +2007,33 @@
     {
       "file": "src/components/charts/InteractiveChart.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "9aea8d1edca8e76972b03f17717e07698abdf0f899829f395b5892034eaac687",
+      "sourceSha256": "a77228f1eae221863b4b676ae74d2784c81e895faff6fc64ec391cee0091c3a5",
       "counts": {
         "type-or-import": 14,
         "review": 36,
         "translation-key": 36,
-        "attribute-internal": 62
+        "attribute-internal": 63
       },
       "visibleCandidateLines": [],
       "presentationCalls": [
         {
-          "line": 35,
+          "line": 39,
           "name": "formatCurrency"
         },
         {
-          "line": 85,
+          "line": 89,
           "name": "formatCurrency"
         },
         {
-          "line": 85,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 86,
+          "line": 89,
           "name": "formatCurrency"
         },
         {
           "line": 90,
+          "name": "formatCurrency"
+        },
+        {
+          "line": 94,
           "name": "formatCurrency"
         }
       ]
