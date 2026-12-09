@@ -114,7 +114,9 @@ test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 1
           await selectPlanningArea(page,name);
           const controls = planner(page).getByRole('group', { name: `Plegado de ${name}`, exact: true });
           await controls.getByRole('button', { name: 'Contraer todo', exact: true }).click();
-          assert.equal(await section(page, name).getByRole('button', { name, exact: true }).getAttribute('aria-expanded'), 'false');
+          assert.equal(await section(page, name).getByRole('button', { name, exact: true }).getAttribute('aria-expanded'), 'true');
+          assert.equal(await section(page, name).locator('.planning-family:visible').count(),2,'Collapse all retains the group headings');
+          assert.equal(await section(page, name).locator('.planning-family-content:visible').count(),0,'Only each group content is collapsed');
           await controls.getByRole('button', { name: 'Expandir todo', exact: true }).click();
         }
         await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').inputValue(), '200,00');
