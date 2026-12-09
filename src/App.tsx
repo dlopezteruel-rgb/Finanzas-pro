@@ -44,6 +44,8 @@ import {
   INITIAL_CONTACTS,
 } from './utils/seedData';
 import { BUDGET_GROUPS } from './constants/categories';
+import {ContextHelp} from './components/ContextHelp';
+import {CompactCharts} from './components/CompactCharts';
 import { Header } from './components/Header';
 import { Brand } from './components/Brand';
 import { paths } from './app/paths';
@@ -155,6 +157,9 @@ export default function App() {
   // Current Month/Year period
   const [currentMonthYear, setCurrentMonthYear] = useState<string>(()=>currentMonth());
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>{try{return localStorage.getItem('finanzas.ui.sidebar-collapsed')==='true';}catch{return false;}});
+  const toggleSidebar=()=>setSidebarCollapsed(value=>{const next=!value;try{localStorage.setItem('finanzas.ui.sidebar-collapsed',String(next));}catch{/* Presentation still works without storage. */}return next;});
+  const [budgetTab,setBudgetTab]=useState<'planning'|'catalog'>('catalog');
   const [homeTab,setHomeTab]=useState<'overview'|'treasury'>('overview');
   const [movementTab,setMovementTab]=useState<'ledger'|'recurring'>('ledger');
   const [focusedTransactionId,setFocusedTransactionId]=useState<string|null>(null);
@@ -191,7 +196,7 @@ export default function App() {
     return () => window.removeEventListener('beforeunload', beforeLeave);
   }, []);
   const changeMonth = (month: string) => { if (month !== currentMonthYear) guardPlanning(() => { setFocusedTransactionId(null); setFocusedOccurrenceId(null); setCurrentMonthYear(month); }); };
-  const changeTab = (tab: NavTab) => { if (tab !== activeTab) guardPlanning(() => { planningState.current = { dirty: false, saving: false }; setFocusedTransactionId(null); setFocusedOccurrenceId(null); setActiveTab(tab); }); };
+  const changeTab = (tab: NavTab) => { if (tab !== activeTab) guardPlanning(() => { planningState.current = { dirty: false, saving: false }; setFocusedTransactionId(null); setFocusedOccurrenceId(null); if(tab==='budgets')setBudgetTab('catalog'); setActiveTab(tab); }); };
   // Navigate to the exact registered movement without invoking its editor.
   // The same planning guard owns the complete navigation, so a pending draft cannot be lost.
   const openLinkedTransaction = (id: string) => {
@@ -596,7 +601,7 @@ export default function App() {
   </main>;
 
   return (
-    <CatalogNamesProvider value={data}><div className="finance-app min-h-screen bg-[#0c0f17] text-slate-100 flex flex-col font-sans selection:bg-sky-500/30 selection:text-sky-200">
+    <CatalogNamesProvider value={data}><div data-sidebar-collapsed={sidebarCollapsed} className="finance-app min-h-screen bg-[#0c0f17] text-slate-100 flex flex-col font-sans selection:bg-sky-500/30 selection:text-sky-200">
       <a className="skip-link" href="#app-content">{uiText("app.ir_al_contenido")}</a>
       {/* Hidden File Input for JSON import */}
       <input
@@ -609,6 +614,8 @@ export default function App() {
 
       {/* Revolut Top Header with Theme Switcher & Actions */}
       <Header
+        help={<ContextHelp screen={activeTab} planning={budgetTab==='planning'}/> }
+        profileSync={!platform.prototype&&<ProfileSync compact snapshot={exportJSON} onRestore={prepareRestoration}/>}
         currentMonthYear={currentMonthYear}
         onChangeMonthYear={changeMonth}
         availableMonths={[...new Set([...availableMonths, currentMonthYear])].sort().reverse()}
@@ -626,6 +633,7 @@ export default function App() {
       {themePreferenceError&&<p role="status" className="planning-card">{uiText('theme.storageError')}</p>}
       {/* Revolut Navigation Bar */}
       <Navigation
+        collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar}
         onFeatureIntent={featureIntent}
         activeTab={activeTab}
         onSelectTab={changeTab}
@@ -653,16 +661,15 @@ export default function App() {
       </div>}
       {/* Main Content Viewport */}
       <main id="app-content" tabIndex={-1} data-module={activeTab} className="app-main flex-1">
-        {!platform.prototype&&<ProfileSync snapshot={exportJSON} onRestore={prepareRestoration}/>}
         {activeTab === 'dashboard' && (<>
           <div className="finance-actions" role="group" aria-label={uiText("app.secciones_de_inicio")}><button aria-pressed={homeTab==='overview'} onClick={()=>setHomeTab('overview')}>{uiText("app.resumen_financiero")}</button><button aria-pressed={homeTab==='treasury'} onClick={()=>setHomeTab('treasury')}>{uiText("app.proximos_30_dias")}</button></div>
           {homeTab==='treasury'?<TreasuryView data={data} navigate={(source,id)=>{if(source==='planning')changeTab('budgets');else if(source==='personal'||source==='loan')changeTab('loans');else if(source==='recurring')openLinkedOccurrence(id);else openLinkedTransaction(id);}}/>:<>
-          <p className="planning-card"><I18nText id="app.cobros_pendientes_obligaciones_pendientes_separados_del_saldo_bancario" values={{ receivables: (formatCents(obligationOverview(data).filter(o=>o.direction==='receivable').reduce((n,o)=>n+o.remainingCents,0))), payables: (formatCents(obligationOverview(data).filter(o=>o.direction==='payable').reduce((n,o)=>n+o.remainingCents,0))) }} /></p>
+          <p className="home-obligations"><I18nText id="app.cobros_pendientes_obligaciones_pendientes_separados_del_saldo_bancario" values={{ receivables: (formatCents(obligationOverview(data).filter(o=>o.direction==='receivable').reduce((n,o)=>n+o.remainingCents,0))), payables: (formatCents(obligationOverview(data).filter(o=>o.direction==='payable').reduce((n,o)=>n+o.remainingCents,0))) }} /></p>
           <DashboardView
             classificationPartidas={classificationPartidas}
             subitems={data.budgetSubitems?.items}
             defaultWalletId={data.defaultWalletId}
-            charts={<ChartSlot data={data} month={currentMonthYear} kind="home" navigate={filter=>{setChartNavigation(filter);changeTab('transactions')}}/>}
+            charts={<><CompactCharts data={data} month={currentMonthYear} navigate={filter=>{setChartNavigation(filter);changeTab('transactions')}}/><ChartSlot data={data} month={currentMonthYear} kind="home" navigate={filter=>{setChartNavigation(filter);changeTab('transactions')}}/></>}
             summary={summary}
             budgetRows={budgetRows}
             transactions={transactions}
@@ -694,12 +701,11 @@ export default function App() {
           </>}
         </>)}
 
-        {activeTab === 'budgets' && <BudgetWorkspace onFeatureIntent={featureIntent} navigate={guardPlanning} locked={planningBusy} planning={
+        {activeTab === 'budgets' && <CatalogManager data={data} blocked={planningBusy} onEdit={edit=>planningState.current.dirty||planningState.current.saving?Promise.resolve({ok:false,error:"Guarda o descarta primero el borrador de planificación."}):mutate({catalog:edit})}><BudgetWorkspace onSelected={setBudgetTab} onFeatureIntent={featureIntent} navigate={guardPlanning} locked={planningBusy} planning={
           <PlanningView key={`${currentMonthYear}:${planningReset}`} data={data} month={currentMonthYear} onMonth={changeMonth} onDirty={onPlanningDirty} onRegisterNavigationSave={registerPlanningSave}
             onSave={(edits, savings, scope, approve, deficit, subitems) => mutate(current => savePlanning(current, currentMonthYear, edits, savings, scope, approve, deficit, subitems))}
             onDetail={handleSelectPartidaToView} onAutomation={preview=>mutate(current=>applyAutomationPreview(current,preview))} />
         } catalog={<>
-          <CatalogManager data={data} onEdit={edit=>planningState.current.dirty||planningState.current.saving?Promise.resolve({ok:false,error:"Guarda o descarta primero el borrador de planificación."}):mutate({catalog:edit})}/>
           <BudgetsView
             data={data} onReorder={request=>planningState.current.dirty||planningState.current.saving?Promise.resolve({ok:false,error:"Guarda o descarta primero el borrador de planificación."}):mutate(current=>applyCatalogReorder(current,request))}
             currentMonthYear={currentMonthYear}
@@ -712,7 +718,7 @@ export default function App() {
             onChangePartidaGroup={(...args) => planningState.current.dirty || planningState.current.saving ? Promise.resolve({ ok: false, error: "Guarda o descarta primero el borrador de planificación." }) : handleChangePartidaGroup(...args)}
             onSelectPartidaToView={handleSelectPartidaToView}
           />
-        </>} />}
+        </>} /></CatalogManager>}
 
         {activeTab === 'contacts' && (
           <ContactsView

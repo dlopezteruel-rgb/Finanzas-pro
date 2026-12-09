@@ -31,7 +31,7 @@ test('7A.2: Auth0 access host, fictitious session responses and no financial pro
   const c=await context(language,width,theme),p=await c.newPage();try{
    await p.goto(origin+'/access');await p.locator('main h1').waitFor();await p.waitForFunction(()=>document.documentElement.lang.startsWith(localStorage.getItem('finanzas.ui.language')!));
    await p.waitForFunction(()=>!document.querySelector('[role=status]')?.textContent?.includes('…'));
-   assert.equal(await p.locator('.access-shell').getAttribute('data-theme'),theme);assert.equal(await p.locator('.access-panel').evaluate(el=>getComputedStyle(el).backgroundColor),theme==='dark'?'rgb(25, 43, 36)':'rgb(255, 255, 255)');assert.equal(await p.locator('form').count(),0);assert.equal(await p.locator('input[type=password]').count(),0);assert.equal(await p.locator('main').count(),1);
+   assert.equal(await p.locator('.access-shell').getAttribute('data-theme'),theme);assert.equal(await p.locator('.access-panel').evaluate(el=>getComputedStyle(el).backgroundColor),theme==='dark'?'rgb(26, 38, 57)':'rgb(255, 255, 255)');assert.equal(await p.locator('form').count(),0);assert.equal(await p.locator('input[type=password]').count(),0);assert.equal(await p.locator('main').count(),1);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
    await p.locator('#landing-language').focus();await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement?.tagName),'BUTTON');await p.keyboard.press('Shift+Tab');assert.equal(await p.evaluate(()=>document.activeElement?.id),'landing-language');await p.keyboard.press('Escape');
    assert.deepEqual(await p.evaluate(()=>(window as any).__blockedAccesses),[]);

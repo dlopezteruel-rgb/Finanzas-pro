@@ -1,3 +1,4 @@
+import {catalogAction} from './catalogActions';
 import {waitForStoredCondition} from './asyncStorageCondition';
 import './webStorageBrowserPrelude.mjs';
 import { selectPlanningArea } from './browserNavigation';
@@ -67,7 +68,7 @@ test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 1
     const page = await context.newPage(); page.setDefaultTimeout(7000);
     const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     await page.clock.setFixedTime(new Date('2026-10-31T12:00:00Z')); await page.goto(url); await page.getByRole('button', { name: /^(?:\d+\s*)?Presupuestos(?:\s*\d+)?$/ }).first().click();
-    await planner(page).waitFor(); // Count/fold assertions apply after the deferred editor is ready.
+    await tab(page, 'Planificación financiera').click(); await planner(page).waitFor(); // Count/fold assertions apply after the deferred editor is ready.
     return { page, context, close: async () => { await context.close(); assert.deepEqual(errors, []); } };
   }
 
@@ -77,7 +78,7 @@ test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 1
       try {
         const before = await snapshot(page);
         assert.equal(await tab(page, 'Planificación financiera').getAttribute('aria-selected'), 'true');
-        assert.equal(await page.getByRole('navigation').getByRole('button').count(), mobile ? 5 : 7);
+        assert.equal(await page.getByRole('navigation').getByRole('button').count(), mobile ? 5 : 8);
         assert.equal(await page.getByRole('tabpanel').count(), 2);
         assert.equal(await page.getByRole('button', { name: /^Ver partida / }).count(), 0);
         await fill(page);
@@ -154,7 +155,7 @@ test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 1
       assert.equal(await tab(page, 'Catálogo y detalle de partidas').evaluate(el => el === document.activeElement), true);
       assert.equal(await planner(page).count(), 0);
       await page.keyboard.press('Tab'); assert.equal(await page.locator('#budget-panel-catalog').evaluate(el => el === document.activeElement), true);
-      await tab(page, 'Catálogo y detalle de partidas').focus(); await page.keyboard.press('Home'); await page.keyboard.press('Space');
+      await tab(page, 'Catálogo y detalle de partidas').focus(); await page.keyboard.press('End'); await page.keyboard.press('Space');
       await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').inputValue(), '0');
       assert.deepEqual(await snapshot(page), before);
     } finally { await s.close(); }
@@ -175,7 +176,7 @@ test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 1
       await panel.getByRole('button', { name: 'Guardar previsto de la partida' }).click();
       await panel.getByRole('textbox', { name: 'Previsto de la partida' }).waitFor({ state: 'hidden' });
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: /^Paquetes de Ingresos/ }).click();
+      await page.locator('.catalog-view .finance-actions').getByRole('button', { name: 'Ingresos',exact:true }).click();
       const beforeNavigation = await snapshot(page);
       await tab(page, 'Planificación financiera').click();
       await selectPlanningArea(page,'Ingresos'); assert.equal(await section(page, 'Ingresos').getByRole('button', { name: 'Ingresos', exact: true }).getAttribute('aria-expanded'), 'false');
@@ -268,7 +269,7 @@ test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 1
     const s = await setup(mobile, 'dark', initial); const { page } = s;
     try {
       const before = await data(page); await tab(page, 'Catálogo y detalle de partidas').click();
-      await page.getByRole('button', { name: 'Mover de paquete Gasto diario', exact: true }).click();
+      await catalogAction(page,'Gasto diario','Mover de paquete Gasto diario');
       const d = page.getByRole('dialog', { name: 'Mover partida', exact: true });
       const select = d.getByLabel('Paquete de destino');
       assert.deepEqual(await select.locator('option').evaluateAll(options => options.map(o => (o as HTMLOptionElement).value)), ['G', 'R']);
@@ -301,16 +302,16 @@ test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 1
           return args.at(-1)();
         })) as typeof navigator.locks.request;
       }, DATA_KEY);
-      const duplicate = page.getByRole('button', { name: 'Duplicar partida Gasto diario', exact: true });
+      await page.getByRole('button',{name:'Más opciones: Gasto diario',exact:true}).click();const duplicate = page.getByRole('button', { name: 'Duplicar partida Gasto diario', exact: true });
       await duplicate.evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
       await page.waitForFunction(() => typeof (window as any).releaseCatalog === 'function');
-      assert.equal(await duplicate.isDisabled(), true); assert.deepEqual(await data(page), before);
+      await page.getByRole('button',{name:'Más opciones: Gasto diario',exact:true}).click();assert.equal(await duplicate.isDisabled(), true);await page.keyboard.press('Escape');assert.deepEqual(await data(page), before);
       await page.evaluate(() => (window as any).releaseCatalog());
       await page.getByRole('alert').filter({ hasText: /No hay espacio/ }).first().waitFor();
       assert.ok(await textContrast(page.getByRole('alert').filter({ hasText: /No hay espacio/ }).first()) >= 4.5);
       assert.deepEqual(await data(page), before); assert.equal(await page.evaluate(() => (window as any).catalogIo.attempts), 1);
       await page.evaluate(() => { (window as any).catalogIo.fail = false; (window as any).catalogIo.waiting = false; });
-      await duplicate.click(); await waitForStoredCondition(page,async k => JSON.parse((await window.__fixtureStorage.getItem(k))!).budgetGroups.flatMap((g: any) => g.partidas).length === 5, DATA_KEY);
+      await catalogAction(page,'Gasto diario','Duplicar partida Gasto diario'); await waitForStoredCondition(page,async k => JSON.parse((await window.__fixtureStorage.getItem(k))!).budgetGroups.flatMap((g: any) => g.partidas).length === 5, DATA_KEY);
       const after = await data(page);
       assert.equal(after.budgetGroups.find((g: any) => g.code === 'G').partidas.length, 2);
       for (const key of ['transactions', 'budgetPlans', 'planningMonths', 'wallets', 'contacts', 'loans', 'intelligentFinance']) assert.deepEqual(after[key], before[key], key);

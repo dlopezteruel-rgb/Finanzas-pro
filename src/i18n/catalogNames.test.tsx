@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {CatalogFamilyActions,CatalogItemActions} from '../components/CatalogEditing';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -43,7 +44,7 @@ for(const language of Object.keys(languages) as Language[]){
  });
  test(`5D ${language}: catálogo, selector, gráficos y asistente usan presentación sin alterar finanzas`,()=>{
   const data=fixture(),before=JSON.stringify(data),rawBalances=calculateWalletBalances(data.wallets,data.transactions),rawRows=planningBudgetRows(data,'2026-11',data.budgetGroups.flatMap(g=>g.partidas)),rawCharts=planningChartData(data,'2026-11','partida'),t=translatorFor(language),view=catalogPresentation(data,t),g=data.budgetGroups.find(g=>g.code==='F_EXP')!,p=g.partidas[0];
-  const html=renderToStaticMarkup(<I18nProvider requested={language}><CatalogNamesProvider value={data}><CatalogManager data={data} onEdit={async()=>({ok:true})}/><PartidaSelector groups={data.budgetGroups} transactions={data.transactions} type={p.type} value={p.code} onChange={()=>{throw Error('Rendering must not select');}}/></CatalogNamesProvider></I18nProvider>);
+  const html=renderToStaticMarkup(<I18nProvider requested={language}><CatalogNamesProvider value={data}><CatalogManager data={data} onEdit={async()=>({ok:true})}><CatalogFamilyActions group={g}/><CatalogItemActions item={p}/></CatalogManager><PartidaSelector groups={data.budgetGroups} transactions={data.transactions} type={p.type} value={p.code} onChange={()=>{throw Error('Rendering must not select');}}/></CatalogNamesProvider></I18nProvider>);
   assert.ok(html.includes(view.family(g)));assert.ok(html.includes(view.item(p)));assert.ok(!html.includes(`>${p.code}<`));assert.ok(!html.includes(`>${g.code}<`));
   assert.equal(chartFamilyForDisplay({id:`${g.type}:${g.code}`,label:g.name},t,data).label,view.family(g));
   const displayCharts=planningComparisonForDisplay(rawCharts.comparison,data,t);assert.deepEqual(displayCharts.map(r=>[r.id,r.values]),rawCharts.comparison.map(r=>[r.id,r.values]));assert.equal(assistantItemName(p,data,t,String),view.item(p));

@@ -1,3 +1,4 @@
+import {navigateModule} from './browserNavigation';
 import './webStorageBrowserPrelude.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { DATA_KEY, makeBackup } from '../src/utils/backup';
 import { chartFixture } from './chartFixture';
 import { planningScope, savePlanning } from '../src/utils/planning';
 
-const nav=(page:Page,name:string)=>page.getByRole('button',{name:new RegExp('^(?:\\d+\\s*)?'+name+'(?:\\s*\\d+)?$')}).first().click();
+const nav=navigateModule;
 const allStorage=(page:Page)=>page.evaluate(async ()=>Object.fromEntries((await window.__fixtureStorage.entries())));
 const panel=(page:Page)=>page.locator('details.financial-charts:visible');
 const chart=(page:Page,name:string)=>panel(page).getByRole('region',{name,exact:true});

@@ -1,3 +1,4 @@
+import {catalogAction} from './catalogActions';
 import './webStorageBrowserPrelude.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +46,7 @@ test('Fase 4A: auditoría de siete módulos, diálogos y accesibilidad',{timeout
         if(name==='Inicio')await dialog('Añadir','Movimiento');
         if(name==='Presupuestos'){
           await selectPlanningArea(p,'Ingresos');await inspect('Planificacion-ingresos');await selectPlanningArea(p,'Multiperiodo');await inspect('Multiperiodo');await selectPlanningArea(p,'Gastos');
-          await p.getByRole('tab',{name:'Catálogo y detalle de partidas',exact:true}).click();await inspect('Catalogo');await p.locator('.catalog-manager > summary').click();await dialog('Crear familia','Editor-catalogo');
+          await p.getByRole('tab',{name:'Catálogo y detalle de partidas',exact:true}).click();await inspect('Catalogo');await p.getByRole('button',{name:'+ Grupo',exact:true}).click();await inspect('Editor-catalogo');await p.keyboard.press('Escape');
         }
         if(name==='Cuentas')await dialog('Nueva Cuenta','Cartera');
         if(name==='Contactos'){

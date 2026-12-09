@@ -1,3 +1,4 @@
+import {catalogAction} from './catalogActions';
 import {waitForStoredCondition} from './asyncStorageCondition';
 import './webStorageBrowserPrelude.mjs';
 import {concurrentFinancialEdit, chooseMovementPartida} from './browserNavigation';
@@ -68,7 +69,7 @@ test('Ampliación UX 2B: catálogo, modalidades y jerarquía de ventanas', { tim
   async function openPanel(page: Page, code = 'V.001.002', income = false) {
     await navigate(page, 'Presupuestos');
     await page.getByRole('tab', { name: 'Catálogo y detalle de partidas', exact: true }).click();
-    if (income) await page.getByRole('button', { name: /^Paquetes de Ingresos/ }).click();
+    if (income) await page.locator('.catalog-view .finance-actions').getByRole('button', { name: 'Ingresos',exact:true }).click();
     const name = base().budgetGroups.flatMap(g => g.partidas).find(p => p.code === code)!.name;
     const opener = page.getByRole('button', { name: `Ver partida ${name}`, exact: true });
     await opener.focus(); await page.keyboard.press('Enter'); await panel(page).waitFor(); return opener;

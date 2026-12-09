@@ -31,6 +31,9 @@ export async function runCheck(mode){
       const preload=pathToFileURL(path.resolve('scripts/ci/browser-diagnostics.mjs')).href;
       env.NODE_OPTIONS=`${env.NODE_OPTIONS??''} --import=${preload}`.trim();env.PHASE4A_AUDIT_REPORT=path.join(dir,'axe.json');env.CI_ARTIFACT_DIR=root;
     }
+    // Invoke npm's JavaScript entry point directly on Windows: npm.cmd is not an executable.
+    if(process.platform==='win32')commands=commands.map(([command,args])=>command==='npm'
+      ?[process.execPath,[process.env.npm_execpath??path.join(path.dirname(process.execPath),'node_modules/npm/bin/npm-cli.js'),...args]]:[command,args]);
     for(const [index,[command,args]] of commands.entries()){
       const result=await executeLogged(command,args,{logPath:path.join(dir,`${index+1}.log`),env});summary.commands.push({...result,stdout:undefined});
       if(expected)summary.tests=parseTestSummaries(result.stdout);

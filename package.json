@@ -40,6 +40,7 @@
     "test:registry:browser": "npm run build && node --import tsx scripts/registrySync.browser.ts",
     "test:registry:full": "node --import tsx scripts/registryFullStack.integration.ts",
     "test:ui:redesign": "npm run build && node --import tsx scripts/redesign.browser.ts",
+    "test:ui:compact": "npm run build && node --import tsx scripts/compactInterface.browser.ts",
     "test:neon:local": "node --import tsx scripts/neon/libpq.integration.ts",
     "neon:plan": "node --import tsx scripts/neon/runner.ts plan",
     "neon:run": "node --import tsx scripts/neon/runner.ts run"

@@ -35,7 +35,7 @@ try{
   const modalViolations=await page.evaluate(async()=>(await (window as any).axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map((v:any)=>({id:v.id,targets:v.nodes.map((n:any)=>n.target)})));
   assert.deepEqual(modalViolations,[]);checks.push({width,theme,module:'Nuevo movimiento',violations:modalViolations});
   await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
-  const card=page.locator('.home-kpis [role=button]').first();await card.focus();await page.keyboard.press('Enter');
+  const card=page.locator('.home-kpis > button').last();await card.focus();await page.keyboard.press('Enter');
   await page.getByRole('navigation',{name:'Navegación principal'}).filter({visible:true}).getByRole('button',{name:'Presupuestos',exact:true}).getAttribute('aria-current').then(v=>assert.equal(v,'page'));
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),DATA_KEY),before);assert.deepEqual(errors,[]);
   await context.close();

@@ -7,6 +7,8 @@ import { Calendar, Download, Upload, RotateCcw, MoreHorizontal, ChevronDown, Che
 
 
 interface HeaderProps {
+  help: React.ReactNode;
+  profileSync?: React.ReactNode;
   currentMonthYear: string;
   onChangeMonthYear: (my: string) => void;
   availableMonths: string[];
@@ -22,6 +24,8 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  help,
+  profileSync,
   currentMonthYear,
   onChangeMonthYear,
   availableMonths,
@@ -74,6 +78,8 @@ export const Header: React.FC<HeaderProps> = ({
         <span className="header-brand"><Brand description /></span>
         <div className="header-period"><PeriodSelector month={currentMonthYear} periods={availableMonths} onChange={onChangeMonthYear}/></div>
         <div className="header-actions">
+          {profileSync}
+          {help}
           {/* Theme Toggle Button (Claro / Oscuro) */}
           <button
             onClick={onToggleTheme}

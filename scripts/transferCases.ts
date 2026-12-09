@@ -1,3 +1,4 @@
+import {catalogAction} from './catalogActions';
 import {waitForStoredCondition} from './asyncStorageCondition';
 import './webStorageBrowserPrelude.mjs';
 import {concurrentFinancialEdit} from './browserNavigation';
@@ -234,12 +235,12 @@ export async function transferCases(t: TestContext, browser: Browser, url: strin
     try {
       await navigate(page, 'Presupuestos');
       await page.getByRole('tab', { name: 'Catálogo y detalle de partidas', exact: true }).click();
-      await page.getByRole('button', { name: 'Mover de paquete Salud: Seguros médicos', exact: true }).click();
+      await catalogAction(page,'Salud: Seguros médicos','Mover de paquete Salud: Seguros médicos');
       const d = page.getByRole('dialog', { name: 'Mover partida', exact: true });
       await d.getByLabel('Paquete de destino').selectOption('V_EXP');
       const original = await raw(page);
       await d.getByRole('button', { name: 'Cancelar', exact: true }).click(); assert.equal(await raw(page), original);
-      await page.getByRole('button', { name: 'Mover de paquete Salud: Seguros médicos', exact: true }).click();
+      await catalogAction(page,'Salud: Seguros médicos','Mover de paquete Salud: Seguros médicos');
       await d.getByLabel('Paquete de destino').selectOption('V_EXP');
       await page.evaluate(key => {
         const original = window.__fixtureIo.setItem;
