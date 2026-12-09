@@ -1,14 +1,15 @@
 import {useI18n, I18nText } from "../../i18n";
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { arc, line, pie } from 'd3-shape';
+import {workspaceMessages} from '../../i18n/workspaceMessages';
 import type { ChartRow, ChartSeries } from '../../utils/chartData';
 
 
 const colors = ['#38bdf8', '#f59e0b', '#a78bfa', '#34d399', '#fb7185', '#e879f9', '#2dd4bf', '#fda4af'];
-export function InteractiveChart({ title, rows, series, initialType = 'bars', distribution = false, empty = false, onSelect }: {
-  title: string; rows: ChartRow[]; series: ChartSeries[]; initialType?: 'bars' | 'line' | 'donut'; distribution?: boolean; empty?: boolean; onSelect?: (row: ChartRow) => void;
+export function InteractiveChart({ title, rows, series, initialType = 'bars', distribution = false, empty = false, onSelect, compactControls = false }: {
+  compactControls?: boolean; title: string; rows: ChartRow[]; series: ChartSeries[]; initialType?: 'bars' | 'line' | 'donut'; distribution?: boolean; empty?: boolean; onSelect?: (row: ChartRow) => void;
 }) {
-  const { t: uiText } = useI18n();
+  const { t: uiText, language } = useI18n();
   const { formatMoney: formatCurrency,formatPercent,formatCompactMoney } = useI18n();
   const id = useId();
   const host=useRef<HTMLElement>(null), [compact,setCompact]=useState(false);
@@ -42,8 +43,7 @@ export function InteractiveChart({ title, rows, series, initialType = 'bars', di
   });
   const pieData = useMemo(()=>pie<ChartRow>().sort(null).value(r=>r.values[visible[0]?.key] ?? 0)(rows),[rows, visible[0]?.key]);
   const shape = arc<(typeof pieData)[number]>().innerRadius(62).outerRadius(100);
-  return <section ref={host} className="finance-chart" aria-labelledby={`${id}-title`}>
-    <h3 id={`${id}-title`}>{title}</h3>
+  const controls=<>
     <div className="chart-controls">
       <label>{uiText("interactive_chart.tipo_de_grafico")}<select aria-label={uiText("interactive_chart.tipo_de_grafico_c36918", { title: title })} value={mode} onChange={e=>setType(e.target.value as typeof type)}>
         <option value="bars">{uiText("interactive_chart.barras")}</option><option value="line">{uiText("interactive_chart.lineas")}</option>{donutAllowed&&<option value="donut">{uiText("interactive_chart.anillo")}</option>}
@@ -54,6 +54,10 @@ export function InteractiveChart({ title, rows, series, initialType = 'bars', di
       </label>)}</fieldset>
     </div>
     <label>{uiText("interactive_chart.seleccionar_dato")}<select aria-label={uiText("interactive_chart.seleccionar_dato_6a9411", { title: title })} value={active?.id ?? ''} onChange={e=>{const row=rows.find(r=>r.id===e.target.value);if(row&&visible[0])select(row,visible[0].key,true)}}><option value="">{uiText("interactive_chart.elige_un_dato")}</option>{rows.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
+  </>;
+  return <section ref={host} className="finance-chart" aria-labelledby={`${id}-title`}>
+    <h3 id={`${id}-title`}>{title}</h3>
+    {compactControls?<details className="chart-appearance"><summary>{workspaceMessages(language).appearance}</summary>{controls}</details>:controls}
     {invalid ? <p role="alert">{uiText("interactive_chart.no_se_puede_representar_un_total_no_finito_acota")}</p> : empty || !rows.length ? <p role="status">{uiText("interactive_chart.sin_datos_para_este_periodo_y_estos_filtros")}</p> : !visible.length ? <p role="status">{uiText("interactive_chart.activa_una_serie_para_visualizarla")}</p> : <svg viewBox={`0 0 ${chartWidth} 270`} role="group" aria-label={uiText("interactive_chart.grafico_interactivo", { title: title })}>
       {mode==='donut' ? <g transform={`translate(${chartWidth/2},135)`}>{pieData.map((slice,i)=><path key={slice.data.id} d={shape(slice) ?? undefined} fill={colors[i%colors.length]} stroke="currentColor" strokeWidth={1.5} {...interaction(slice.data,visible[0].key)}><title>{uiText('chart.pointTitle',{row:slice.data.label,value:formatCurrency(slice.value)})}</title></path>)}
         <text textAnchor="middle" y={-5} fill="currentColor" fontSize={16} aria-hidden="true">{uiText("chart.filteredSpending").split(/\s+/).map((word,i,words)=><tspan key={i} x={0} dy={i?18:0}>{word}{i<words.length-1?" ":""}</tspan>)}</text>

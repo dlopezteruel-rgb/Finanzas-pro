@@ -26,6 +26,7 @@ import { Transaction } from '../types/finance';
 
 
 interface TransactionsViewProps {
+  chartsAction?: React.ReactNode;
   currentMonthYear?: string;
   focusedTransactionId?: string | null;
   transactions: Transaction[];
@@ -37,7 +38,7 @@ interface TransactionsViewProps {
 }
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
-  currentMonthYear,
+  currentMonthYear, chartsAction,
   focusedTransactionId,
   transactions,
   onToggleProcessed, onViewSharedDetails,
@@ -161,7 +162,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     <div className="transactions-view" data-ledger-records={transactions.length} data-ledger-results={filtered.length} data-ledger-start={pageView.start} data-ledger-end={pageView.end}>
       {exportError&&<p role="alert">{uiText('native.exportFailed')}</p>}
       <h1 className="module-title">{uiText("transactions.movimientos")}</h1>
-      {currentMonthYear&&<div className="finance-actions"><label>{uiText("transactions.periodo_del_listado")}<select aria-label={uiText("transactions.periodo_del_listado_b7c82b")} value={selectedPeriod} onChange={e=>setSelectedPeriod(e.target.value as 'all'|'selected')}><option value="all">{uiText("transactions.todos_los_periodos")}</option><option value="selected"><I18nText id="transactions.periodo_seleccionado" values={{ currentMonthYear: (currentMonthYear) }} /></option></select></label><p>{selectedPeriod==='all'?uiText("transactions.registro_de_todas_las_fechas"):uiText("transactions.solo_movimientos_de", { currentMonthYear: currentMonthYear })}</p></div>}
+      <div className="movement-toolbar">
       {/* Search & Top Action */}
       <div className="movement-search flex items-center gap-2">
         <div className="relative flex-1">
@@ -176,6 +177,62 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           />
         </div>
 
+      </div>
+      {currentMonthYear&&<select className="movement-period" aria-label={uiText("transactions.periodo_del_listado_b7c82b")} value={selectedPeriod} onChange={e=>setSelectedPeriod(e.target.value as 'all'|'selected')}><option value="all">{uiText("transactions.todos_los_periodos")}</option><option value="selected"><I18nText id="transactions.periodo_seleccionado" values={{ currentMonthYear }} /></option></select>}
+      {/* Segmented Filter Pills (Revolut Style) */}
+      <div className="movement-filters" role="group" aria-label={uiText("transactions.filtros_del_listado")}>
+        <button
+          aria-pressed={filterType === 'ALL'}
+          onClick={() => setFilterType('ALL')}
+          className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+            filterType === 'ALL'
+              ? 'bg-white text-slate-950 font-bold'
+              : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
+          }`}
+        ><I18nText id="transactions.todos" values={{ length: (transactions.length) }} /></button>
+        <button
+          aria-pressed={filterType === 'GASTO'}
+          onClick={() => setFilterType('GASTO')}
+          className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+            filterType === 'GASTO'
+              ? 'bg-rose-500 text-white font-bold'
+              : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
+          }`}
+        >{uiText("transactions.gastos")}</button>
+        <button
+          aria-pressed={filterType === 'INGRESO'}
+          onClick={() => setFilterType('INGRESO')}
+          className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+            filterType === 'INGRESO'
+              ? 'bg-emerald-500 text-slate-950 font-bold'
+              : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
+          }`}
+        >{uiText("transactions.ingresos")}</button>
+        <button
+          aria-pressed={filterType === 'PENDING'}
+          onClick={() => setFilterType('PENDING')}
+          className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+            filterType === 'PENDING'
+              ? 'bg-amber-400 text-slate-950 font-bold'
+              : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
+          }`}
+        ><I18nText id="transactions.pendientes" values={{ length: (transactions.filter(t => !t.processed).length) }} /></button>
+
+      </div>
+        {/* Filter Wallet dropdown */}
+        <select
+          aria-label={uiText("transactions.filtrar_por_cartera")}
+          value={selectedWallet}
+          onChange={e => setSelectedWallet(e.target.value)}
+          className="bg-white/[0.04] text-slate-300 text-xs font-semibold px-2.5 py-1 rounded-full border border-white/[0.06] focus:outline-none cursor-pointer"
+        >
+          <option value="ALL" className="bg-[#141926]">{uiText("transactions.todas_las_carteras")}</option>
+          {wallets.map(w => (
+            <option key={w} value={w} className="bg-[#141926]">{w}</option>
+          ))}
+        </select>
+
+      <div className="movement-actions">{chartsAction}
         <button
           onClick={handleExportCSV}
           className="p-2.5 rounded-2xl bg-[#141926] border border-white/[0.08] text-slate-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
@@ -194,54 +251,6 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           <span className="hidden sm:inline">{uiText("transactions.nuevo")}</span>
         </button>
       </div>
-
-      {/* Segmented Filter Pills (Revolut Style) */}
-      <div className="movement-filters" role="group" aria-label={uiText("transactions.filtros_del_listado")}>
-        <button
-          onClick={() => setFilterType('ALL')}
-          className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-            filterType === 'ALL'
-              ? 'bg-white text-slate-950 font-bold'
-              : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
-          }`}
-        ><I18nText id="transactions.todos" values={{ length: (transactions.length) }} /></button>
-        <button
-          onClick={() => setFilterType('GASTO')}
-          className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-            filterType === 'GASTO'
-              ? 'bg-rose-500 text-white font-bold'
-              : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
-          }`}
-        >{uiText("transactions.gastos")}</button>
-        <button
-          onClick={() => setFilterType('INGRESO')}
-          className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-            filterType === 'INGRESO'
-              ? 'bg-emerald-500 text-slate-950 font-bold'
-              : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
-          }`}
-        >{uiText("transactions.ingresos")}</button>
-        <button
-          onClick={() => setFilterType('PENDING')}
-          className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-            filterType === 'PENDING'
-              ? 'bg-amber-400 text-slate-950 font-bold'
-              : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
-          }`}
-        ><I18nText id="transactions.pendientes" values={{ length: (transactions.filter(t => !t.processed).length) }} /></button>
-
-        {/* Filter Wallet dropdown */}
-        <select
-          aria-label={uiText("transactions.filtrar_por_cartera")}
-          value={selectedWallet}
-          onChange={e => setSelectedWallet(e.target.value)}
-          className="bg-white/[0.04] text-slate-300 text-xs font-semibold px-2.5 py-1 rounded-full border border-white/[0.06] focus:outline-none cursor-pointer"
-        >
-          <option value="ALL" className="bg-[#141926]">{uiText("transactions.todas_las_carteras")}</option>
-          {wallets.map(w => (
-            <option key={w} value={w} className="bg-[#141926]">{w}</option>
-          ))}
-        </select>
       </div>
 
       {/* Filter Stats Mini Bar */}

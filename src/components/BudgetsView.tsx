@@ -1,5 +1,6 @@
 import {CatalogToolbar,CatalogFamilyActions,CatalogItemActions,AddCatalogItem} from './CatalogEditing';
 import {compactMessages} from '../i18n/compactMessages';
+import {workspaceMessages} from '../i18n/workspaceMessages';
 import {Hint} from './ContextHelp';
 import {useCatalogNames} from '../i18n/catalogNames';
 import {storageOwnedText} from '../i18n/storageMessages';
@@ -23,6 +24,7 @@ import {
 
 import {
   ChevronDown,
+  Search,
   ChevronUp,
   ArrowUp,
   ArrowDown,
@@ -64,6 +66,10 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
 }) => {
   const { t: uiText, tn: uiCount , formatMoney: formatCurrency,formatPercent,language } = useI18n();
   const compact=compactMessages(language);
+  const copy=workspaceMessages(language);
+  const [query,setQuery]=useState('');
+  const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim();
+  const search=normalize(query);
   const catalogNames=useCatalogNames();
   const [activeTab, setActiveTab] = useState<'GASTO' | 'INGRESO'>('GASTO');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -79,7 +85,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
   const [targetGroupCode, setTargetGroupCode] = useState<string>('');
   const moveSubmission = useAsyncForm();
   const catalogSubmission = useAsyncForm();
-  const drag=useCatalogDrag(catalogReorderScope(data),onReorder,catalogSubmission.saving||moveSubmission.saving||editSubmission.saving);
+  const drag=useCatalogDrag(catalogReorderScope(data),onReorder,!!search||catalogSubmission.saving||moveSubmission.saving||editSubmission.saving);
 
   // Quick lookup of budget rows by key
   const rowMap = useMemo(() => {
@@ -94,6 +100,9 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
   const filteredGroups = useMemo(() => {
     return budgetGroups.filter(g => g.type === activeTab&&!g.deleted).map(g=>({...g,partidas:g.partidas.filter(p=>!p.deleted)}));
   }, [budgetGroups, activeTab]);
+  const matchesGroup=(group:BudgetGroup)=>normalize(`${group.code} ${catalogNames.family(group)}`).includes(search);
+  const matchesItem=(item:BudgetPartida)=>normalize(`${item.code} ${catalogNames.item(item)}`).includes(search)||editingKey===`${item.type}:${item.code}`;
+  const visibleGroups=filteredGroups.filter(group=>matchesGroup(group)||group.partidas.some(matchesItem));
 
   // Toggle accordion group open/close
   const toggleGroup = (groupCode: string) => {
@@ -113,7 +122,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
     filteredGroups.forEach(g => {
       next[g.code] = expand;
     });
-    setOpenGroups(next);
+    setOpenGroups(previous=>({...previous,...next}));
   };
 
   const startEdit = (row: MonthlyBudgetRow) => {
@@ -146,11 +155,16 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
         <div className="finance-actions" role="group" aria-label={uiText('catalog_manager.tipo_principal')}>
           <button type="button" aria-pressed={activeTab==='GASTO'} disabled={editSubmission.saving} onClick={()=>setActiveTab('GASTO')}>{uiText('planning.gastos')}</button>
           <button type="button" aria-pressed={activeTab==='INGRESO'} disabled={editSubmission.saving} onClick={()=>setActiveTab('INGRESO')}>{uiText('planning.ingresos')}</button>
-        </div><div className="catalog-inline-actions"><Hint>{compact.budgets}</Hint><CatalogToolbar><button type="button" onClick={()=>handleExpandAll(true)}>{uiText('budgets.desplegar_todos')}</button><button type="button" onClick={()=>handleExpandAll(false)}>{uiText('budgets.contraer_todos')}</button></CatalogToolbar></div>
+        </div><div className="catalog-inline-actions"><Hint>{compact.budgets}</Hint><CatalogToolbar/></div>
       </div>
+      <div className="catalog-filter-bar">
+        <div className="catalog-search"><Search size={16} aria-hidden="true"/><input type="search" aria-label={copy.filter} placeholder={copy.filter} value={query} disabled={editSubmission.saving} onChange={e=>{setQuery(e.target.value);handleExpandAll(true);}}/>{query&&<button type="button" aria-label={copy.clear} onClick={()=>setQuery('')}><X size={16}/></button>}</div>
+        <div className="catalog-fold-controls"><button type="button" onClick={()=>handleExpandAll(true)}>{uiText('budgets.desplegar_todos')}</button><button type="button" onClick={()=>handleExpandAll(false)}>{uiText('budgets.contraer_todos')}</button></div>
+      </div>
+      {!visibleGroups.length&&<p role="status">{copy.noResults}</p>}
       <div className="compact-budget-columns" aria-hidden="true"><span>{compact.budget}</span><span>{uiText('budgets.previsto')}</span><span>{uiText(activeTab==='GASTO'?'planning.gastos':'planning.ingresos')}</span><span>{uiText('budgets.resto')}</span><span/></div>
       <div className="catalog-families">
-      {filteredGroups.map(group=>{
+      {visibleGroups.map(group=>{
         const isOpen=isGroupOpen(group.code),totals=group.partidas.reduce((sum,p)=>{const r=rowMap[`${p.type}:${p.code}`];return {planned:sum.planned+(r?.previsto??0),spent:sum.spent+(r?.ejecutado??0)};},{planned:0,spent:0});
         return <section key={group.code} data-group={group.code} className="compact-budget-family" {...drag.target(drag.sourceKind==='partida'?{kind:'partida',type:group.type,groupCode:group.code,label:group.name,disabled:!!group.archived}:{kind:'family',type:group.type,code:group.code,label:group.name})}>
           <div className="compact-budget-row compact-family-row">
@@ -158,6 +172,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
             <strong className="compact-planned">{formatCurrency(totals.planned)}</strong><span className="compact-spent">{formatCurrency(totals.spent)}</span><span className="compact-remaining">{formatCurrency(totals.planned-totals.spent)}</span><CatalogFamilyActions group={group}/>
           </div>
           {isOpen&&<div>{group.partidas.map((partida,index)=>{
+            if(!matchesGroup(group)&&!matchesItem(partida))return null;
             const key=`${partida.type}:${partida.code}`,name=catalogNames.item(partida),row:MonthlyBudgetRow=rowMap[key]??{code:partida.code,groupName:partida.groupName,name,type:partida.type,previsto:0,ejecutado:0,resto:0,percent:0,status:'neutral',transactionCount:0};
             const editing=editingKey===key;
             return <div key={key} data-partida={key} className="compact-budget-row compact-partida-row" {...drag.target({kind:'partida',type:partida.type,groupCode:group.code,beforeCode:partida.code,label:partida.name,disabled:!!group.archived})}>
@@ -166,8 +181,8 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
               <span className="compact-spent" aria-label={`${uiText(activeTab==='GASTO'?'planning.gastos':'planning.ingresos')}: ${formatCurrency(row.ejecutado)}`}>{formatCurrency(row.ejecutado)}</span>
               <span className={`compact-remaining ${row.resto<0?'compact-negative':''}`}>{formatCurrency(row.resto)}</span>
               <CatalogItemActions item={partida}>
-                <button type="button" disabled={index===0||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'UP'),()=>{})}>{uiText('budgets.subir_partida',{name})}</button>
-                <button type="button" disabled={index===group.partidas.length-1||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'DOWN'),()=>{})}>{uiText('budgets.bajar_partida',{name})}</button>
+                <button type="button" disabled={!!search||index===0||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'UP'),()=>{})}>{uiText('budgets.subir_partida',{name})}</button>
+                <button type="button" disabled={!!search||index===group.partidas.length-1||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'DOWN'),()=>{})}>{uiText('budgets.bajar_partida',{name})}</button>
                 <button type="button" disabled={catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onDuplicatePartida(partida),()=>{})}>{uiText('budgets.duplicar_partida',{name})}</button>
                 <button type="button" disabled={catalogSubmission.saving||drag.saving} onClick={()=>{moveSubmission.clearError();setMovingPartida(partida);setTargetGroupCode(group.code);}}>{uiText('budgets.mover_de_paquete',{name})}</button>
               </CatalogItemActions>

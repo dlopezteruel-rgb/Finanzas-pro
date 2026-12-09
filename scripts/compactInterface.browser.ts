@@ -1,3 +1,4 @@
+import {withContactRows,checkWorkspaceRefinements,checkPlanningFolding} from "./workspaceRefinementChecks";
 import './webStorageBrowserPrelude.mjs';
 import {waitForStoredCondition} from './asyncStorageCondition';
 import assert from 'node:assert/strict';
@@ -19,10 +20,11 @@ try{
  for(const width of (process.env.COMPACT_WIDTHS??'320,390,800,1280,1440').split(',').map(Number))for(const theme of ['light','dark']as const){
   const context=await browser.newContext({viewport:{width,height:900},isMobile:width<768,hasTouch:width<768,locale:'es-ES',timezoneId:'Europe/Madrid',serviceWorkers:'block'});
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-  await context.addInitScript(({key,value})=>{if(!localStorage.getItem(key))localStorage.setItem(key,value);},{key:DATA_KEY,value:JSON.stringify(makeBackup(visualFixture(theme)))});
+  await context.addInitScript(({key,value})=>{if(!localStorage.getItem(key))localStorage.setItem(key,value);},{key:DATA_KEY,value:JSON.stringify(makeBackup(withContactRows(visualFixture(theme))))});
   const page=await context.newPage(),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
   await page.clock.setFixedTime(new Date(VISUAL_TIME));await page.goto(origin+'/app');
   await page.getByLabel('Seleccionar periodo contable',{exact:true}).waitFor();
+  if(process.env.COMPACT_WIDE_FONT==='1')await page.addStyleTag({content:':root{--font-ui:Verdana,sans-serif}'});
   const saved=()=>page.evaluate(async key=>window.__fixtureStorage.getItem(key),DATA_KEY);
   const before=await saved();
   const screen=async(label:string)=>{
@@ -35,8 +37,10 @@ try{
    assert.deepEqual(violations,[],JSON.stringify({width,theme,label,violations}));
   };
   await page.locator('.compact-bars').waitFor();
-  assert.ok((await page.locator('.compact-bars').boundingBox())!.y<600,'First chart is visible immediately');
   await screen('inicio');
+  const firstChart=(await page.locator('.compact-bars').boundingBox())!;
+  assert.ok(firstChart.y<600,`First chart is visible immediately: ${JSON.stringify({width,theme,firstChart})}`);
+  assert.ok(await page.locator('.home-kpis strong').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1&&el.clientHeight<=parseFloat(getComputedStyle(el).lineHeight)+1)),`KPI amounts remain complete on one line: ${width} ${theme}`);
   await page.locator('.compact-chart .context-hint button').first().click();
   const tip=page.getByRole('tooltip');await tip.waitFor();const tipBox=(await tip.boundingBox())!;
   assert.ok(tipBox.x>=0&&tipBox.x+tipBox.width<=width&&tipBox.y>=0&&tipBox.y+tipBox.height<=900,'Touch/keyboard help fits the screen');
@@ -62,6 +66,7 @@ try{
    const help=page.getByRole('dialog',{name:'Ayuda de esta pantalla',exact:true});await help.waitFor();assert.ok((await help.innerText()).length>80);
    await page.keyboard.press('Escape');await help.waitFor({state:'hidden'});
   }
+  await checkWorkspaceRefinements(page,width,screen);
   assert.equal(await saved(),before,'Navigation and presentation never write financial data');
   await navigateModule(page,'Presupuestos','catalog');
   assert.equal(await page.getByText('Gestionar familias y partidas',{exact:true}).count(),0);
@@ -74,8 +79,8 @@ try{
   const editor=page.getByRole('dialog').last();await editor.getByLabel('Nombre del catálogo',{exact:true}).fill('Compra semanal de prueba');await editor.getByRole('button',{name:'Guardar catálogo',exact:true}).click();await editor.waitFor({state:'hidden'});
   assert.match(await row.innerText(),/Compra semanal de prueba/);
   await page.reload();await navigateModule(page,'Presupuestos','catalog');await page.locator('[data-partida="GASTO:V.001.001"]').waitFor();assert.match(await page.locator('[data-partida="GASTO:V.001.001"]').innerText(),/Compra semanal de prueba/);assert.match(await page.locator('[data-partida="GASTO:V.001.001"] .compact-amount').innerText(),/321,45/);
-  await page.getByRole('button',{name:'Más opciones: Partidas',exact:true}).click();await page.getByRole('button',{name:'Contraer todos',exact:true}).click();assert.equal(await page.locator('.compact-partida-row').count(),0);
-  await page.getByRole('button',{name:'Más opciones: Partidas',exact:true}).click();await page.getByRole('button',{name:'Desplegar todos',exact:true}).click();
+  await page.getByRole('button',{name:'Contraer todos',exact:true}).click();assert.equal(await page.locator('.compact-partida-row').count(),0);
+  await page.getByRole('button',{name:'Desplegar todos',exact:true}).click();
   await page.getByRole('button',{name:'+ Grupo',exact:true}).click();
   let form=page.getByRole('dialog',{name:'Crear familia',exact:true});await form.getByLabel('Nombre del catálogo',{exact:true}).fill('Grupo de prueba');await form.getByRole('button',{name:'Guardar catálogo',exact:true}).click();await form.waitFor({state:'hidden'});
   await page.getByRole('button',{name:'+ Partida: Grupo de prueba',exact:true}).click();form=page.getByRole('dialog',{name:'Crear partida',exact:true});await form.getByLabel('Nombre del catálogo',{exact:true}).fill('Partida de prueba');await form.getByRole('button',{name:'Guardar catálogo',exact:true}).click();await form.waitFor({state:'hidden'});
@@ -85,7 +90,7 @@ try{
   newGroup=parseSnapshot((await saved())!).budgetGroups.find(g=>g.name==='Grupo de prueba')!;assert.equal(newGroup.partidas.length,2);
   await page.getByRole('button',{name:'Renombrar familia Grupo de prueba',exact:true}).click();form=page.getByRole('dialog').last();await form.getByLabel('Nombre del catálogo',{exact:true}).fill('Grupo renombrado');await form.getByRole('button',{name:'Guardar catálogo',exact:true}).click();await form.waitFor({state:'hidden'});
   assert.equal(parseSnapshot((await saved())!).budgetGroups.find(g=>g.code===newGroup.code)?.name,'Grupo renombrado');
-  await page.getByRole('tab',{name:'Planificación financiera',exact:true}).click();await page.getByRole('region',{name:'Planificación financiera',exact:true}).waitFor();await screen('planificacion');
+  await page.getByRole('tab',{name:'Planificación financiera',exact:true}).click();await page.getByRole('region',{name:'Planificación financiera',exact:true}).waitFor();await checkPlanningFolding(page);await screen('planificacion');
   await page.goto(origin+'/');await page.locator('.landing-live-preview').waitFor();await screen('landing');
   assert.deepEqual(errors,[]);await context.close();console.log(`OK ${width} ${theme}: navigation, help, persistence, direct edit and landing`);
  }

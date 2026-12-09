@@ -7,6 +7,7 @@ import type { FinanceData } from '../../utils/backup';
 import { accountingChartWarnings, chartFamilies, economicChartData, economicSeries, monthEnd, planningChartData, walletChartData, type ChartRange, type ChartRow, type EconomicFilter } from '../../utils/chartData';
 
 import { InteractiveChart } from './InteractiveChart';
+import {workspaceMessages} from '../../i18n/workspaceMessages';
 
 export type FinancialChartProps = { data: FinanceData; month: string; kind: 'home' | 'movements' | 'planning' | 'wallets'; initialFilter?: EconomicFilter; navigate?: (filter: EconomicFilter) => void };
 function derive<T>(get: () => T) { try { return { value: get(), error: '' }; } catch(error) { return { value: null, error: error instanceof Error ? error.message : 'No se pudieron calcular los datos.' }; } }
@@ -24,6 +25,8 @@ function EconomicCharts({data,month,kind,initialFilter,navigate}:FinancialChartP
   const [filter,setFilter]=useState<EconomicFilter>(()=>initialFilter ?? {from:kind==='home'?`${month.slice(0,4)}-01-01`:`${month}-01`,to:monthEnd(month),granularity:'month',type:'all',family:'all',processed:true});
   const [selected,setSelected]=useState<ChartRow|null>(null);
   const [detailPage,setDetailPage]=useState(0);
+  const [preset,setPreset]=useState<'comparison'|'balance'|'distribution'>('comparison');
+  const copy=workspaceMessages(format.language);
   const selectRow=(row:ChartRow)=>{setSelected([...(result.value?.periods??[]),...(result.value?.distribution??[])].find(raw=>raw.id===row.id)??row);setDetailPage(0)};
   const update=(next:EconomicFilter)=>{setFilter(next);setSelected(null)};
   const result=useMemo(()=>derive(()=>economicChartData(data,filter)),[data,filter]);
@@ -33,19 +36,23 @@ function EconomicCharts({data,month,kind,initialFilter,navigate}:FinancialChartP
   const selectedIds=new Set(currentSelected?.ids ?? []);
   const detail=result.value?.transactions.filter(t=>selectedIds.has(t.id)) ?? [];
   const source=new Map(data.transactions.map(t=>[t.id,t]));
-  return <div className="chart-layout space-y-4">
-    <p>{uiText(filter.processed?"chart.executionNotice":"chart.pendingNotice")}</p>
+  const filters=<>
     <RangeControls range={filter} onChange={range=>update({...filter,...range})}/>
     <div className="chart-controls"><label>{uiText("financial_charts.estado")}<select aria-label={uiText("financial_charts.estado_economico")} value={filter.processed?'processed':'pending'} onChange={e=>update({...filter,processed:e.target.value==='processed'})}><option value="processed">{uiText("financial_charts.tramitados")}</option><option value="pending">{uiText("financial_charts.pendientes_separados")}</option></select></label>
       <label>{uiText("financial_charts.tipo")}<select aria-label={uiText("financial_charts.tipo_economico")} value={filter.type} onChange={e=>update({...filter,type:e.target.value as EconomicFilter['type']})}><option value="all">{uiText("financial_charts.ingresos_y_gastos")}</option><option value="INGRESO">{uiText("financial_charts.ingresos")}</option><option value="GASTO">{uiText("financial_charts.gastos")}</option></select></label>
       <label>{uiText("financial_charts.familia")}<select aria-label={uiText("financial_charts.familia_de_graficos")} value={filter.family} onChange={e=>update({...filter,family:e.target.value})}><option value="all">{uiText("financial_charts.todas")}</option>{families.map(f=><option key={f.id} value={f.id}>{chartFamilyForDisplay(f,uiText,data).label}</option>)}</select></label>
     </div>
+  </>;
+  return <div className="chart-layout space-y-4">
+    {kind==='movements'&&<div className="chart-presets" role="group" aria-label={copy.presets}>{(['comparison','balance','distribution'] as const).map(value=><button type="button" key={value} aria-pressed={preset===value} onClick={()=>{setPreset(value);setSelected(null);}}>{copy[value]}</button>)}</div>}
+    <p>{uiText(filter.processed?"chart.executionNotice":"chart.pendingNotice")}</p>
+    {kind==='movements'?<details className="chart-filter-settings" open={initialFilter?true:undefined}><summary>{copy.filters}</summary>{filters}</details>:filters}
     <Warnings data={data}/>
     {result.error&&<p role="alert">{chartOwnedText(result.error,uiText)}</p>}
     {result.value&&<>
-      <InteractiveChart title={filter.processed?uiText("financial_charts.ingresos_y_gastos_reales_por_periodo"):uiText("financial_charts.ingresos_y_gastos_pendientes_por_periodo")} rows={bucketRowsForDisplay(result.value.periods,filter,uiText,format)} series={economicSeriesForDisplay(economicSeries.slice(0,2).filter(s=>filter.type==='all'||s.key===(filter.type==='INGRESO'?'income':'expenses')),uiText)} empty={!result.value.hasData} onSelect={selectRow}/>
-      <InteractiveChart title={filter.processed?uiText("financial_charts.evolucion_del_balance_economico_real"):uiText("financial_charts.balance_economico_pendiente_no_realizado")} rows={bucketRowsForDisplay(result.value.periods,filter,uiText,format)} series={economicSeriesForDisplay([economicSeries[2]],uiText)} initialType="line" empty={!result.value.hasData} onSelect={selectRow}/>
-      <InteractiveChart title={filter.processed?uiText("financial_charts.distribucion_del_gasto_economico"):uiText("financial_charts.distribucion_del_gasto_pendiente")} rows={result.value.distribution.map(row=>chartFamilyForDisplay(row,uiText,data))} series={[{key:'amount',label:uiText("chart.series.economicExpense")}]} distribution initialType="donut" empty={!result.value.distribution.length} onSelect={selectRow}/>
+      <div className="economic-chart-preset" hidden={kind==='movements'&&preset!=='comparison'} data-chart-preset="comparison"><InteractiveChart compactControls={kind==='movements'} title={filter.processed?uiText("financial_charts.ingresos_y_gastos_reales_por_periodo"):uiText("financial_charts.ingresos_y_gastos_pendientes_por_periodo")} rows={bucketRowsForDisplay(result.value.periods,filter,uiText,format)} series={economicSeriesForDisplay(economicSeries.slice(0,2).filter(s=>filter.type==='all'||s.key===(filter.type==='INGRESO'?'income':'expenses')),uiText)} empty={!result.value.hasData} onSelect={selectRow}/></div>
+      <div className="economic-chart-preset" hidden={kind==='movements'&&preset!=='balance'} data-chart-preset="balance"><InteractiveChart compactControls={kind==='movements'} title={filter.processed?uiText("financial_charts.evolucion_del_balance_economico_real"):uiText("financial_charts.balance_economico_pendiente_no_realizado")} rows={bucketRowsForDisplay(result.value.periods,filter,uiText,format)} series={economicSeriesForDisplay([economicSeries[2]],uiText)} initialType="line" empty={!result.value.hasData} onSelect={selectRow}/></div>
+      <div className="economic-chart-preset" hidden={kind==='movements'&&preset!=='distribution'} data-chart-preset="distribution"><InteractiveChart compactControls={kind==='movements'} title={filter.processed?uiText("financial_charts.distribucion_del_gasto_economico"):uiText("financial_charts.distribucion_del_gasto_pendiente")} rows={result.value.distribution.map(row=>chartFamilyForDisplay(row,uiText,data))} series={[{key:'amount',label:uiText("chart.series.economicExpense")}]} distribution initialType="donut" empty={!result.value.distribution.length} onSelect={selectRow}/></div>
       {selected&&<section className="chart-detail" aria-label={uiText("financial_charts.detalle_economico_seleccionado")}><h3><I18nText id="financial_charts.detalle" values={{ label: (selectedLabel) }} /></h3><p>{chartMovementCount(detail.length,format.language,uiText,format.formatNumber)}</p>
         <div className="chart-table" tabIndex={0} role="region" aria-label={uiText("interactive_chart.tabla_desplazable", {title:uiText("financial_charts.movimientos_economicos_del_dato_seleccionado")})}><table><caption>{uiText("financial_charts.movimientos_economicos_del_dato_seleccionado")}</caption><thead><tr><th>{uiText("financial_charts.fecha")}</th><th>{uiText("financial_charts.concepto")}</th><th>{uiText("financial_charts.tipo_3868d2")}</th><th>{uiText("financial_charts.importe_economico")}</th><th>{uiText("financial_charts.importe_bancario_original")}</th><th>{uiText("financial_charts.estado_98e5ac")}</th></tr></thead><tbody>{detail.slice(detailPage*100,(detailPage+1)*100).map(t=><tr key={t.id}><td>{formatDate(t.date, {day:'2-digit',month:'2-digit',year:'numeric'})}</td><th scope="row">{t.description}</th><td>{uiText(t.type==='INGRESO'?"movement_proposal.ingreso":"movement_proposal.gasto")}</td><td>{formatCurrency(t.amount)}</td><td>{formatCurrency(source.get(t.id)?.amount)}</td><td>{t.processed?uiText("financial_charts.tramitado"):uiText("financial_charts.pendiente")}</td></tr>)}</tbody></table></div>
         {detail.length>100&&<p>{uiText("chart.pagination",{page:format.formatNumber(detailPage+1),pages:format.formatNumber(Math.ceil(detail.length/100))})} <button disabled={!detailPage} onClick={()=>setDetailPage(p=>p-1)}>{uiText("financial_charts.anterior")}</button><button disabled={(detailPage+1)*100>=detail.length} onClick={()=>setDetailPage(p=>p+1)}>{uiText("financial_charts.siguiente")}</button></p>}

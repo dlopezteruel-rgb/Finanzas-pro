@@ -18,7 +18,11 @@ const grip=(p:Page,name:string)=>p.getByRole('button',{name:`Arrastrar ${name}`,
 const family=(p:Page,name:string)=>p.locator('.catalog-view [data-catalog-drop]').filter({has:p.getByRole('button',{name:`Familia ${name}`,exact:true})}).first();
 const row=(p:Page,name:string)=>p.getByRole('button',{name:`Ver partida ${name}`,exact:true}).locator('xpath=ancestor::*[@data-catalog-drop][1]');
 async function mouse(p:Page,from:Locator,to:Locator,cancel=false,capture?:string){
-  await from.scrollIntoViewIfNeeded();const start=(await from.boundingBox())!;await p.mouse.move(start.x+start.width/2,start.y+start.height/2);await p.mouse.down();await p.mouse.move(start.x+start.width/2+10,start.y+start.height/2);await to.scrollIntoViewIfNeeded();const end=(await to.boundingBox())!;await p.mouse.move(end.x+end.width/2,Math.max(170,Math.min(750,end.y+Math.min(80,end.height/2))),{steps:8});await p.locator('.catalog-drag-preview').waitFor();
+  // Coordinate input must start on an actionable handle, clear of the mobile
+  // navigation/header. Merely being inside the viewport does not guarantee that.
+  await from.click({trial:true});const start=(await from.boundingBox())!;
+  assert.equal(await from.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true,'The pointer reaches the drag handle');
+  await p.mouse.move(start.x+start.width/2,start.y+start.height/2);await p.mouse.down();await p.mouse.move(start.x+start.width/2+10,start.y+start.height/2);await to.scrollIntoViewIfNeeded();const end=(await to.boundingBox())!;await p.mouse.move(end.x+end.width/2,Math.max(170,Math.min(750,end.y+Math.min(80,end.height/2))),{steps:8});await p.locator('.catalog-drag-preview').waitFor();
   if(capture){await mkdir(capture,{recursive:true});await p.screenshot({path:path.join(capture,'1280-mouse-drag.jpg'),type:'jpeg',quality:85});}
   if(cancel)await p.keyboard.press('Escape');await p.mouse.up();
 }
@@ -59,7 +63,7 @@ test('Checkpoint C: ratón, tacto, teclado y persistencia del arrastre', {timeou
     await catalogAction(p,'Ocio ficticio','Bajar partida Ocio ficticio','click');await waitForStoredCondition(p,async k=>JSON.parse((await window.__fixtureStorage.getItem(k))!).budgetGroups.find((g:any)=>g.code==='family-travel').partidas[0].code==='partida-ticket',DATA_KEY);
   }finally{await s.close();}});
   await t.test('ratón: Escape cancela y el desplazamiento automático no guarda por sí mismo',async()=>{const s=await setup(390),{p}=s;try{const before=await raw(p);await mouse(p,grip(p,'familia Viajes ficticios'),family(p,'Gastos ficticios'),true);assert.equal(await raw(p),before);
-    await grip(p,'partida Ocio ficticio').scrollIntoViewIfNeeded();const a=(await grip(p,'partida Ocio ficticio').boundingBox())!;await p.mouse.move(a.x+20,a.y+20);await p.mouse.down();await p.mouse.move(a.x+30,880,{steps:8});const start=await p.evaluate(()=>scrollY);await p.waitForTimeout(350);assert.ok(await p.evaluate(y=>scrollY>y,start));await p.keyboard.press('Escape');await p.mouse.up();assert.equal(await raw(p),before);
+    await grip(p,'partida Ocio ficticio').click({trial:true});const a=(await grip(p,'partida Ocio ficticio').boundingBox())!;await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();await p.mouse.move(a.x+a.width/2+10,880,{steps:8});const start=await p.evaluate(()=>scrollY);await p.waitForTimeout(350);assert.ok(await p.evaluate(y=>scrollY>y,start));await p.keyboard.press('Escape');await p.mouse.up();assert.equal(await raw(p),before);
   }finally{await s.close();}});
   await t.test('destino archivado: resaltado inválido, cancelación sin escrituras ni identidades perdidas',async()=>{const s=await setup(),{p}=s;try{await catalogAction(p,'Viajes ficticios','Archivar familia Viajes ficticios','click');await catalogAction(p,'Viajes ficticios','Reactivar familia Viajes ficticios','waitFor');const before=await raw(p);await mouse(p,grip(p,'partida Ocio ficticio'),family(p,'Viajes ficticios'));assert.equal(await raw(p),before);assert.match(await p.locator('.catalog-drag-status').innerText(),/Destino no válido/);}finally{await s.close();}});
   for(const failure of ['quota','conflict'] as const)await t.test(`${failure}: no hay orden optimista, duplicados ni guardados parciales`,async()=>{const s=await setup(),{p,c}=s;try{const before=await raw(p);

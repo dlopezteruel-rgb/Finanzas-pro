@@ -11,7 +11,7 @@ import { planningScope, savePlanning } from '../src/utils/planning';
 
 const nav=navigateModule;
 const allStorage=(page:Page)=>page.evaluate(async ()=>Object.fromEntries((await window.__fixtureStorage.entries())));
-const panel=(page:Page)=>page.locator('details.financial-charts:visible');
+const panel=(page:Page)=>page.locator('details.financial-charts:visible,.movement-chart-drawer:visible');
 const chart=(page:Page,name:string)=>panel(page).getByRole('region',{name,exact:true});
 async function open(page:Page,name:string) { await page.getByText(name,{exact:true}).click(); await panel(page).getByRole('combobox').first().waitFor(); }
 
@@ -45,7 +45,7 @@ test('Gráficos financieros locales: interacción, contabilidad y solo lectura',
       await panel(page).getByLabel('Estado económico').selectOption('pending');assert.match(await panel(page).innerText(),/no son ejecución ni saldo/);assert.match(await chart(page,'Ingresos y gastos pendientes por periodo').getByRole('table').innerText(),/999,00/);
       await panel(page).getByLabel('Estado económico').selectOption('processed');await panel(page).getByLabel('Familia de gráficos').selectOption('GASTO:G');assert.match(await chart(page,'Ingresos y gastos reales por periodo').getByRole('table').innerText(),/15,00/);
       await panel(page).getByLabel('Granularidad de gráficos').selectOption('week');assert.match(await chart(page,'Ingresos y gastos reales por periodo').getByRole('table').innerText(),/Semana/);
-      await nav(page,'Presupuestos');await open(page,'Gráficos de Planificación');assert.match(await panel(page).innerText(),/Sin plan/);
+      await page.keyboard.press('Escape');await nav(page,'Presupuestos');await open(page,'Gráficos de Planificación');assert.match(await panel(page).innerText(),/Sin plan/);
       const annual=chart(page,'Evolución anual de planificación');assert.equal(await annual.getByRole('table').locator('tbody tr').count(),12);assert.match(await annual.getByRole('table').innerText(),/Sin plan/);
       if(process.env.CHART_ARTIFACT_DIR){await annual.locator('svg').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.CHART_ARTIFACT_DIR}/planning-${mobile?'mobile':'desktop'}-${theme}.png`})}
       await panel(page).getByLabel('Mes del gráfico de planificación').fill('2030-01');assert.match(await panel(page).innerText(),/Sin plan/);

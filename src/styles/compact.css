@@ -1,4 +1,88 @@
 /* One presentation system for all screens, portals, native shell and landing. */
+.home-kpis strong{white-space:nowrap}
+@media(min-width:768px) and (max-width:1100px){.finance-app .dashboard-view .home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.finance-app .home-kpis strong{font-size:clamp(16px,5.4vw,21px);white-space:nowrap}.home-actions>button>span{display:none}.finance-app .home-actions>button{min-width:44px;padding-inline:10px}}
+.contact-summary{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px!important}
+.contact-summary>.contact-meta{grid-column:1/-1;grid-row:2;padding-left:44px;font-size:12px}
+.contact-name>button{min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere;min-height:44px}
+.chart-layout>.economic-chart-preset{grid-column:auto}
+.movement-chart-drawer .chart-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+.movement-chart-drawer .chart-layout.space-y-4>*{margin-block:0}
+[data-overlay-level=panel] .movement-chart-drawer[role=dialog]{max-height:100dvh;border-radius:0}
+.movement-chart-drawer :is(.chart-filter-settings,.chart-appearance)>summary{min-height:44px;align-content:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--brand-ink)}
+.movement-chart-drawer .chart-legend input[type=checkbox]{width:18px;height:18px;min-width:18px;min-height:18px;flex:0 0 18px;accent-color:var(--brand)}
+.movement-chart-drawer .chart-appearance>.chart-controls{grid-template-columns:minmax(100px,1fr) minmax(0,2fr)}
+.movement-chart-drawer .chart-appearance>label{display:flex;align-items:center;gap:8px;font-size:12px}
+@media(max-width:767px){.contact-summary>.contact-meta{padding-left:0}.movement-chart-drawer .chart-appearance>.chart-controls{grid-template-columns:minmax(0,1fr)}}
+/* Catalog hierarchy and always-visible filtering/folding. */
+.catalog-filter-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.catalog-search{display:flex;align-items:center;gap:6px;flex:1 1 220px;min-width:0;max-width:440px;background:var(--surface);border:1px solid var(--field-line);border-radius:8px;padding-left:10px}
+.catalog-search input{min-width:0;width:100%;border:0!important;background:transparent!important;box-shadow:none!important;padding:8px!important;min-height:40px}
+.catalog-search>svg{flex-shrink:0;color:var(--muted)}
+.catalog-search button{display:grid;place-items:center;min-height:40px;min-width:40px}
+.catalog-fold-controls{display:flex;flex-wrap:wrap;gap:6px}
+.catalog-fold-controls button{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.finance-app .compact-family-row{background:var(--brand-soft);border-left:3px solid var(--brand);border-bottom:1px solid var(--line)}
+.finance-app .compact-partida-row{background:var(--surface);border-top:0;border-bottom:1px solid var(--line)}
+.finance-app .compact-partida-row .compact-row-name{padding-left:14px;border-left:2px solid var(--line);margin-left:7px}
+.finance-app .compact-partida-row:hover{background:var(--surface-muted)}
+/* Contacts occupy independent rows; amounts and actions never get squeezed. */
+.finance-app .contact-cards{display:flex;flex-direction:column;align-items:stretch}
+.finance-app .contact-cards>div{height:auto;overflow-wrap:normal}
+.contact-identity,.contact-identity-text,.contact-debt-description{min-width:0}
+.contact-identity{flex:1}.contact-name,.contact-meta,.contact-debt-title,.contact-debt-meta{flex-wrap:wrap}
+.contact-name>span:first-child,.contact-meta,.contact-debt-description,.contact-category>div,.contact-history-card>div{overflow-wrap:anywhere;min-width:0}
+.contact-name>span:not(:first-child),.contact-debt-title>span:last-child{white-space:nowrap;flex-shrink:0}
+.contact-balance{flex-shrink:0;white-space:nowrap}
+.contact-money{white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
+.contact-category{gap:12px}.contact-debt{min-width:0}.contact-debt-description{flex:1}
+.contact-debt-actions{flex-shrink:0}.contact-history-card{gap:12px}
+/* The ledger uses the full width; all controls share a compact toolbar. */
+.finance-app .transactions-view{display:flex;flex-direction:column;align-items:stretch}
+.movement-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:9px}
+.movement-toolbar>*{min-width:0}
+.movement-toolbar .movement-search{flex:1 1 180px;max-width:300px}
+.movement-toolbar .movement-search input{min-height:40px;border-radius:7px}
+.finance-app .movement-toolbar .movement-filters{display:flex;position:static;gap:3px;flex-wrap:wrap;padding:0;border:0;box-shadow:none;background:transparent}
+.movement-toolbar .movement-filters button{min-height:40px;padding:6px 8px;border-radius:7px;font-size:12px}
+.movement-toolbar>select{min-height:40px;max-width:180px;padding:6px 8px;border-radius:7px;background:var(--surface);border:1px solid var(--field-line)}
+.movement-actions{display:flex;align-items:center;gap:4px;margin-left:auto}
+.movement-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:40px;padding:8px;border:1px solid var(--line);border-radius:7px}
+.movement-charts-button{color:var(--brand-ink);background:var(--brand-soft);white-space:nowrap}
+/* Local chart presets in a focused, state-preserving side panel. */
+.movement-chart-drawer{width:min(680px,100%);height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);box-shadow:-12px 0 40px #0002;--chart-bg:var(--surface);user-select:text}
+.movement-chart-drawer>header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.movement-chart-drawer h2{font-size:17px;font-weight:650}.movement-chart-drawer header button{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:8px}
+.movement-chart-body{padding:12px 16px 24px}.chart-presets{display:flex;gap:6px;flex-wrap:wrap}
+.chart-presets button{flex:1;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:7px;font-size:13px;font-weight:600}
+.chart-presets button[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-ink)}
+.movement-chart-drawer .chart-layout>p{font-size:12px;color:var(--muted)}
+.movement-chart-drawer .chart-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.movement-chart-drawer .chart-controls>label{display:flex;flex-direction:column;align-items:stretch;gap:3px;font-size:12px}
+.movement-chart-drawer :is(select,input[type=date]){width:100%;min-width:0;max-width:100%;min-height:40px;padding:7px;border:1px solid var(--field-line);border-radius:7px;background:var(--canvas);color:var(--ink)}
+.movement-chart-drawer .finance-chart h3{font-size:14px;font-weight:650;margin:8px 0}
+.movement-chart-drawer .finance-chart>.chart-controls{grid-template-columns:minmax(120px,1fr) minmax(0,2fr)}
+.movement-chart-drawer .chart-legend{gap:4px;margin:0;font-size:12px}
+.movement-chart-drawer .chart-legend legend{font-size:11px;color:var(--muted)}
+.movement-chart-drawer .finance-chart>label{display:flex;align-items:center;gap:8px;font-size:12px}
+.movement-chart-drawer .finance-chart>label select{flex:1;width:auto}
+.movement-chart-drawer .chart-table{font-size:12px}
+@media(max-width:767px){
+ .catalog-filter-bar{align-items:stretch}.catalog-search{max-width:none;flex-basis:100%}.catalog-fold-controls{width:100%}.catalog-fold-controls button{flex:1}
+ .finance-app .compact-partida-row .compact-row-name{padding-left:5px;margin-left:2px}
+ .catalog-filter-bar :is(input,button),.movement-toolbar :is(button,input,select){min-height:44px}
+ .movement-toolbar .movement-search{max-width:none;flex-basis:100%}.movement-toolbar>select{flex:1 1 calc(50% - 6px);max-width:100%;width:0;order:2}
+ .finance-app .movement-toolbar .movement-filters{order:1;width:100%;gap:3px}.movement-toolbar .movement-filters button{flex:1;padding-inline:5px}
+ .movement-actions{order:3;flex:1;justify-content:flex-end}.movement-toolbar input,.movement-toolbar select,.catalog-search input{font-size:16px}
+ .contact-summary{align-items:flex-start}.contact-identity{gap:8px}.contact-balance{gap:4px}.contact-identity>div:first-child{width:32px;height:32px;font-size:12px}
+ .contact-debt{flex-direction:column;align-items:stretch}.contact-debt-actions{justify-content:flex-end;flex-wrap:wrap}.contact-debt-actions>div{margin-right:auto}
+ .contact-money{font-size:14px}
+ .movement-chart-body{padding:10px 12px 24px}.movement-chart-drawer .chart-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .movement-chart-drawer .chart-controls>label:last-child:nth-child(3){grid-column:1/-1}
+ .movement-chart-drawer :is(select,input[type=date]){min-height:44px;font-size:16px}
+ .movement-chart-drawer .finance-chart>.chart-controls{grid-template-columns:minmax(0,1fr)}
+ .movement-chart-drawer .finance-chart>label{display:block}.movement-chart-drawer .finance-chart>label select{width:100%}
+}
 .finance-app .catalog-families{grid-template-columns:minmax(0,1fr)}
 :root{--canvas:#f3f5fa;--surface:#fff;--surface-muted:#edf1f7;--surface-raised:#fff;--ink:#213047;--muted:#58677b;--brand:#315fc8;--brand-hover:#254da9;--brand-soft:#eaf0ff;--brand-ink:#294fa5;--line:#dce1ea;--field-line:#8a97aa;--success:#176451;--danger:#a52e42;--warning:#805600;--info:#315fa2;--focus:#315fc8;--radius-card:9px;--shadow-card:0 1px 3px #21304706;--app-gutter:16px;--sidebar-width:176px}
 [data-theme=dark]{--canvas:#111a29;--surface:#1a2639;--surface-muted:#24334a;--surface-raised:#223149;--ink:#edf2fc;--muted:#b7c4da;--brand:#315fc8;--brand-hover:#254da9;--brand-soft:#263e65;--brand-ink:#b6ccff;--line:#3a4b65;--field-line:#8295b4;--success:#96dbbd;--danger:#ffb6c1;--warning:#efd293;--info:#b0d1ff;--focus:#b6ccff;--shadow-card:0 1px 3px #00000014}
