@@ -11,9 +11,9 @@ import { planningScope, savePlanning } from '../src/utils/planning';
 
 const nav=navigateModule;
 const allStorage=(page:Page)=>page.evaluate(async ()=>Object.fromEntries((await window.__fixtureStorage.entries())));
-const panel=(page:Page)=>page.locator('details.financial-charts:visible,.movement-chart-drawer:visible');
+const panel=(page:Page)=>page.locator('details.financial-charts:visible,.planning-charts-always:visible,.movement-chart-drawer:visible');
 const chart=(page:Page,name:string)=>panel(page).getByRole('region',{name,exact:true});
-async function open(page:Page,name:string) { await page.getByText(name,{exact:true}).click(); await panel(page).getByRole('combobox').first().waitFor(); }
+async function open(page:Page,name:string) { await page.getByText(name,{exact:true}).click(); await panel(page).getByRole('combobox').first().waitFor();for(const button of await panel(page).getByRole('button',{name:'Ver datos',exact:true}).all())await button.click(); }
 
 test('Gráficos financieros locales: interacción, contabilidad y solo lectura', {timeout:180000},async t=>{
   const listener=createServer();await new Promise<void>(r=>listener.listen(0,'127.0.0.1',r));const port=(listener.address() as {port:number}).port;await new Promise<void>(r=>listener.close(()=>r()));
@@ -46,7 +46,7 @@ test('Gráficos financieros locales: interacción, contabilidad y solo lectura',
       await panel(page).getByLabel('Estado económico').selectOption('processed');await panel(page).getByLabel('Familia de gráficos').selectOption('GASTO:G');assert.match(await chart(page,'Ingresos y gastos reales por periodo').getByRole('table').innerText(),/15,00/);
       await panel(page).getByLabel('Granularidad de gráficos').selectOption('week');assert.match(await chart(page,'Ingresos y gastos reales por periodo').getByRole('table').innerText(),/Semana/);
       await page.keyboard.press('Escape');await nav(page,'Presupuestos');await open(page,'Gráficos de Planificación');assert.match(await panel(page).innerText(),/Sin plan/);
-      const annual=chart(page,'Evolución anual de planificación');assert.equal(await annual.getByRole('table').locator('tbody tr').count(),12);assert.match(await annual.getByRole('table').innerText(),/Sin plan/);
+      const annual=chart(page,'Evolución del año');assert.equal(await annual.getByRole('table').locator('tbody tr').count(),12);assert.match(await annual.getByRole('table').innerText(),/Sin plan/);
       if(process.env.CHART_ARTIFACT_DIR){await annual.locator('svg').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.CHART_ARTIFACT_DIR}/planning-${mobile?'mobile':'desktop'}-${theme}.png`})}
       await panel(page).getByLabel('Mes del gráfico de planificación').fill('2030-01');assert.match(await panel(page).innerText(),/Sin plan/);
       await page.getByRole('tab',{name:'Catálogo y detalle de partidas',exact:true}).click();assert.equal(await page.getByText('Gráficos de Planificación',{exact:true}).isVisible(),false);
@@ -70,16 +70,12 @@ test('Gráficos financieros locales: interacción, contabilidad y solo lectura',
       assert.deepEqual(await allStorage(page),before);
     }finally{await s.close()}
   });
-  await t.test('plan aprobado vs modificado, huecos y borrador local no guardado',async()=>{
+  await t.test('fotografías históricas conservadas y gráficos actualizados al editar',async()=>{
     let initial=chartFixture();initial=savePlanning(initial,'2026-10',[{type:'INGRESO',code:'i',amountCents:300000},{type:'GASTO',code:'g',amountCents:220000}],60000,planningScope(initial,'2026-10'),true);
-    initial=savePlanning(initial,'2026-10',[{type:'GASTO',code:'g',amountCents:230000}],60000,planningScope(initial,'2026-10'));
-    const s=await setup(false,'dark',initial);const {page}=s;try{
-      await nav(page,'Presupuestos');const before=await allStorage(page);await open(page,'Gráficos de Planificación');assert.match(await panel(page).innerText(),/Modificada desde la última aprobación/);
-      const c=chart(page,'Previsión guardada, ejecución y última aprobación');assert.match(await c.getByRole('table').innerText(),/Gasto.*2\.300,00.*15,00.*2\.200,00/s);
-      await page.getByRole('textbox',{name:'Previsto GASTO Comida ficticia',exact:true}).fill('999');await panel(page).getByLabel('Agrupar comparación').selectOption('partida');assert.match(await c.getByRole('table').innerText(),/2\.300,00/);
-      await chart(page,'Evolución anual de planificación').getByRole('combobox',{name:'Seleccionar dato: Evolución anual de planificación',exact:true}).selectOption('2026-01');assert.match(await panel(page).innerText(),/Estado de la previsión guardada: Sin plan/);
-      await page.getByRole('tab',{name:'Catálogo y detalle de partidas',exact:true}).click();await page.getByRole('dialog',{name:'Cambios de planificación sin guardar'}).getByRole('button',{name:'Seguir editando'}).click();assert.equal(await page.getByRole('textbox',{name:'Previsto GASTO Comida ficticia',exact:true}).inputValue(),'999');
-      assert.deepEqual(await allStorage(page),before);
+    const photo=initial.planningMonths![0].approval,s=await setup(false,'dark',initial),{page}=s;try{
+      await nav(page,'Presupuestos');await open(page,'Gráficos de Planificación');const c=chart(page,'Presupuesto y gasto real');assert.match(await c.getByRole('table').innerText(),/2\.200,00.*15,00/s);
+      await page.getByLabel('Previsto GASTO Comida ficticia',{exact:true}).fill('999');await page.keyboard.press('Tab');await page.locator('.planning-save-state[data-save-state="saved"]').waitFor();await panel(page).getByLabel('Agrupar comparación',{exact:true}).selectOption('partida');assert.match(await c.getByRole('table').innerText(),/999,00/);
+      const persisted=JSON.parse((await allStorage(page))[DATA_KEY]);assert.deepEqual(persisted.planningMonths[0].approval,photo);await panel(page).getByLabel('Mes del gráfico de planificación').fill('2026-01');assert.match(await panel(page).innerText(),/Sin plan/);
     }finally{await s.close()}
   });
   await t.test('cartera sin movimientos y contexto vacío no crean historia ni planes',async()=>{

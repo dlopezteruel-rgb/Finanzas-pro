@@ -1,5 +1,8 @@
-import React,{createContext,useContext} from 'react';
-import {Pencil,Plus} from 'lucide-react';
+import {storageOwnedText} from '../i18n/storageMessages';
+import {personalMessages} from '../i18n/personalMessages';
+import {SafeDialog} from './SafeDialog';
+import React,{createContext,useContext,useState} from 'react';
+import {Pencil,Plus,Copy,ArrowRightLeft} from 'lucide-react';
 import type {BudgetGroup,BudgetPartida} from '../types/finance';
 import type {CatalogArchiveTarget,CatalogEdit} from '../utils/budgetCatalog';
 import {useI18n} from '../i18n';
@@ -11,9 +14,10 @@ export type CatalogEditor={kind:'family';item?:BudgetGroup}|{kind:'partida';item
 export const CatalogEditingContext=createContext<{
  open:(editor:CatalogEditor,group?:BudgetGroup)=>void;
  archive:(target:CatalogArchiveTarget,value:boolean)=>void;
- submit:(edit:CatalogEdit)=>void;
+ submit:(edit:CatalogEdit)=>Promise<boolean>;
  review:()=>void;
  busy:boolean;
+ error?:string;
  groups:BudgetGroup[];
 }|null>(null);
 
@@ -41,12 +45,17 @@ export function CatalogFamilyActions({group}:{group:BudgetGroup}){
  </ActionMenu></div>;
 }
 export function CatalogItemActions({item,children}:{item:BudgetPartida;children?:React.ReactNode}){
- const editing=useContext(CatalogEditingContext),{t}=useI18n(),names=useCatalogNames();
+ const editing=useContext(CatalogEditingContext),{t,language}=useI18n(),names=useCatalogNames(),m=personalMessages(language);
+ const [moving,setMoving]=useState(false),[target,setTarget]=useState(item.groupCode);
  if(!editing)return null;
  const name=names.item(item);
- return <div className="catalog-inline-actions"><button type="button" className="compact-icon" aria-label={t('catalog_manager.editar_partida',{name})} disabled={editing.busy} onClick={()=>editing.open({kind:'partida',item})}><Pencil size={15}/></button>
+ return <div className="catalog-inline-actions catalog-item-tools"><button type="button" className="compact-icon" title={m.rename} aria-label={t('catalog_manager.editar_partida',{name})} disabled={editing.busy} onClick={()=>editing.open({kind:'partida',item})}><Pencil size={15}/></button>
+ <button type="button" className="compact-icon catalog-quick-duplicate" title={m.duplicate} aria-label={t('budgets.duplicar_partida',{name})} disabled={editing.busy||item.archived} onClick={()=>void editing.submit({kind:'duplicatePartida',parent:item})}><Copy size={15}/></button>
  <ActionMenu label={name} disabled={editing.busy}>{children}
+ <button type="button" onClick={()=>{setTarget(item.groupCode);setMoving(true);}}><ArrowRightLeft size={15}/>{t('budgets.mover_de_paquete',{name})}</button>
  <button type="button" onClick={()=>editing.archive({kind:'archivePartida',parent:item},!item.archived)}>{t(item.archived?'catalog_manager.reactivateItem':'catalog_manager.archiveItem',{name})}</button>
  <button type="button" onClick={()=>editing.open({kind:'deletePartida',item})}>{t('catalog_manager.eliminar_partida',{name})}</button>
- </ActionMenu></div>;
+ </ActionMenu>
+ {moving&&<SafeDialog title={t('budgets.mover_partida')} onCancel={()=>{if(!editing.busy)setMoving(false);}}><form className="catalog-editor catalog-quick-move" onSubmit={async e=>{e.preventDefault();if(await editing.submit({kind:'movePartida',parent:item,groupCode:target}))setMoving(false);}}><fieldset disabled={editing.busy}><>{editing.error&&<p role="alert">{storageOwnedText(editing.error,t)}</p>}</><label>{name}<select data-autofocus autoFocus aria-label={t('budgets.paquete_de_destino')} value={target} disabled={editing.busy} onChange={e=>setTarget(e.target.value)}>{editing.groups.filter(g=>g.type===item.type&&!g.archived&&!g.deleted).map(g=><option key={g.code} value={g.code}>{names.family(g)}</option>)}</select></label><div className="catalog-actions"><button type="button" disabled={editing.busy} onClick={()=>setMoving(false)}>{t('catalog_manager.cancelar')}</button><button type="submit" disabled={editing.busy||target===item.groupCode}>{m.move}</button></div></fieldset></form></SafeDialog>}
+ </div>;
 }

@@ -1,3 +1,4 @@
+import {personalMessages} from '../i18n/personalMessages';
 import { useI18n } from "../i18n";
 import React, { useState } from 'react';
 import type { planningDraftPreview } from './planningPreview';
@@ -7,7 +8,7 @@ export function PlanningLiveSummary({ preview, dirty }: {
   preview: ReturnType<typeof planningDraftPreview>;
   dirty: boolean;
 }) {
-  const { t: uiText , formatCents: money } = useI18n();
+  const { language,t: uiText , formatCents: money } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const { baseTotals, totals, carryCents } = preview;
   const metric = (label: string, value: number | undefined, emphasis = false) => <div className={emphasis ? 'allocation-key' : undefined} key={label}>
@@ -15,7 +16,7 @@ export function PlanningLiveSummary({ preview, dirty }: {
   </div>;
   return <aside id="planning-live-summary" tabIndex={-1} className="planning-card allocation-panel" data-expanded={expanded} aria-label={uiText("planning_live_summary.asignacion_del_mes_en_directo")}>
     <div className="allocation-heading"><h2>{uiText("planning_live_summary.asignacion_del_mes")}</h2><span>{uiText("planning_live_summary.en_directo")}</span></div>
-    <p role="status">{dirty ? uiText("planning_live_summary.vista_previa_local_sin_guardar") : uiText("planning_live_summary.vista_local_datos_guardados")}</p>
+    <p role="status">{dirty ? personalMessages(language).pending : personalMessages(language).saved}</p>
     {!totals && <p role="alert">{uiText("planning_live_summary.calculo_no_disponible_corrige_los_importes_indicados_no_se")}</p>}
     <div className="planning-totals allocation-totals" aria-live="polite" aria-atomic="true">
       <dl className="allocation-primary">

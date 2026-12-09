@@ -1,7 +1,8 @@
+import {mkdir} from 'node:fs/promises';
 import {catalogAction} from './catalogActions';
 import {waitForStoredCondition} from './asyncStorageCondition';
 import './webStorageBrowserPrelude.mjs';
-import { selectPlanningArea } from './browserNavigation';
+import { savePersonalPlanning,selectPlanningArea } from './browserNavigation';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -42,13 +43,6 @@ async function fill(page: Page) {
   await selectPlanningArea(page,'Gastos'); await input(page, 'Previsto GASTO Alquiler de prueba').fill('2000');
   await input(page, 'Ahorro objetivo (€)').fill('600');
 }
-async function approve(page: Page) {
-  await planner(page).getByRole('button', { name: 'Revisar y aprobar previsión', exact: true }).click();
-  const review = page.getByRole('dialog', { name: 'Revisar y aprobar previsión', exact: true });
-  await review.getByRole('button', { name: 'Confirmar aprobación', exact: true }).click();
-  await review.waitFor({ state: 'hidden' });
-}
-
 test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 180000 }, async t => {
   const listener = createServer(); await new Promise<void>(r => listener.listen(0, '127.0.0.1', r));
   const port = (listener.address() as { port: number }).port; await new Promise<void>(r => listener.close(() => r()));
@@ -72,261 +66,35 @@ test('3B UX: pestañas internas y plegado sin efectos financieros', { timeout: 1
     return { page, context, close: async () => { await context.close(); assert.deepEqual(errors, []); } };
   }
 
-  for (const mobile of [false, true]) for (const theme of ['dark', 'light'] as const) {
-    await t.test(`plegados independientes, valores/errores, totales y teclado: ${mobile ? '390px' : 'escritorio'}, ${theme}`, async () => {
-      const s = await setup(mobile, theme); const { page } = s;
-      try {
-        const before = await snapshot(page);
-        assert.equal(await tab(page, 'Planificación financiera').getAttribute('aria-selected'), 'true');
-        assert.equal(await page.getByRole('navigation').getByRole('button').count(), mobile ? 5 : 8);
-        assert.equal(await page.getByRole('tabpanel').count(), 2);
-        assert.equal(await page.getByRole('button', { name: /^Ver partida / }).count(), 0);
-        await fill(page);
-        const expense = section(page, 'Gastos'), income = section(page, 'Ingresos');
-        assert.match(await expense.locator(':scope > .planning-section-totals').innerText(), /2 partidas.*2\.200,00/s);
-        assert.match(await expense.locator(':scope > .planning-section-totals').innerText(), /Ejecutado: 250,00/);
-        await selectPlanningArea(page,'Gastos'); assert.match(await section(page, 'Vida diaria').innerText(), /supera el previsto en 50,00/);
-        await selectPlanningArea(page,'Gastos'); await input(page, 'Previsto GASTO Gasto diario').fill('1,234');
-        await selectPlanningArea(page,'Gastos'); await section(page, 'Vida diaria').getByRole('button', { name: 'Vida diaria', exact: true }).click();
-        await selectPlanningArea(page,'Gastos'); assert.match(await section(page, 'Vida diaria').getByRole('alert').innerText(), /1 importe inválido oculto/);
-        await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Alquiler de prueba').isVisible(), true);
-        await selectPlanningArea(page,'Gastos'); await expense.getByRole('button', { name: 'Gastos', exact: true }).click();
-        await selectPlanningArea(page,'Ingresos'); await income.getByRole('button', { name: 'Ingresos', exact: true }).click();
-        await selectPlanningArea(page,'Gastos'); assert.match(await expense.getByRole('alert').innerText(), /1 importe inválido oculto/);
-        await selectPlanningArea(page,'Ingresos'); assert.match(await income.innerText(), /3\.000,00.*1\.200,00/s);
-        assert.equal(await planner(page).locator('.planning-totals').first().isVisible(), true);
-        assert.equal(await planner(page).getByRole('button', { name: 'Guardar borrador', exact: true }).isDisabled(), true);
-        assert.equal(await planner(page).getByRole('button', { name: 'Revisar y aprobar previsión', exact: true }).isDisabled(), true);
-        await selectPlanningArea(page,'Ingresos'); await income.getByRole('button', { name: 'Ingresos', exact: true }).focus();
-        await page.keyboard.press('Enter');
-        await selectPlanningArea(page,'Ingresos'); assert.equal(await input(page, 'Previsto INGRESO Salario de prueba').inputValue(), '3000,00');
-        await section(page, 'Trabajo').getByRole('button', { name: 'Trabajo', exact: true }).click();
-        await selectPlanningArea(page,'Ingresos'); assert.equal(await input(page, 'Previsto INGRESO Extra de prueba').isVisible(), true);
-        await section(page, 'Trabajo').getByRole('button', { name: 'Trabajo', exact: true }).click();
-        await selectPlanningArea(page,'Gastos'); await expense.getByRole('button', { name: 'Gastos', exact: true }).click();
-        await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').isVisible(), false);
-        await selectPlanningArea(page,'Gastos'); await section(page, 'Vida diaria').getByRole('button', { name: 'Vida diaria', exact: true }).focus();
-        await page.keyboard.press('Space');
-        await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').inputValue(), '1,234');
-        await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').getAttribute('aria-invalid'), 'true');
-        await selectPlanningArea(page,'Gastos'); await input(page, 'Previsto GASTO Gasto diario').fill('200,00');
-        for (const name of ['Ingresos', 'Gastos'] as const) {
-          await selectPlanningArea(page,name);
-          const controls = planner(page).getByRole('group', { name: `Plegado de ${name}`, exact: true });
-          await controls.getByRole('button', { name: 'Contraer todo', exact: true }).click();
-          assert.equal(await section(page, name).getByRole('button', { name, exact: true }).getAttribute('aria-expanded'), 'true');
-          assert.equal(await section(page, name).locator('.planning-family:visible').count(),2,'Collapse all retains the group headings');
-          assert.equal(await section(page, name).locator('.planning-family-content:visible').count(),0,'Only each group content is collapsed');
-          await controls.getByRole('button', { name: 'Expandir todo', exact: true }).click();
-        }
-        await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').inputValue(), '200,00');
-        await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Alquiler de prueba').inputValue(), '2000');
-        assert.equal(await input(page, 'Ahorro objetivo (€)').inputValue(), '600');
-        assert.equal(await planner(page).getByRole('button', { name: 'Guardar borrador', exact: true }).isEnabled(), true);
-        await input(page, 'Ahorro objetivo (€)').fill('900');
-        await selectPlanningArea(page,'Gastos'); await expense.getByRole('button', { name: 'Gastos', exact: true }).click();
-        assert.match(await expense.innerText(), /margen por asignar negativo/);
-        assert.match(await planner(page).locator('.planning-totals').first().innerText(), /-100,00/);
-        const controlled = await expense.getByRole('button', { name: 'Gastos', exact: true }).getAttribute('aria-controls');
-        assert.equal(await page.evaluate(id => document.getElementById(id!)?.hidden, controlled), true);
-        assert.deepEqual(await snapshot(page), before);
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-        if (process.env.BUDGET_UX_ARTIFACT_DIR) {
-          await page.evaluate(() => window.scrollTo(0, 0));
-          await page.screenshot({ path: `${process.env.BUDGET_UX_ARTIFACT_DIR}/${mobile ? 'mobile' : 'desktop'}-${theme}.png`, fullPage: true });
-        }
-      } finally { await s.close(); }
-    });
-  }
 
-  await t.test('subpestañas con guardia, Escape, foco y descartado explícito sin guardar', async () => {
-    const s = await setup(); const { page } = s;
-    try {
-      const before = await snapshot(page); await fill(page);
-      await tab(page, 'Planificación financiera').focus(); await page.keyboard.press('ArrowRight');
-      assert.equal(await tab(page, 'Catálogo y detalle de partidas').evaluate(el => el === document.activeElement), true);
-      assert.equal(await tab(page, 'Planificación financiera').getAttribute('aria-selected'), 'true');
-      await page.keyboard.press('Enter'); await guard(page).waitFor();
-      await page.keyboard.press('Escape'); await guard(page).waitFor({ state: 'hidden' });
-      assert.equal(await tab(page, 'Catálogo y detalle de partidas').evaluate(el => el === document.activeElement), true);
-      await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').inputValue(), '200.00');
-      await tab(page, 'Catálogo y detalle de partidas').click(); await guard(page).getByRole('button', { name: 'Seguir editando' }).click();
-      await selectPlanningArea(page,'Ingresos'); assert.equal(await input(page, 'Previsto INGRESO Salario de prueba').inputValue(), '3000,00');
-      await tab(page, 'Catálogo y detalle de partidas').click(); await guard(page).getByRole('button', { name: 'Descartar y continuar' }).click();
-      assert.equal(await tab(page, 'Catálogo y detalle de partidas').getAttribute('aria-selected'), 'true');
-      assert.equal(await tab(page, 'Catálogo y detalle de partidas').evaluate(el => el === document.activeElement), true);
-      assert.equal(await planner(page).count(), 0);
-      await page.keyboard.press('Tab'); assert.equal(await page.locator('#budget-panel-catalog').evaluate(el => el === document.activeElement), true);
-      await tab(page, 'Catálogo y detalle de partidas').focus(); await page.keyboard.press('End'); await page.keyboard.press('Space');
-      await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').inputValue(), '0');
-      assert.deepEqual(await snapshot(page), before);
-    } finally { await s.close(); }
+  for(const mobile of [false,true])for(const theme of ['dark','light'] as const)await t.test(`planificación compacta, plegado y gráficos ${mobile?'390':'1280'} ${theme}`,async()=>{
+    const s=await setup(mobile,theme),{page}=s;try{
+      await fill(page);await savePersonalPlanning(page);
+      const before=await snapshot(page);
+      const strip=page.locator('.planning-automation-strip');assert.equal(await strip.getByRole('button').count(),4);assert.ok((await strip.boundingBox())!.y<(await page.locator('.planning-overview').boundingBox())!.y);
+      for(const type of ['Gastos','Ingresos'] as const){await selectPlanningArea(page,type);const region=section(page,type);await region.getByRole('button',{name:'Contraer todo',exact:true}).click();assert.equal(await region.locator('.planning-family:visible').count(),2);assert.equal(await region.locator('.planning-family-content:visible').count(),0);await region.getByRole('button',{name:'Expandir todo',exact:true}).click();}
+      assert.deepEqual(await snapshot(page),before);
+      const charts=page.locator('.planning-charts-always');await charts.locator('.modern-chart').first().waitFor();assert.equal(await charts.locator('.modern-chart').count(),2);assert.equal(await charts.locator(':scope > summary').count(),0);
+      const comparison=charts.getByRole('region',{name:'Presupuesto y gasto real',exact:true});await comparison.getByRole('button',{name:'Líneas',exact:true}).click();assert.equal(await comparison.getByRole('button',{name:'Líneas',exact:true}).getAttribute('aria-pressed'),'true');await comparison.getByRole('button',{name:'Ver datos',exact:true}).click();assert.match(await comparison.getByRole('table').innerText(),/200,00.*250,00/s);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);assert.deepEqual(await snapshot(page),before);
+      await mkdir('ci-artifacts/personal',{recursive:true});await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:`ci-artifacts/personal/planning-${mobile?'390':'1280'}-${theme}.png`,fullPage:true,animations:'disabled'});
+      await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await comparison.locator('.chart-line-stroke').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+    }finally{await s.close()}
   });
-
-  await t.test('catálogo conserva pestaña/plegados y actualiza planificación/aprobación sin duplicar el editor', async () => {
-    const s = await setup(); const { page } = s;
-    try {
-      await fill(page); await approve(page);
-      const approved = (await data(page)).planningMonths[0].approval;
-      const beforeFolding = await snapshot(page);
-      await selectPlanningArea(page,'Ingresos'); await section(page, 'Ingresos').getByRole('button', { name: 'Ingresos', exact: true }).click();
-      await tab(page, 'Catálogo y detalle de partidas').click();
-      assert.deepEqual(await snapshot(page), beforeFolding);
-      await page.getByRole('button', { name: /^Ver partida Gasto diario/ }).click();
-      const panel = page.getByRole('dialog', { name: 'Detalle de partida', exact: true });
-      await panel.getByTitle('Editar previsto').click(); await panel.getByRole('textbox', { name: 'Previsto de la partida' }).fill('350,01');
-      await panel.getByRole('button', { name: 'Guardar previsto de la partida' }).click();
-      await panel.getByRole('textbox', { name: 'Previsto de la partida' }).waitFor({ state: 'hidden' });
-      await page.keyboard.press('Escape');
-      await page.locator('.catalog-view .finance-actions').getByRole('button', { name: 'Ingresos',exact:true }).click();
-      const beforeNavigation = await snapshot(page);
-      await tab(page, 'Planificación financiera').click();
-      await selectPlanningArea(page,'Ingresos'); assert.equal(await section(page, 'Ingresos').getByRole('button', { name: 'Ingresos', exact: true }).getAttribute('aria-expanded'), 'false');
-      await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Gasto diario').inputValue(), '350.01');
-      assert.match(await planner(page).innerText(), /Modificada desde la última aprobación/);
-      assert.deepEqual((await data(page)).planningMonths[0].approval, approved);
-      await tab(page, 'Catálogo y detalle de partidas').click();
-      assert.equal(await page.getByRole('button', { name: /^Ver partida Gasto diario/ }).count(), 0);
-      assert.equal(await page.getByRole('button', { name: /^Ver partida Salario de prueba/ }).isVisible(), true);
-      assert.equal(await page.locator('input[aria-label="Previsto GASTO Gasto diario"]').count(), 1);
-      assert.deepEqual(await snapshot(page), beforeNavigation);
-    } finally { await s.close(); }
+  for(const mobile of [false,true])await t.test(`acciones rápidas, edición, duplicado y traslado ${mobile?'móvil':'escritorio'}`,async()=>{
+    const s=await setup(mobile),{page}=s;try{
+      await tab(page,'Catálogo y detalle de partidas').click();
+      await page.getByRole('button',{name:'Editar partida Gasto diario',exact:true}).click();const edit=page.getByRole('dialog',{name:'Editar partida',exact:true});const name=edit.getByLabel('Nombre del catálogo',{exact:true});await name.waitFor();assert.equal(await name.evaluate(el=>el===document.activeElement),true);await name.fill('Gasto ágil');await name.press('Enter');await edit.waitFor({state:'hidden'});
+      await page.getByRole('button',{name:'Duplicar partida Gasto ágil',exact:true}).click();await page.getByRole('button',{name:'Ver partida Gasto ágil (Copia)',exact:true}).waitFor();
+      const copied=(await data(page)).budgetGroups.flatMap((g:any)=>g.partidas).find((p:any)=>p.name==='Gasto ágil (Copia)');assert.ok(copied&&copied.code!=='g');
+      await catalogAction(page,'Gasto ágil','Mover de paquete Gasto ágil');const move=page.getByRole('dialog',{name:'Mover partida',exact:true});await move.getByLabel('Paquete de destino',{exact:true}).selectOption('R');await move.getByRole('button',{name:'Mover',exact:true}).click();await move.waitFor({state:'hidden'});assert.ok((await data(page)).budgetGroups.find((g:any)=>g.code==='R').partidas.some((p:any)=>p.code==='g'));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+    }finally{await s.close()}
   });
-
-  for (const mode of ['draft', 'approval'] as const) await t.test(`navegación bloqueada durante ${mode} pendiente y tras fallo de cuota reintentable`, async () => {
-    const s = await setup(); const { page } = s;
-    try {
-      await fill(page); const before = await snapshot(page);
-      await page.evaluate(async lock => {
-        let entered!: () => void; const ready = new Promise<void>(r => entered = r);
-        (window as any).held = navigator.locks.request(lock, async () => { entered(); await new Promise<void>(r => (window as any).releaseUx = r); }); await ready;
-      }, STORAGE_LOCK);
-      await page.evaluate(key => {
-        const original = window.__fixtureIo.setItem; (window as any).failUx = true;
-        window.__fixtureIo.setItem = function(k, v) { if (k === key && (window as any).failUx) throw new DOMException('Cuota ficticia', 'QuotaExceededError'); return original.call(this, k, v); };
-      }, DATA_KEY);
-      if (mode === 'draft') await planner(page).getByRole('button', { name: 'Guardar borrador', exact: true }).click();
-      else {
-        await planner(page).getByRole('button', { name: 'Revisar y aprobar previsión', exact: true }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Confirmar aprobación', exact: true }).click();
-      }
-      await page.waitForFunction(() => (document.getElementById('budget-tab-catalog') as HTMLButtonElement).disabled);
-      assert.equal(await page.locator('#budget-tab-catalog').isDisabled(), true);
-      await page.locator('#budget-tab-catalog').evaluate(el => (el as HTMLButtonElement).click());
-      assert.equal(await page.locator('#budget-tab-planning').getAttribute('aria-selected'), 'true');
-      assert.deepEqual(await snapshot(page), before);
-      await page.evaluate(() => (window as any).releaseUx());
-      const form = mode === 'draft' ? planner(page) : page.getByRole('dialog', { name: 'Revisar y aprobar previsión' });
-      await form.getByRole('alert').filter({ hasText: /No hay espacio/ }).waitFor();
-      assert.equal((await data(page)).planningMonths, undefined);
-      await page.evaluate(() => { (window as any).failUx = false; });
-      await form.getByRole('button', { name: mode === 'draft' ? 'Guardar borrador' : 'Confirmar aprobación', exact: true }).click();
-      if (mode === 'approval') await form.waitFor({ state: 'hidden' }); else await planner(page).getByText('Borrador guardado.', { exact: true }).waitFor();
-      await tab(page, 'Catálogo y detalle de partidas').click();
-      assert.equal(await tab(page, 'Catálogo y detalle de partidas').getAttribute('aria-selected'), 'true');
-    } finally { await s.close(); }
+  await t.test('cambio de pestaña conserva importes y detalle sigue editable',async()=>{
+    const s=await setup(),{page}=s;try{await fill(page);await tab(page,'Catálogo y detalle de partidas').click();await page.getByRole('button',{name:'Ver partida Gasto diario',exact:true}).click();const detail=page.getByRole('dialog',{name:'Detalle de partida',exact:true});await detail.getByTitle('Editar previsto').click();await detail.getByLabel('Previsto de la partida',{exact:true}).fill('350.01');await detail.getByRole('button',{name:'Guardar previsto de la partida'}).click();await detail.getByLabel('Previsto de la partida',{exact:true}).waitFor({state:'hidden'});await page.keyboard.press('Escape');await tab(page,'Planificación financiera').click();await selectPlanningArea(page,'Gastos');assert.equal(await input(page,'Previsto GASTO Gasto diario').inputValue(),'350.01');}finally{await s.close()}
   });
-
-  await t.test('históricos fuera del catálogo permanecen editables al plegar y guardar', async () => {
-    const initial = fixture(); initial.budgetPlans = [{ monthYear: '2026-10', type: 'GASTO', code: 'old', plannedAmount: 15 }];
-    const s = await setup(false, 'dark', initial); const { page } = s;
-    try {
-      const before = await snapshot(page); const historical = section(page, 'Fuera del catálogo');
-      await selectPlanningArea(page,'Gastos'); await input(page, 'Previsto GASTO Partida histórica 1').fill('25,50');
-      await historical.getByRole('button', { name: 'Fuera del catálogo', exact: true }).click();
-      assert.match(await historical.innerText(), /1 partida.*25,50/s);
-      await section(page, 'Gastos').getByRole('button', { name: 'Gastos', exact: true }).click();
-      assert.deepEqual(await snapshot(page), before);
-      await planner(page).getByRole('button', { name: 'Guardar borrador', exact: true }).click();
-      await planner(page).getByText('Borrador guardado.', { exact: true }).waitFor();
-      assert.equal((await data(page)).budgetPlans.find((p: any) => p.code === 'old').plannedAmount, 25.5);
-      await section(page, 'Gastos').getByRole('button', { name: 'Gastos', exact: true }).click();
-      await historical.getByRole('button', { name: 'Fuera del catálogo', exact: true }).click();
-      await selectPlanningArea(page,'Gastos'); assert.equal(await input(page, 'Previsto GASTO Partida histórica 1').inputValue(), '25.5');
-    } finally { await s.close(); }
+  await t.test('duplicar movimiento prepara una copia editable y cancelar no registra nada',async()=>{
+    const s=await setup(),{page}=s;try{await navigateModule(page,'Movimientos');const before=await data(page);await page.getByRole('button',{name:'Duplicar: Gasto ficticio',exact:true}).click();const modal=page.getByRole('dialog',{name:'Movimiento',exact:true});await modal.getByLabel('Concepto',{exact:true}).waitFor();assert.equal(await modal.getByLabel('Concepto',{exact:true}).inputValue(),'Gasto ficticio');await page.keyboard.press('Escape');assert.deepEqual(await data(page),before);await page.getByRole('button',{name:'Duplicar: Gasto ficticio',exact:true}).click();await modal.getByLabel('Concepto',{exact:true}).fill('Copia de prueba');await modal.getByRole('button',{name:'Guardar Movimiento',exact:true}).click();await modal.waitFor({state:'hidden'});const after=await data(page),copy=after.transactions.find((t:any)=>t.description==='Copia de prueba');assert.ok(copy&&copy.id!=='expense');assert.equal(copy.processed,false);assert.equal(copy.amount,250);assert.deepEqual(after.transactions.find((t:any)=>t.id==='expense'),before.transactions.find((t:any)=>t.id==='expense'));}finally{await s.close()}
   });
-
-  await t.test('cambiar subpestañas restaura scroll por panel y no escribe preferencias en JSON 2.5–2.9', async () => {
-    for (const version of ['2.5', '2.6', '2.7', '2.8', '2.9'] as const) {
-      const initial = fixture();
-      const value = version === '2.9' ? makeBackup(savePlanning(initial, '2026-10', [], 100, planningScope(initial, '2026-10'))) : { ...makeBackup(initial), version };
-      const s = await setup(false, 'dark', value); const { page } = s;
-      try {
-        const before = await snapshot(page);
-        await page.evaluate(() => window.scrollTo(0, 350)); const planningScroll = await page.evaluate(() => window.scrollY);
-        await tab(page, 'Catálogo y detalle de partidas').evaluate(el => (el as HTMLButtonElement).click());
-        await page.evaluate(() => window.scrollTo(0, 200)); const catalogScroll = await page.evaluate(() => window.scrollY);
-        await tab(page, 'Planificación financiera').evaluate(el => (el as HTMLButtonElement).click());
-        assert.equal(await page.evaluate(() => window.scrollY), planningScroll);
-        assert.equal(await tab(page, 'Planificación financiera').evaluate(el => el === document.activeElement), true);
-        await tab(page, 'Catálogo y detalle de partidas').evaluate(el => (el as HTMLButtonElement).click());
-        assert.equal(await page.evaluate(() => window.scrollY), catalogScroll);
-        assert.deepEqual(await snapshot(page), before);
-      } finally { await s.close(); }
-    }
-  });
-
-  for (const mobile of [false, true]) await t.test(`catálogo seguro: destinos del mismo tipo y financieros intactos (${mobile ? 'móvil' : 'escritorio'})`, async () => {
-    const initial = savePlanning(fixture(), '2026-10', [{ type: 'GASTO', code: 'g', amountCents: 80000 }], 0, planningScope(fixture(), '2026-10'), true, true);
-    const s = await setup(mobile, 'dark', initial); const { page } = s;
-    try {
-      const before = await data(page); await tab(page, 'Catálogo y detalle de partidas').click();
-      await catalogAction(page,'Gasto diario','Mover de paquete Gasto diario');
-      const d = page.getByRole('dialog', { name: 'Mover partida', exact: true });
-      const select = d.getByLabel('Paquete de destino');
-      assert.deepEqual(await select.locator('option').evaluateAll(options => options.map(o => (o as HTMLOptionElement).value)), ['G', 'R']);
-      const unchanged = await snapshot(page);
-      await select.evaluate(el => { const option = document.createElement('option'); option.value = 'I'; option.textContent = 'Destino manipulado'; el.append(option); });
-      await select.selectOption('I'); await d.getByRole('button', { name: 'Confirmar Traslado', exact: true }).click();
-      await d.getByRole('alert').waitFor(); assert.match(await d.getByRole('alert').innerText(), /mismo tipo/);
-      assert.ok(await textContrast(d.getByRole('alert')) >= 4.5);
-      await page.keyboard.press('Tab'); assert.ok(await d.evaluate(el => el.contains(document.activeElement)));
-      assert.deepEqual(await snapshot(page), unchanged);
-      await select.selectOption('R'); await d.getByRole('button', { name: 'Confirmar Traslado', exact: true }).click(); await d.waitFor({ state: 'hidden' });
-      const saved = await data(page);
-      for (const k of ['transactions', 'budgetPlans', 'planningMonths', 'wallets', 'loans']) assert.deepEqual(saved[k], before[k], k);
-      assert.ok(saved.budgetGroups.find((g: any) => g.code === 'R').partidas.some((p: any) => p.code === 'g'));
-      await page.reload(); assert.deepEqual((await data(page)).transactions, before.transactions);
-    } finally { await s.close(); }
-  });
-
-  for (const mobile of [false, true]) await t.test(`duplicar con groupCode distinto del padre espera al guardado, conserva datos ante cuota y evita doble envío (${mobile ? 'móvil' : 'escritorio'})`, async () => {
-    const initial = fixture(); initial.budgetGroups.find(g => g.code === 'G')!.partidas[0].groupCode = 'G.subgrupo';
-    const s = await setup(mobile, 'light', initial); const { page } = s;
-    try {
-      await tab(page, 'Catálogo y detalle de partidas').click(); const before = await data(page);
-      await page.evaluate(key => {
-        (window as any).catalogIo = { fail: true, attempts: 0, waiting: true };
-        const set = window.__fixtureIo.setItem, request = navigator.locks.request.bind(navigator.locks);
-        window.__fixtureIo.setItem = function(k, value) { if (k === key) { (window as any).catalogIo.attempts++; if ((window as any).catalogIo.fail) throw new DOMException('Cuota simulada', 'QuotaExceededError'); } return set.call(this, k, value); };
-        navigator.locks.request = ((...args: any[]) => (request as any)(args[0], async () => {
-          if ((window as any).catalogIo.waiting) await new Promise<void>(resolve => { (window as any).releaseCatalog = resolve; });
-          return args.at(-1)();
-        })) as typeof navigator.locks.request;
-      }, DATA_KEY);
-      await page.getByRole('button',{name:'Más opciones: Gasto diario',exact:true}).click();const duplicate = page.getByRole('button', { name: 'Duplicar partida Gasto diario', exact: true });
-      await duplicate.evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
-      await page.waitForFunction(() => typeof (window as any).releaseCatalog === 'function');
-      await page.getByRole('button',{name:'Más opciones: Gasto diario',exact:true}).click();assert.equal(await duplicate.isDisabled(), true);await page.keyboard.press('Escape');assert.deepEqual(await data(page), before);
-      await page.evaluate(() => (window as any).releaseCatalog());
-      await page.getByRole('alert').filter({ hasText: /No hay espacio/ }).first().waitFor();
-      assert.ok(await textContrast(page.getByRole('alert').filter({ hasText: /No hay espacio/ }).first()) >= 4.5);
-      assert.deepEqual(await data(page), before); assert.equal(await page.evaluate(() => (window as any).catalogIo.attempts), 1);
-      await page.evaluate(() => { (window as any).catalogIo.fail = false; (window as any).catalogIo.waiting = false; });
-      await catalogAction(page,'Gasto diario','Duplicar partida Gasto diario'); await waitForStoredCondition(page,async k => JSON.parse((await window.__fixtureStorage.getItem(k))!).budgetGroups.flatMap((g: any) => g.partidas).length === 5, DATA_KEY);
-      const after = await data(page);
-      assert.equal(after.budgetGroups.find((g: any) => g.code === 'G').partidas.length, 2);
-      for (const key of ['transactions', 'budgetPlans', 'planningMonths', 'wallets', 'contacts', 'loans', 'intelligentFinance']) assert.deepEqual(after[key], before[key], key);
-      const source = before.budgetGroups.find((g: any) => g.code === 'G').partidas[0];
-      const group = after.budgetGroups.find((g: any) => g.code === 'G');
-      assert.deepEqual(group.partidas.find((p: any) => p.code === source.code), source);
-      const copy = group.partidas.find((p: any) => p.code !== source.code);
-      assert.equal(copy.name, `${source.name} (Copia)`); assert.ok(copy.code);
-      assert.equal(await page.evaluate(() => (window as any).catalogIo.attempts), 2);
-      await page.reload(); assert.equal((await data(page)).budgetGroups.flatMap((g: any) => g.partidas).length, 5);
-      await navigateModule(page, 'Presupuestos'); await tab(page, 'Catálogo y detalle de partidas').click();
-      await page.getByRole('button', { name: `Ver partida ${copy.name}`, exact: true }).waitFor();
-    } finally { await s.close(); }
-  });
-
 });

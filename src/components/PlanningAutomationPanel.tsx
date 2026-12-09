@@ -1,3 +1,5 @@
+import {personalMessages} from '../i18n/personalMessages';
+import {Copy,Repeat2,CalendarClock,ArrowRightLeft} from 'lucide-react';
 import {useCatalogNames} from '../i18n/catalogNames';
 import {storageOwnedText} from '../i18n/storageMessages';
 import {automationReasonText} from '../i18n/planningMessages';
@@ -6,7 +8,7 @@ import {planningStatusText} from '../i18n/presenters';
 import {classificationCatalog} from '../utils/budgetCatalog';
 import React,{useEffect,useLayoutEffect,useState} from 'react';
 import type { FinanceData } from '../utils/backup';
-import type { PlanningRule, PlanningApproval } from '../types/finance';
+import type { PlanningRule } from '../types/finance';
 import type { SaveResult } from '../utils/saveResult';
 import { applyAutomationPreview, previewAutomation, carryObservation, carryIsStale, protectedMonth, hasMonthPlan, type AutomationPreview, type AutomationRequest } from '../utils/planningAutomation';
 import { annualPlanning, planningKey, parsePlanningMoney, planningMoneyInput } from '../utils/planning';
@@ -15,20 +17,20 @@ import { SafeDialog } from './SafeDialog';
 import { useAsyncForm } from '../utils/useAsyncForm';
 
 const previousMonth=(month:string)=>{const n=monthNumber(month)-1;return `${String(Math.floor(n/12)).padStart(4,'0')}-${String(n%12+1).padStart(2,'0')}`};
-const labels={copy:'automation.open.copy',rules:'automation.open.rules',recurrences:'automation.open.recurrences',carry:'automation.open.carry',history:'automation.open.history'} as const;
+const labels={copy:'automation.open.copy',rules:'automation.open.rules',recurrences:'automation.open.recurrences',carry:'automation.open.carry'} as const;
 const actionLabels={copy:'automation.open.copy',recurrences:'automation.open.recurrences',rule:'automation.action.rule',deleteRule:'automation.action.deleteRule',carry:'automation.open.carry',removeCarry:'automation.action.removeCarry',reviewCarry:'automation.action.reviewCarry'} as const;
 type Mode=keyof typeof labels;
 const destinationAfter=(month:string)=>{try{return nextMonth(month)}catch{return month}};
 export function PlanningAutomationPanel({data,month,blocked,onBusy,onApply,requestCarryReview}:{data:FinanceData;month:string;blocked:boolean;onBusy:(busy:boolean)=>void;onApply:(preview:AutomationPreview)=>Promise<SaveResult>;requestCarryReview?:{id:string}|null}) {
-  const { t: uiText , formatCents: money , formatDate,formatMonth } = useI18n();
-  const catalogNames=useCatalogNames();
+  const { language,t: uiText , formatCents: money , formatDate,formatMonth } = useI18n();
+  const catalogNames=useCatalogNames(),m=personalMessages(language);
+  const icons={copy:Copy,rules:Repeat2,recurrences:CalendarClock,carry:ArrowRightLeft};
   const [mode,setMode]=useState<Mode|null>(null),[preview,setPreview]=useState<AutomationPreview|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(false);
   const submission=useAsyncForm();useLayoutEffect(()=>onBusy(submission.saving),[submission.saving,onBusy]);
   const [source,setSource]=useState(month),[first,setFirst]=useState(()=>destinationAfter(month)),[last,setLast]=useState(()=>destinationAfter(month)),[copySavings,setCopySavings]=useState(true);
   const [keys,setKeys]=useState(()=>data.budgetPlans.filter(p=>p.monthYear===month).map(planningKey));
   const [carrySource,setCarrySource]=useState(()=>previousMonth(month)),[amounts,setAmounts]=useState<Record<string,string>>({});
   const [ruleId,setRuleId]=useState(''),[ruleName,setRuleName]=useState(''),[ruleTarget,setRuleTarget]=useState('SAVINGS'),[ruleAmount,setRuleAmount]=useState('0'),[frequency,setFrequency]=useState<PlanningRule['frequency']>('monthly'),[ruleStart,setRuleStart]=useState(month),[ruleEnd,setRuleEnd]=useState(''),[active,setActive]=useState(true);
-  const [historyMonth,setHistoryMonth]=useState(month),[compareA,setCompareA]=useState(''),[compareB,setCompareB]=useState('');
   const a=data.planningAutomation;
   const catalog=new Map(data.budgetGroups.flatMap(g=>g.partidas).map(p=>[planningKey(p),catalogNames.item(p)]));
   const partName=(type:string,code?:string)=>type==='SAVINGS'?uiText('planning.metric.savings'):uiText('automation.itemLabel',{type:type==='GASTO'?uiText('planning.expenseType'):type==='INGRESO'?uiText('planning.incomeType'):type,name:catalog.get(`${type}:${code}`) ?? uiText('planning.partida_historica')});
@@ -39,24 +41,20 @@ export function PlanningAutomationPanel({data,month,blocked,onBusy,onApply,reque
   const editRule=(rule:PlanningRule)=>{setRuleId(rule.id);setRuleName(rule.name);setRuleTarget(rule.target==='SAVINGS'?'SAVINGS':`${rule.target}:${rule.code}`);setRuleAmount(planningMoneyInput(rule.amountCents));setFrequency(rule.frequency);setRuleStart(rule.startMonth);setRuleEnd(rule.endMonth ?? '');setActive(rule.active)};
   const newRule=()=>{setRuleId('');setRuleName('');setRuleTarget('SAVINGS');setRuleAmount('0');setFrequency('monthly');setRuleStart(month);setRuleEnd('');setActive(true)};
   const start=(next:Mode)=>{if(blocked)return;setMode(next);setError('');setNotice(false);if(next==='copy'){setFirst(destinationAfter(month));setLast(destinationAfter(month));setSource(month);setKeys(data.budgetPlans.filter(p=>p.monthYear===month).map(planningKey));setCopySavings(true)}if(next==='recurrences'){setFirst(month);setLast(month)}if(next==='rules')newRule()};
-  const selectedHistory=[...(a?.history.find(h=>h.monthYear===historyMonth)?.approvals ?? []),...(data.planningMonths?.find(m=>m.monthYear===historyMonth)?.approval?[data.planningMonths.find(m=>m.monthYear===historyMonth)!.approval!]:[])];
-  const photoA=selectedHistory.find(p=>String(p.number)===compareA) ?? selectedHistory[0],photoB=selectedHistory.find(p=>String(p.number)===compareB) ?? selectedHistory.at(-1);
-  const compareLines=(one:PlanningApproval,two:PlanningApproval)=>[...new Map([...one.lines,...two.lines].map(l=>[planningKey(l),l])).values()];
   let after:FinanceData|undefined;
   if(preview)try{after=applyAutomationPreview(data,preview)}catch{}
   const totals=(d:FinanceData,m:string)=>annualPlanning(d,m.slice(0,4)).find(r=>r.monthYear===m)!;
   const targetOptions=new Map([...classificationCatalog(data.budgetGroups).map(p=>[planningKey(p),partName(p.type,p.code)] as const),...(a?.rules.filter(r=>r.code&&r.id===ruleId).map(r=>[`${r.target}:${r.code}`,partName(r.target,r.code)] as const) ?? [])]);
-  return <section className="planning-card space-y-3" aria-label={uiText("planning_automation_panel.automatizacion_de_planificacion")}>
-    <h2 className="text-lg font-bold">{uiText("planning_automation_panel.planificacion_multiperiodo")}</h2>
-    <p>{uiText("planning_automation_panel.copia_reglas_y_arrastres_requieren_revision_y_confirmacion_nunca")}</p>
-    {blocked&&<p role="status">{uiText("planning_automation_panel.guarda_o_descarta_los_cambios_locales_antes_de_usar")}</p>}
-    {notice&&<p role="status">{uiText("automation.saved")}</p>}
-    <div className="flex flex-wrap gap-2">{(Object.keys(labels) as Mode[]).map(key=><button key={key} type="button" disabled={blocked||submission.saving} onClick={()=>start(key)}>{uiText(labels[key])}</button>)}</div>
-    {!!a?.carryovers.length&&<div className="space-y-2"><h3 className="font-bold">{uiText("planning_automation_panel.ajustes_de_arrastre_guardados")}</h3>{a.carryovers.filter(c=>c.toMonth===month||c.fromMonth===month).map(c=><div key={c.id} className="planning-family">
+  return <section className="planning-automation-strip" aria-label={uiText("planning_automation_panel.automatizacion_de_planificacion")}>
+    <span className="planning-automation-title">{m.multi}</span>
+    <div className="planning-automation-actions">{(['copy','rules','recurrences','carry'] as const).map(key=>{const Icon=icons[key],label=m[key==='recurrences'?'apply':key];return <button key={key} type="button" title={uiText(labels[key])} aria-label={label} disabled={blocked||submission.saving} onClick={()=>start(key)}><Icon size={15}/><span>{label}</span></button>;})}</div>
+    {blocked&&<span role="status" className="planning-automation-status">{m.pending}</span>}
+    {notice&&<span role="status" className="planning-automation-status">{m.saved}</span>}
+    {!!a?.carryovers.length&&<details className="planning-carry-history"><summary>{uiText("planning_automation_panel.ajustes_de_arrastre_guardados")}</summary>{a.carryovers.filter(c=>c.toMonth===month||c.fromMonth===month).map(c=><div key={c.id} className="planning-family">
       <p>{uiText('planning.carryLabel',{from:formatMonth(c.fromMonth),to:formatMonth(c.toMonth),item:partName(c.type,c.code),amount:money(c.amountCents)})}</p>
       {carryIsStale(data,c)&&<p role="status" className="planning-warning">{uiText("planning_automation_panel.arrastre_potencialmente_desactualizado_cambio_el_presupuesto_el_libro_o")}</p>}
       <button disabled={blocked||submission.saving} onClick={()=>prepare({kind:'reviewCarry',id:c.id})}>{uiText("planning_automation_panel.revisar_este_arrastre")}</button><button disabled={blocked||submission.saving} onClick={()=>prepare({kind:'removeCarry',id:c.id})}>{uiText("planning_automation_panel.eliminar_este_arrastre")}</button>
-    </div>)}</div>}
+    </div>)}</details>}
     {mode&&<SafeDialog title={uiText(labels[mode])} onCancel={close}><div className="planning space-y-3">
       {error&&<p role="alert">{storageOwnedText(error,uiText)}</p>}
       {(mode==='copy'||mode==='recurrences')&&<><label className="block">{uiText("planning_automation_panel.primer_mes_destino")}<input type="month" aria-label={uiText("planning_automation_panel.primer_mes_destino_50db68")} value={first} onChange={e=>setFirst(e.target.value)}/></label><label className="block">{uiText("planning_automation_panel.ultimo_mes_destino")}<input type="month" aria-label={uiText("planning_automation_panel.ultimo_mes_destino_03c7b2")} value={last} onChange={e=>setLast(e.target.value)}/></label><p>{uiText("planning_automation_panel.maximo_12_meses_mes_actual_o_futuro_los_meses")}</p></>}
@@ -92,21 +90,6 @@ export function PlanningAutomationPanel({data,month,blocked,onBusy,onApply,reque
           </div>;
         })}
         <button onClick={()=>{try{prepare({kind:'carry',source:carrySource,amounts:Object.entries(amounts).map(([code,value])=>({code,amountCents:parsePlanningMoney(value)}))})}catch(e){setError((e as Error).message)}}}>{uiText("planning_automation_panel.previsualizar_arrastre")}</button>
-      </>}
-      {mode==='history'&&<>
-        <label>{uiText("planning_automation_panel.mes_del_historial")}<input aria-label={uiText("planning_automation_panel.mes_del_historial_6a07d0")} type="month" value={historyMonth} onChange={e=>{setHistoryMonth(e.target.value);setCompareA('');setCompareB('')}}/></label>
-        <p>{uiText("planning_automation_panel.solo_fotografias_reales_conservadas_de_un_json_2_9")}</p>
-        {!selectedHistory.length?<p>{uiText("planning_automation_panel.sin_fotografias_de_aprobacion")}</p>:<>
-          <ol>{selectedHistory.map(p=><li key={p.number}><I18nText id="planning_automation_panel.aprobacion_n_revision" values={{ number: (p.number), revision: (p.revision), approvedAt: (formatDate(p.approvedAt, {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'})) }} /></li>)}</ol>
-          <label>{uiText("planning_automation_panel.version_a")}<select aria-label={uiText("planning_automation_panel.version_a_ab5e26")} value={photoA?.number ?? ''} onChange={e=>setCompareA(e.target.value)}>{selectedHistory.map(p=><option key={p.number} value={p.number}>{p.number}</option>)}</select></label>
-          <label>{uiText("planning_automation_panel.version_b")}<select aria-label={uiText("planning_automation_panel.version_b_c7652a")} value={photoB?.number ?? ''} onChange={e=>setCompareB(e.target.value)}>{selectedHistory.map(p=><option key={p.number} value={p.number}>{p.number}</option>)}</select></label>
-          {photoA&&photoB&&<div className="chart-table automation-table" tabIndex={0} role="region" aria-label={uiText("planning_automation_panel.comparacion_de_aprobaciones_desplazable")}><table><caption>{uiText("planning_automation_panel.diferencias_entre_fotografias_reales")}</caption><thead><tr><th>{uiText("planning_automation_panel.partida")}</th><th>{'A'}</th><th>{'B'}</th><th>{uiText("planning_automation_panel.diferencia_b_a")}</th></tr></thead><tbody>
-            {compareLines(photoA,photoB).map(l=>{const va=photoA.lines.find(p=>planningKey(p)===planningKey(l))?.amountCents ?? 0,vb=photoB.lines.find(p=>planningKey(p)===planningKey(l))?.amountCents ?? 0;return <tr key={planningKey(l)}><th>{partName(l.type,l.code)}</th><td>{money(va)}</td><td>{money(vb)}</td><td>{money(vb-va)}</td></tr>})}
-            <tr><th>{uiText("planning_automation_panel.ahorro_objetivo")}</th><td>{money(photoA.totals.savings)}</td><td>{money(photoB.totals.savings)}</td><td>{money(photoB.totals.savings-photoA.totals.savings)}</td></tr>
-            <tr><th>{uiText("planning_automation_panel.arrastre_aprobado")}</th><td>{money(photoA.carryLines?.reduce((n,l)=>n+l.amountCents,0) ?? 0)}</td><td>{money(photoB.carryLines?.reduce((n,l)=>n+l.amountCents,0) ?? 0)}</td><td>{money((photoB.carryLines?.reduce((n,l)=>n+l.amountCents,0) ?? 0)-(photoA.carryLines?.reduce((n,l)=>n+l.amountCents,0) ?? 0))}</td></tr>
-          </tbody></table></div>}
-          {[photoA,photoB].filter((p):p is NonNullable<typeof p>=>!!p).map((photo,index)=><details key={index}><summary><I18nText id="planning_automation_panel.subitems_de_la_fotografia_n" values={{ version: (index===0?'A':'B'), number: (photo.number) }} /></summary>{photo.subitemBreakdowns===undefined?<p>{uiText("planning_automation_panel.sin_desglose_historico_no_se_reconstruye_con_el_catalogo")}</p>:photo.subitemBreakdowns.map(b=><div key={planningKey(b)}><strong>{partName(b.type,b.code)}</strong>{b.lines.map(l=><p key={l.subitemId}>{l.name}: {money(l.amountCents)}</p>)}</div>)}</details>)}
-        </>}
       </>}
       <button disabled={submission.saving} onClick={close}>{uiText("planning_automation_panel.cerrar_operacion")}</button>
     </div></SafeDialog>}

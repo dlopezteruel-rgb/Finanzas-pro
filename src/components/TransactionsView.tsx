@@ -1,3 +1,5 @@
+import {Copy} from 'lucide-react';
+import {personalMessages} from '../i18n/personalMessages';
 import {usePlatformServices} from '../platform/services';
 import { useI18n, I18nText } from "../i18n";
 import {MovementPagination,movementPage,MOVEMENT_PAGE_SIZE,MOVEMENT_PAGING_THRESHOLD} from './MovementPagination';
@@ -32,6 +34,7 @@ interface TransactionsViewProps {
   transactions: Transaction[];
   onToggleProcessed: (id: string) => void;
   onViewSharedDetails?: (id: string) => void;
+  onDuplicateTransaction?: (tx: Transaction) => void;
   onDeleteTransaction: (id: string) => void;
   onEditTransaction: (tx: Transaction) => void;
   onOpenNewTransaction: () => void;
@@ -42,11 +45,12 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   focusedTransactionId,
   transactions,
   onToggleProcessed, onViewSharedDetails,
+  onDuplicateTransaction,
   onDeleteTransaction,
   onEditTransaction,
   onOpenNewTransaction,
 }) => {
-  const { t: uiText, tn: uiCount , formatMoney: formatCurrency , formatDate } = useI18n();
+  const { language,t: uiText, tn: uiCount , formatMoney: formatCurrency , formatDate } = useI18n();
   const platform=usePlatformServices(),exportPending=React.useRef(false);
   const [exportError,setExportError]=useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -340,6 +344,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
 
+                {onDuplicateTransaction&&!t.transfer&&!t.reimbursement&&!t.obligationSettlement&&!t.splitInfo?.isShared&&<button type="button" className="compact-icon" aria-label={`${personalMessages(language).duplicate}: ${t.description}`} title={personalMessages(language).duplicate} onClick={()=>onDuplicateTransaction(t)}><Copy size={15}/></button>}
                 <button
                   type="button"
                   onClick={() => onDeleteTransaction(t.id)}

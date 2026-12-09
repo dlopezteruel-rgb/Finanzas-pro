@@ -1,3 +1,4 @@
+import {personalMessages} from '../../i18n/personalMessages';
 import {chartMovementCount} from '../../i18n/countMessages';
 import {chartOwnedText,economicSeriesForDisplay,chartFamilyForDisplay,bucketRowsForDisplay,economicRowForDisplay,planningComparisonForDisplay,planningAnnualForDisplay,planningSelectionForDisplay} from '../../i18n/chartMessages';
 import {planningStatusText} from '../../i18n/presenters';
@@ -62,19 +63,19 @@ function EconomicCharts({data,month,kind,initialFilter,navigate}:FinancialChartP
   </div>;
 }
 function PlanningCharts({data,month}:FinancialChartProps) {
-  const format=useI18n(); const { t: uiText } = format;
+  const format=useI18n(),{t:uiText}=format,m=personalMessages(format.language);
   const [period,setPeriod]=useState(month),[grouping,setGrouping]=useState<'family'|'partida'>('family'),[selected,setSelected]=useState<ChartRow|null>(null);
   const result=useMemo(()=>derive(()=>planningChartData(data,period,grouping)),[data,period,grouping]);
-  return <div className="chart-layout space-y-4"><p>{uiText("financial_charts.previsiones_actuales_guardadas_los_cambios_del_borrador_local_aun")}</p>
-    <div className="chart-controls"><label>{uiText("financial_charts.mes_del_grafico")}<input aria-label={uiText("financial_charts.mes_del_grafico_de_planificacion")} type="month" min="0001-01" max="9999-12" value={period} onChange={e=>{if(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)){setPeriod(e.target.value);setSelected(null)}}}/></label>
-      <label>{uiText("financial_charts.agrupar_comparacion")}<select aria-label={uiText("financial_charts.agrupar_comparacion_0cbd8e")} value={grouping} onChange={e=>setGrouping(e.target.value as typeof grouping)}><option value="family">{uiText("financial_charts.familias")}</option><option value="partida">{uiText("financial_charts.partidas")}</option></select></label></div>
+  return <div className="chart-layout planning-chart-layout">
+    <div className="planning-chart-toolbar"><label>{uiText("financial_charts.mes_del_grafico")}<input aria-label={uiText("financial_charts.mes_del_grafico_de_planificacion")} type="month" min="0001-01" max="9999-12" value={period} onChange={e=>{if(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)){setPeriod(e.target.value);setSelected(null)}}}/></label>
+      <label>{m.group}<select aria-label={uiText("financial_charts.agrupar_comparacion_0cbd8e")} value={grouping} onChange={e=>setGrouping(e.target.value as typeof grouping)}><option value="family">{uiText("financial_charts.familias")}</option><option value="partida">{uiText("financial_charts.partidas")}</option></select></label>
+      <span className="planning-chart-status">{result.value?.status==='Sin plan'?m.empty:m.saved}</span></div>
     <Warnings data={data}/>{result.error&&<p role="alert">{chartOwnedText(result.error,uiText)}</p>}
-    {result.value&&<><p role="status">{result.value.approval?uiText("chart.savedStatusWithApproval",{status:planningStatusText(result.value.status,uiText),number:format.formatNumber(result.value.approval.number),revision:format.formatNumber(result.value.approval.revision),approvedAt:format.formatDate(result.value.approval.approvedAt,{year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"})}):uiText("chart.savedStatus",{status:planningStatusText(result.value.status,uiText)})}</p>
-      <InteractiveChart title={uiText("financial_charts.prevision_guardada_ejecucion_y_ultima_aprobacion")} rows={planningComparisonForDisplay(result.value.comparison,data,uiText)} series={[{key:'planned',label:result.value.carryover?uiText("chart.series.plannedEffective"):uiText("chart.series.plannedCurrent")},{key:'executed',label:uiText("chart.series.executedProcessed")},{key:'approved',label:uiText("chart.series.approvedPhoto")},...(result.value.carryover?[{key:'base',label:uiText("chart.series.baseBudget")},{key:'carryover',label:uiText("chart.series.carryoverBudget")}]:[])]} onSelect={row=>setSelected(result.value!.comparison.find(raw=>raw.id===row.id)??row)}/>
-      <InteractiveChart title={uiText("financial_charts.evolucion_anual_de_planificacion")} rows={planningAnnualForDisplay(result.value.annual,uiText,format)} series={[{key:'income',label:uiText("chart.series.plannedIncome")},{key:'expenses',label:uiText("chart.series.plannedExpenses")},{key:'savings',label:uiText("chart.series.savingsTarget")},{key:'plannedBalance',label:uiText("chart.series.plannedBalance")},{key:'realBalance',label:uiText("chart.series.realBalance")},{key:'realIncome',label:uiText("chart.series.executedIncome")},{key:'realExpenses',label:uiText("chart.series.executedExpenses")},{key:'baseExpenses',label:uiText("chart.series.baseExpenses")},{key:'carryover',label:uiText("chart.series.carryoverBudget")}]} initialType="line" onSelect={row=>{setPeriod(row.id);setSelected(result.value!.annual.find(raw=>raw.id===row.id)??row)}}/>
-      <p>{uiText("financial_charts.los_huecos_indican_meses_sin_plan_un_cero_ejecutado")}</p>
-      {selected&&<p role="status"><I18nText id="financial_charts.seleccion_consulta_sus_cifras_exactas_en_la_tabla_correspondiente" values={{ label: planningSelectionForDisplay(selected,data,uiText,format).label, content: planningStatusText(selected.note ?? result.value.status,uiText) }} /></p>}
-    </>}
+    {result.value&&<div className="planning-chart-grid">
+      <InteractiveChart modern title={m.comparison} rows={planningComparisonForDisplay(result.value.comparison,data,uiText)} series={[{key:'planned',label:result.value.carryover?uiText("chart.series.plannedEffective"):m.budget},{key:'executed',label:m.actual},...(result.value.carryover?[{key:'base',label:uiText("chart.series.baseBudget")},{key:'carryover',label:uiText("chart.series.carryoverBudget")}]:[])]} onSelect={row=>setSelected(result.value!.comparison.find(raw=>raw.id===row.id)??row)}/>
+      <InteractiveChart modern title={m.annual} rows={planningAnnualForDisplay(result.value.annual,uiText,format)} series={[{key:'income',label:uiText("chart.series.plannedIncome")},{key:'expenses',label:uiText("chart.series.plannedExpenses")},{key:'savings',label:uiText("chart.series.savingsTarget")},{key:'plannedBalance',label:uiText("chart.series.plannedBalance")},{key:'realBalance',label:uiText("chart.series.realBalance")},{key:'realIncome',label:uiText("chart.series.executedIncome")},{key:'realExpenses',label:uiText("chart.series.executedExpenses")},{key:'baseExpenses',label:uiText("chart.series.baseExpenses")},{key:'carryover',label:uiText("chart.series.carryoverBudget")}]} initialType="line" onSelect={row=>{setPeriod(row.id);setSelected(result.value!.annual.find(raw=>raw.id===row.id)??row)}}/>
+    </div>}
+    {selected&&<p role="status">{planningSelectionForDisplay(selected,data,uiText,format).label}</p>}
   </div>;
 }
 function WalletCharts({data,month}:FinancialChartProps) {

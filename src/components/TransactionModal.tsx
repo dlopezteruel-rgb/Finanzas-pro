@@ -22,12 +22,13 @@ interface TransactionModalProps {
   wallets: Wallet[]; contacts?: Contact[]; onQuickCreateContact?: (contact: Contact) => Promise<SaveResult>;
   defaultDate?: string; transactionToEdit?: Transaction | null;
   defaultWalletId?: string | null;
+  transactionTemplate?: Omit<Transaction,'id'> | null;
   subitems?: BudgetSubitem[]; initialSubitemId?: string;
   initialPartidaCode?: string; initialContactId?: string; initialMovementType?: MovementType;
   availablePartidas?: BudgetPartida[]; budgetGroups?: BudgetGroup[]; transactions?: Transaction[];
 }
 export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onClose, onSave, wallets, contacts = [], onQuickCreateContact,
-  defaultDate, defaultWalletId, subitems=[], initialSubitemId, transactionToEdit, initialPartidaCode, initialContactId, initialMovementType = 'GASTO', availablePartidas = [], budgetGroups, transactions = [] }) => {
+  defaultDate, defaultWalletId, transactionTemplate, subitems=[], initialSubitemId, transactionToEdit, initialPartidaCode, initialContactId, initialMovementType = 'GASTO', availablePartidas = [], budgetGroups, transactions = [] }) => {
   const { t: uiText , formatMoney: formatCurrency , formatCents,formatNumber } = useI18n();
   const { t } = useI18n();
   const submission = useAsyncForm();
@@ -48,7 +49,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onCl
   useLayoutEffect(() => {
     if (!isOpen) return;
     submission.clearError();
-    const tx = transactionToEdit, split = tx?.splitInfo, distribution = split?.distribution;
+    const tx = transactionToEdit ?? transactionTemplate, split = tx?.splitInfo, distribution = split?.distribution;
     const nextType = tx?.type ?? initialMovementType;
     setType(nextType); setCode(tx?.code ?? (initialPartidaCode ? activePartidas.find(p=>p.type===nextType&&p.code===initialPartidaCode)?.code??'' : ''));
     setSubitemId(tx?.subitemId ?? initialSubitemId ?? '');
@@ -61,7 +62,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onCl
     setWeights(distribution?.method === 'weighted' ? Object.fromEntries(distribution.contactWeights.map(w => [w.contactId, String(w.weight)])) : {});
     setOwnAmount(String(split?.myShare ?? 0)); setAmounts(Object.fromEntries(split?.participants.map(p => [p.contactId, String(p.amount)]) ?? []));
     setTouched(false); setContactQuery(''); setShowQuickContactInput(false); setNewContactName('');
-  }, [isOpen, transactionToEdit?.id, initialPartidaCode, initialContactId, initialMovementType, initialSubitemId, defaultDate]);
+  }, [isOpen, transactionToEdit?.id, transactionTemplate, initialPartidaCode, initialContactId, initialMovementType, initialSubitemId, defaultDate]);
 
   const selected = selectedContactIds.map(id => contacts.find(c => c.id === id));
   let shares: number[] = [], splitError = '';
