@@ -58,6 +58,11 @@ test('Gráficos financieros locales: interacción, contabilidad y solo lectura',
       if(process.env.CHART_ARTIFACT_DIR){await chart(page,'Variación bancaria acumulada registrada (no saldo histórico)').locator('svg').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.CHART_ARTIFACT_DIR}/wallets-${mobile?'mobile':'desktop'}-${theme}.png`})}
     }finally{await s.close()}
   });
+  for(const width of [320,390,1280,1440])await t.test(`nombres largos en mayúsculas mantienen separación a ${width}px`,async()=>{
+    const names=['LABORALES','EXTRAORDINARIOS','OTROS INGRESOS','GASTOS PERSONALES','ECONÓMICOS Y CRÉDITOS','MANTENIMIENTO VIVIENDA','WWW MMM WWW MMM','ALIMENTACIÓN Y RESTAURANTES','TRANSPORTE PARTICULAR','FORMACIÓN Y DIDÁCTICO'];
+    const initial=chartFixture();initial.transactions=[];initial.budgetPlans=[];initial.budgetGroups=names.map((name,i)=>({code:`L${i}`,name,type:'GASTO' as const,partidas:[{code:`long-${i}`,name:`Partida ${i}`,groupCode:`L${i}`,groupName:name,type:'GASTO' as const,keywords:[]}]}));
+    const s=await setup(width<768,'dark',initial),{page}=s;try{await page.setViewportSize({width,height:900});await nav(page,'Presupuestos');await open(page,'Gráficos de Planificación');const before=await allStorage(page),c=chart(page,'Presupuesto y gasto real');await c.locator('svg.animated-chart').scrollIntoViewIfNeeded();const bounds=await c.locator('.chart-category-label').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,text:el.textContent};}));assert.ok(bounds.length>=3);for(let i=1;i<bounds.length;i++)assert.ok(bounds[i].left>=bounds[i-1].right+2,JSON.stringify(bounds));for(const name of names)assert.ok((await c.getByRole('table').innerText()).includes(name));await c.locator('[data-chart-point]').first().focus();assert.ok((await c.locator('.chart-readout').innerText()).includes(names[0]));assert.deepEqual(await allStorage(page),before);}finally{await s.close()}
+  });
   await t.test('teclado, leyenda, tipo y periodos inválidos/vacíos mantienen almacenamiento intacto',async()=>{
     const s=await setup();const {page}=s;try{
       const before=await allStorage(page);await open(page,'Gráficos de Inicio');const c=chart(page,'Ingresos y gastos reales por periodo');
