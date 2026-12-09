@@ -399,7 +399,7 @@ test(
       },
     );
     await t.test(
-      "calendario Madrid, periodos vacíos, límites y guardia guardar/descartar sin escrituras de consulta",
+      "calendario Madrid, periodos vacíos, límites y recuperación de guardado sin escrituras de consulta",
       async () => {
         const s = await setup(fixture(), 1280, "dark", "2026-10-31T23:30:00Z");
         const { page: p } = s;
@@ -444,6 +444,16 @@ test(
             name: "Planificación financiera",
           });
           await selectPlanningArea(p,"Ingresos");
+          await p.evaluate((key) => {
+            const set = window.__fixtureIo.setItem;
+            (window as any).restorePlanningStorage = () =>
+              (window.__fixtureIo.setItem = set);
+            window.__fixtureIo.setItem = function (k, v) {
+              if (k === key)
+                throw new DOMException("Ficticio", "QuotaExceededError");
+              return set.call(this, k, v);
+            };
+          }, DATA_KEY);
           await planner
             .getByRole("textbox", {
               name: "Previsto INGRESO Nómina ficticia",
@@ -470,16 +480,6 @@ test(
           await p
             .getByRole("button", { name: "Mes siguiente", exact: true })
             .click();
-          await p.evaluate((key) => {
-            const set = window.__fixtureIo.setItem;
-            (window as any).restorePlanningStorage = () =>
-              (window.__fixtureIo.setItem = set);
-            window.__fixtureIo.setItem = function (k, v) {
-              if (k === key)
-                throw new DOMException("Ficticio", "QuotaExceededError");
-              return set.call(this, k, v);
-            };
-          }, DATA_KEY);
           await guard
             .getByRole("button", { name: "Guardar y continuar", exact: true })
             .click();
@@ -992,9 +992,9 @@ test(
         }
       },
     );
-    for (const action of ["Guardar y continuar", "Descartar y continuar"])
+    for (const action of ["guardado automático", "descartar importe inválido"])
       await t.test(
-        `navegación enlazada tras ${action.toLowerCase()} protege el borrador y no modifica saldos`,
+        `navegación enlazada tras ${action} conserva la planificación y no modifica saldos`,
         async () => {
           const s = await setup(populated()),
             { page: p } = s;
@@ -1010,20 +1010,21 @@ test(
               name: "Previsto GASTO Alquiler ficticio",
               exact: true,
             });
-            await field.fill("900");
+            const discard = action === "descartar importe inválido";
+            await field.fill(discard ? "importe inválido" : "900");
             await nav(p, "Inicio");
             const guard = review(p, "Cambios de planificación sin guardar");
-            await guard.waitFor();
-            assert.deepEqual(await snapshot(p), before);
-            await guard
-              .getByRole("button", { name: "Seguir editando", exact: true })
-              .click();
-            assert.equal(await field.inputValue(), "900");
-            await nav(p, "Inicio");
-            await guard
-              .getByRole("button", { name: action, exact: true })
-              .click();
-            await guard.waitFor({ state: "hidden" });
+            if (discard) {
+              await guard.waitFor();
+              assert.deepEqual(await snapshot(p), before);
+              await guard.getByRole("button", { name: "Seguir editando", exact: true }).click();
+              assert.equal(await field.inputValue(), "importe inválido");
+              await nav(p, "Inicio");
+              await guard.getByRole("button", { name: "Descartar y continuar", exact: true }).click();
+              await guard.waitFor({ state: "hidden" });
+            }
+            await p.getByRole("button", { name: "Próximos 30 días", exact: true }).waitFor();
+            assert.equal(await guard.count(), 0);
             const after = await saved(p);
             assert.deepEqual(after.transactions, original.transactions);
             assert.deepEqual(after.wallets, original.wallets);
@@ -1039,9 +1040,9 @@ test(
             assert.equal(
               after.budgetPlans.find((b: any) => b.type === "GASTO")
                 .plannedAmount,
-              action === "Guardar y continuar" ? 900 : 950,
+              discard ? 950 : 900,
             );
-            if (action === "Descartar y continuar")
+            if (discard)
               assert.deepEqual(await snapshot(p), before);
             const consulted = await snapshot(p);
             await p

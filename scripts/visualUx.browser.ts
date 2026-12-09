@@ -90,14 +90,14 @@ test('experiencia visual: rutas, carga real, móvil y protección de datos', { t
     } finally { await s.close(); }
   });
 
-  await t.test('Más respeta la guardia y las opciones seguir editando/descartar sin mutación', async () => {
+  await t.test('Más protege los importes inválidos con seguir editando/descartar sin mutación', async () => {
     const s = await setup(); const { p } = s;
     try {
       await p.goto(`${origin}/app`); await p.getByLabel('Seleccionar periodo contable').waitFor(); const before = await saved(p);
-      await navigateModule(p, 'Presupuestos'); const savings = p.getByLabel('Ahorro objetivo (€)', { exact: true }); await savings.fill('600');
+      await navigateModule(p, 'Presupuestos'); const savings = p.getByLabel('Ahorro objetivo (€)', { exact: true }); await savings.fill('importe inválido');
       await navigateModule(p, 'Contactos'); const guard = p.getByRole('dialog', { name: 'Cambios de planificación sin guardar', exact: true }); await guard.waitFor();
       await guard.getByRole('button', { name: 'Seguir editando', exact: true }).click(); await guard.waitFor({ state: 'hidden' });
-      assert.equal(await savings.inputValue(), '600'); assert.equal(await p.locator('main[data-module]').getAttribute('data-module'), 'budgets');
+      assert.equal(await savings.inputValue(), 'importe inválido'); assert.equal(await p.locator('main[data-module]').getAttribute('data-module'), 'budgets');
       await navigateModule(p, 'Contactos'); await guard.getByRole('button', { name: 'Descartar y continuar', exact: true }).click(); await guard.waitFor({ state: 'hidden' });
       assert.equal(await p.locator('main[data-module]').getAttribute('data-module'), 'contacts'); assert.equal(await saved(p), before);
       assert.equal(await p.getByRole('navigation').getByRole('button', { name: 'Más', exact: true }).getAttribute('aria-current'), 'page');
