@@ -1,3 +1,4 @@
+import {personalMessages} from './i18n/personalMessages';
 import {usePlatformServices,usePlatformBack} from './platform/services';
 import {CatalogNamesProvider} from './i18n/catalogNames';
 import {systemCatalogNames} from './utils/catalogNames';
@@ -58,7 +59,7 @@ import type { EconomicFilter } from './utils/chartData';
 import { BudgetWorkspace } from './components/BudgetWorkspace';
 import { effectiveBudgetPlans, planningBudgetRows, planningCatalog } from './utils/planningBasis';
 import { applyAutomationPreview } from './utils/planningAutomation';
-import { savePlanning, planCents } from './utils/planning';
+import { savePlanning, planningScope, planCents } from './utils/planning';
 import { TransactionModal } from './components/TransactionModal';
 import { PartidaDetailModal } from './components/PartidaDetailModal';
 import { ConfirmClearModal, ClearDataOptions } from './components/ConfirmClearModal';
@@ -175,9 +176,12 @@ export default function App() {
   const featureIntent=useIntentPreload(preloadResources,()=>planningState.current.dirty||planningState.current.saving||restoring||!!restoration||!!pendingPlanningNavigation||pendingLanguage!==null);
   const onPlanningDirty = useCallback((dirty: boolean, saving: boolean) => { planningState.current = { dirty, saving }; setPlanningBusy(saving); }, []);
   const guardPlanning = (action: () => void) => {
-    if (planningState.current.saving) return;
-    if (planningState.current.dirty) {setPlanningNavigationFailure(false);setPendingPlanningNavigation(() => action);}
-    else action();
+    if (planningState.current.dirty || planningState.current.saving) {
+      void planningNavigationSave.current?.().then(saved=>{
+        if(saved){planningState.current={dirty:false,saving:false};action();}
+        else{setPlanningNavigationFailure(true);setPendingPlanningNavigation(()=>action);}
+      });
+    } else action();
   };
   usePlatformBack(()=>{
     const overlay=document.querySelector<HTMLElement>('[aria-modal="true"]');
@@ -342,6 +346,9 @@ export default function App() {
     });
   };
 
+  const [transactionTemplate,setTransactionTemplate]=useState<Omit<Transaction,'id'>|null>(null);
+  const duplicateTransaction=(tx:Transaction)=>{setTransactionToEdit(null);setTransactionTemplate({type:tx.type,code:tx.code,categoryName:tx.categoryName,subcategoryName:tx.subcategoryName,description:tx.description,amount:tx.amount,date:tx.date,wallet:tx.wallet,processed:false,notes:tx.notes,subitemId:tx.subitemId});setIsTxModalOpen(true);};
+
   const handleDeleteTransaction = (id: string) => {
     const tx = transactions.find(t => t.id === id);
     if (tx?.reimbursement) { handleEditSettlement(tx.reimbursement.expenseId, tx.reimbursement.settlementId, true); return; }
@@ -350,6 +357,7 @@ export default function App() {
   };
 
   const handleOpenEditTransaction = (tx: Transaction) => {
+    setTransactionTemplate(null);
     if(tx.obligationSettlement){setDataNotice('El principal y su historial están protegidos. Revisa esta liquidación desde Deudas; puedes tramitarla desde Movimientos.');return;}
     if (tx.reimbursement) { handleEditSettlement(tx.reimbursement.expenseId, tx.reimbursement.settlementId); return; }
     if (isLegacyShared(tx)) { setDataError('Revisa la migración del gasto compartido histórico antes de editarlo.'); return; }
@@ -696,14 +704,19 @@ export default function App() {
             onViewSharedDetails={setSharedDetailId}
             onDeleteTransaction={handleDeleteTransaction}
             onEditTransaction={handleOpenEditTransaction}
+            onDuplicateTransaction={duplicateTransaction}
             onOpenNewTransaction={() => handleOpenNewTransaction()}
           />
           </>}
         </>)}
 
-        {activeTab === 'budgets' && <CatalogManager data={data} blocked={planningBusy} onEdit={edit=>planningState.current.dirty||planningState.current.saving?Promise.resolve({ok:false,error:"Guarda o descarta primero el borrador de planificación."}):mutate({catalog:edit})}><BudgetWorkspace onSelected={setBudgetTab} onFeatureIntent={featureIntent} navigate={guardPlanning} locked={planningBusy} planning={
+        {activeTab === 'budgets' && <CatalogManager data={data} blocked={planningBusy} onEdit={async edit=>{if((planningState.current.dirty||planningState.current.saving)&&!await planningNavigationSave.current?.())return {ok:false,error:personalMessages(language).saveError};return mutate({catalog:edit});}}><BudgetWorkspace onSelected={setBudgetTab} onFeatureIntent={featureIntent} navigate={guardPlanning} locked={planningBusy} planning={
           <PlanningView key={`${currentMonthYear}:${planningReset}`} data={data} month={currentMonthYear} onMonth={changeMonth} onDirty={onPlanningDirty} onRegisterNavigationSave={registerPlanningSave}
-            onSave={(edits, savings, scope, approve, deficit, subitems) => mutate(current => savePlanning(current, currentMonthYear, edits, savings, scope, approve, deficit, subitems))}
+            onSave={async(edits,savings,scope,subitems)=>{
+              let committedScope=scope;
+              const result=await mutate(current=>{const next=savePlanning(current,currentMonthYear,edits,savings,scope,false,false,subitems);committedScope=planningScope(next,currentMonthYear);return next;});
+              return result.ok?{...result,scope:committedScope}:result;
+            }}
             onDetail={handleSelectPartidaToView} onAutomation={preview=>mutate(current=>applyAutomationPreview(current,preview))} />
         } catalog={<>
           <BudgetsView
@@ -800,9 +813,10 @@ export default function App() {
       {deleteTarget && <ConfirmDeleteDialog source={{data,target:deleteTarget}} report={deletionReport(data, deleteTarget)} onCancel={() => setDeleteTarget(null)} onConfirm={() => mutate(current => deleteEntity(current, deleteTarget))} confirmLabel={deleteTarget.kind === 'transaction' ? uiText("app.confirmar_eliminacion_del_movimiento") : undefined} />}
       {/* New / Edit Transaction Modal */}
       <TransactionModal
+        transactionTemplate={transactionTemplate}
         isOpen={isTxModalOpen}
         onClose={() => {
-          setIsTxModalOpen(false);
+          setIsTxModalOpen(false); setTransactionTemplate(null);
           setTransactionToEdit(null);
           setInitialPartidaCodeForModal(undefined);
           setInitialContactIdForModal(undefined);

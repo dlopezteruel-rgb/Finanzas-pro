@@ -20,16 +20,8 @@ export async function selectPlanningArea(page: Page, name: 'Gastos' | 'Ingresos'
   const tabs = page.getByRole('tablist', {name: 'Áreas de planificación', exact: true});
   await tabs.waitFor();
   const tab = tabs.getByRole('tab', {name: new RegExp(`^${name}(?: · Revisar importes)?$`)});
-  if (name === 'Multiperiodo' && await tab.count() === 0) {
-    const summary = page.locator('.planning-multiperiod > details > summary');
-    if (await summary.locator('..').getAttribute('open') === null) await summary.click();
-    return;
-  }
+  if(name==='Multiperiodo'){await page.locator('.planning-automation-strip').scrollIntoViewIfNeeded();const carry=page.locator('.planning-carry-history');if(await carry.count()&&await carry.getAttribute('open')===null)await carry.locator('summary').click();return;}
   await tab.click();
-  if(name==='Multiperiodo'){
-    const summary=page.locator('.planning-multiperiod > details > summary');
-    if(await summary.locator('..').getAttribute('open')===null)await summary.click();
-  }
 }
 
 /** Legacy regression fixtures now explicitly choose their intended movement category. */
@@ -56,4 +48,10 @@ export async function concurrentFinancialEdit(page:Page,expectConflict=false){
     if(await form.getByLabel('Nombre de la cuenta',{exact:true}).inputValue()!==name)throw Error('The rejected edit must preserve its fields.');
     await page.keyboard.press('Escape');await form.waitFor({state:'hidden'});
   }else await form.waitFor({state:'hidden'});
+}
+
+/** Wait for the public automatic-save acknowledgement; never patch finance storage. */
+export async function savePersonalPlanning(page:Page){
+  await page.locator('.personal-planning').getByRole('heading',{name:'Planificación financiera',exact:true}).click();
+  await page.locator('.planning-save-state[data-save-state="saved"]').waitFor();
 }

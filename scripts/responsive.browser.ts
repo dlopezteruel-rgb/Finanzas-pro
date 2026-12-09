@@ -1,3 +1,4 @@
+import {savePersonalPlanning} from './browserNavigation';
 import './webStorageBrowserPrelude.mjs';
 import { selectPlanningArea } from './browserNavigation';
 import { navigateModule } from './browserNavigation';
@@ -104,14 +105,14 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
       assert.match(await carry.innerText(), /potencialmente desactualizado/);
       assert.equal(await planner(page).locator('.planning-row').filter({ has: field(page, 'Previsto GASTO Alquiler ficticio') }).locator('.planning-carry').count(), 0);
       await page.getByText('Gráficos de Planificación', { exact: true }).click();
-      const graph = planner(page).getByRole('region', { name: 'Previsión guardada, ejecución y última aprobación', exact: true }); await graph.getByRole('table').waitFor();
+      const graph = planner(page).getByRole('region', { name: 'Presupuesto y gasto real', exact: true });await graph.getByRole('button',{name:'Ver datos',exact:true}).click();await graph.getByRole('table').waitFor();
       const storedGraph = await graph.getByRole('table').innerText();
       await field(page, 'Previsto GASTO Comida ficticia').fill('210');
       assert.equal(await metric(page, 'Gastos base asignados').innerText(), '1.810,00 €');
       assert.equal(await metric(page, 'Pendiente de asignar del mes').innerText(), '590,00 €');
       assert.equal(await metric(page, 'Margen previsto efectivo').innerText(), '490,00 €');
       assert.match(await carry.innerText(), /Presupuesto efectivo: 260,00/);
-      assert.match(await live(page).innerText(), /Vista previa local · sin guardar/);
+      assert.match(await live(page).innerText(), /Guardando cambios|Guardado/);
       assert.equal(await graph.getByRole('table').innerText(), storedGraph);
       await selectPlanningArea(page,'Ingresos'); await field(page, 'Previsto INGRESO Salario ficticio').fill('3100'); await selectPlanningArea(page,'Gastos'); await field(page, 'Ahorro objetivo (€)').fill('650');
       assert.equal(await metric(page, 'Pendiente de asignar del mes').innerText(), '640,00 €');
@@ -120,16 +121,14 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
       assert.match(await live(page).getByRole('alert').innerText(), /Cálculo no disponible/);
       assert.equal(await metric(page, 'Gastos base asignados').innerText(), '—');
       assert.equal(await metric(page, 'Margen previsto efectivo').innerText(), '—');
-      assert.equal(await planner(page).getByRole('button', { name: 'Guardar borrador', exact: true }).isDisabled(), true);
+      assert.equal(await planner(page).getByRole('button', { name: 'Guardar borrador', exact: true }).count(),0);
       await field(page, 'Previsto GASTO Comida ficticia').fill('210');
       await field(page, 'Ahorro objetivo (€)').fill('4000');
       assert.equal(await metric(page, 'Pendiente de asignar del mes').innerText(), '-2.710,00 €');
       assert.equal(await metric(page, 'Margen previsto efectivo').innerText(), '-2.810,00 €');
       await field(page, 'Ahorro objetivo (€)').fill('650');
-      await nav(page, 'Cuentas'); const guard = page.getByRole('dialog', { name: 'Cambios de planificación sin guardar', exact: true }); await guard.waitFor();
-      await guard.getByRole('button', { name: 'Seguir editando', exact: true }).click();
-      assert.equal(await field(page, 'Previsto GASTO Comida ficticia').inputValue(), '210');
-      await noOverflow(page); assert.deepEqual(await raw(page), before); assert.equal(await page.evaluate(() => (window as any).layoutWrites), 0);
+      await savePersonalPlanning(page);await nav(page,'Cuentas');assert.equal(await page.getByRole('dialog',{name:'Cambios de planificación sin guardar',exact:true}).count(),0);await nav(page,'Presupuestos');await planner(page).getByLabel('Mes de planificación').fill('2026-10');await expandLive(page);
+      assert.equal(await field(page,'Previsto GASTO Comida ficticia').inputValue(),'210');await noOverflow(page);
       if (width >= 1280) {
         await field(page, 'Previsto GASTO Regalos ficticios').scrollIntoViewIfNeeded();
         const panel = (await live(page).boundingBox())!, editor = (await planner(page).locator('.planning-partidas').boundingBox())!;
@@ -159,12 +158,12 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
       for (const name of ['Inicio', 'Movimientos', 'Presupuestos', 'Cuentas', 'Contactos', 'Deudas', 'Asistente']) { await nav(page, name); await noOverflow(page); }
       await nav(page, 'Presupuestos'); await planner(page).getByLabel('Mes de planificación').fill('2026-10'); await expandLive(page);
       await field(page, 'Previsto GASTO Comida ficticia').fill('210'); assert.equal(await metric(page, 'Margen previsto efectivo').innerText(), '490,00 €');
-      await planner(page).getByRole('button', { name: 'Revisar y aprobar previsión', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'Revisar y aprobar previsión', exact: true }); await dialog.waitFor();
+      await savePersonalPlanning(page);await planner(page).getByRole('button',{name:'Copiar planificación',exact:true}).click();
+      const dialog=page.getByRole('dialog',{name:'Copiar planificación',exact:true});await dialog.waitFor();
       for (let i = 0; i < 8; i++) { await page.keyboard.press('Tab'); assert.equal(await dialog.evaluate(el => el.contains(document.activeElement)), true); }
       assert.equal(await dialog.evaluate(el => { const r = el.getBoundingClientRect(); return r.x >= 0 && r.right <= innerWidth + 1 && r.width > 0; }), true);
       await noOverflow(page); await photo(page, `zoom-${zoom * 100}-${theme}`); await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' });
-      assert.equal(await field(page, 'Previsto GASTO Comida ficticia').inputValue(), '210'); assert.deepEqual(await raw(page), before);
+      assert.equal(await field(page, 'Previsto GASTO Comida ficticia').inputValue(), '210');await savePersonalPlanning(page);
     } finally { await context.close(); }
   });
   await t.test('revisión existente desde la partida, foco y redimensionado sin perder filtros/borrador', async () => {
@@ -180,7 +179,7 @@ test('Fase 4: módulos fluidos, asignación local, arrastres, zoom y accesibilid
       await page.setViewportSize({ width: 390, height: 844 }); await noOverflow(page);
       assert.equal(await field(page, 'Previsto GASTO Comida ficticia').inputValue(), '210'); assert.equal(await page.getByLabel('Agrupar comparación', { exact: true }).inputValue(), 'partida');
       await page.setViewportSize({ width: 1920, height: 1000 }); await noOverflow(page); assert.equal(await field(page, 'Previsto GASTO Comida ficticia').inputValue(), '210');
-      assert.deepEqual(await raw(page), before);
+      await savePersonalPlanning(page);assert.equal(await field(page,'Previsto GASTO Comida ficticia').inputValue(),'210');
     } finally { await s.close(); }
   });
 });

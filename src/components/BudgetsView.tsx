@@ -183,8 +183,6 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
               <CatalogItemActions item={partida}>
                 <button type="button" disabled={!!search||index===0||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'UP'),()=>{})}>{uiText('budgets.subir_partida',{name})}</button>
                 <button type="button" disabled={!!search||index===group.partidas.length-1||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'DOWN'),()=>{})}>{uiText('budgets.bajar_partida',{name})}</button>
-                <button type="button" disabled={catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onDuplicatePartida(partida),()=>{})}>{uiText('budgets.duplicar_partida',{name})}</button>
-                <button type="button" disabled={catalogSubmission.saving||drag.saving} onClick={()=>{moveSubmission.clearError();setMovingPartida(partida);setTargetGroupCode(group.code);}}>{uiText('budgets.mover_de_paquete',{name})}</button>
               </CatalogItemActions>
             </div>;
           })}<AddCatalogItem group={group}/></div>}

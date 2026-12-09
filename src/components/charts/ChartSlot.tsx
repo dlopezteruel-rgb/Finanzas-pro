@@ -21,6 +21,7 @@ export function ChartSlot(props:FinancialChartProps) {
       </aside>
     </Overlay>}
   </>;
+  if(props.kind==='planning')return <section className="financial-charts planning-charts-always" aria-label={title}><header className="planning-charts-heading"><BarChart3 size={19}/><h2>{title}</h2></header><FinancialCharts {...props}/></section>;
   return <details className="financial-charts" open={props.initialFilter?true:undefined} onToggle={e=>{if(e.currentTarget.open)setMounted(true)}}>
     <summary>{title}</summary>
     {mounted&&<FinancialCharts {...props}/>}

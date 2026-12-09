@@ -1,3 +1,4 @@
+import {savePersonalPlanning} from './browserNavigation';
 import {catalogAction} from './catalogActions';
 import {waitForStoredCondition} from './asyncStorageCondition';
 import './webStorageBrowserPrelude.mjs';
@@ -23,8 +24,8 @@ const movement=(p:Page)=>p.getByRole('dialog',{name:'Movimiento',exact:true});
 async function openDetail(p:Page){await nav(p,'Presupuestos');await planner(p).getByRole('button',{name:'Detalle Ocio ficticio',exact:true}).click();await detail(p).waitFor();}
 async function openSubitems(p:Page){const d=planner(p).getByRole('group',{name:'Subítems de Ocio ficticio',exact:true});await d.locator('summary').click();return d;}
 async function amounts(p:Page,a:string,b:string){await planner(p).getByLabel('Previsto subítem Cine ficticio',{exact:true}).fill(a);await planner(p).getByLabel('Previsto subítem Cultura ficticia',{exact:true}).fill(b);}
-async function save(p:Page){await planner(p).getByRole('button',{name:'Guardar borrador',exact:true}).click();await planner(p).getByText('Borrador guardado.',{exact:true}).waitFor();}
-async function approve(p:Page){await planner(p).getByRole('button',{name:'Revisar y aprobar previsión',exact:true}).click();const d=p.getByRole('dialog',{name:'Revisar y aprobar previsión',exact:true});await d.getByRole('button',{name:'Confirmar aprobación',exact:true}).click();await d.waitFor({state:'hidden'});}
+async function save(p:Page){await savePersonalPlanning(p);}
+
 
 test('subítems: catálogo, meses, movimientos y persistencia en Chromium aislado',{timeout:300000},async t=>{
   const listener=createServer();await new Promise<void>(r=>listener.listen(0,'127.0.0.1',r));const port=(listener.address() as {port:number}).port;await new Promise<void>(r=>listener.close(()=>r()));
@@ -54,12 +55,10 @@ test('subítems: catálogo, meses, movimientos y persistencia en Chromium aislad
     });
     await t.test(`${width}px: desglose explícito, céntimos, guardar/descartar/conservar y aprobación inmutable`,async()=>{
       const s=await setup(width),{p}=s;try{
-        await nav(p,'Presupuestos');const before=await raw(p);await openSubitems(p);assert.equal(await raw(p),before);await planner(p).getByRole('button',{name:'Distribuir Ocio ficticio este mes',exact:true}).click();assert.equal(await planner(p).getByRole('button',{name:'Guardar borrador',exact:true}).isDisabled(),true);
-        await amounts(p,'21,10','78,901');assert.equal(await planner(p).getByLabel('Previsto subítem Cultura ficticia').getAttribute('aria-invalid'),'true');await amounts(p,'21,10','78,90');assert.equal(await planner(p).getByLabel('Previsto GASTO Ocio ficticio',{exact:true}).inputValue(),'100');assert.equal(await planner(p).getByLabel('Previsto GASTO Ocio ficticio',{exact:true}).getAttribute('readonly'),'');
-        await nav(p,'Cuentas');await guard(p).getByRole('button',{name:'Seguir editando',exact:true}).click();assert.equal(await planner(p).getByLabel('Previsto subítem Cine ficticio').inputValue(),'21,10');
-        await nav(p,'Cuentas');await guard(p).getByRole('button',{name:'Descartar y continuar',exact:true}).click();assert.equal(await raw(p),before);
-        await nav(p,'Presupuestos');await openSubitems(p);await planner(p).getByRole('button',{name:'Distribuir Ocio ficticio este mes',exact:true}).click();await amounts(p,'21,10','78,90');await nav(p,'Cuentas');await guard(p).getByRole('button',{name:'Guardar y continuar',exact:true}).click();await guard(p).waitFor({state:'hidden'});assert.equal((await saved(p)).budgetSubitems.months[0].lines.find((l:any)=>l.subitemId==='demo-cine').amountCents,2110);
-        await nav(p,'Presupuestos');await openSubitems(p);await approve(p);const photo=(await saved(p)).planningMonths[0].approval;await amounts(p,'50','50');await save(p);assert.match(await planner(p).innerText(),/Modificada desde la última aprobación/);assert.deepEqual((await saved(p)).planningMonths[0].approval,photo);await approve(p);assert.deepEqual((await saved(p)).planningAutomation.history[0].approvals[0],photo);
+        await nav(p,'Presupuestos');const before=await raw(p);await openSubitems(p);assert.equal(await raw(p),before);await planner(p).getByRole('button',{name:'Distribuir Ocio ficticio este mes',exact:true}).click();
+        await amounts(p,'21,10','78,901');assert.equal(await planner(p).getByLabel('Previsto subítem Cultura ficticia').getAttribute('aria-invalid'),'true');await amounts(p,'21,10','78,90');await save(p);assert.equal(await planner(p).getByLabel('Previsto GASTO Ocio ficticio',{exact:true}).inputValue(),'100');assert.equal(await planner(p).getByLabel('Previsto GASTO Ocio ficticio',{exact:true}).getAttribute('readonly'),'');
+        await nav(p,'Cuentas');assert.equal(await guard(p).count(),0);assert.equal((await saved(p)).budgetSubitems.months[0].lines.find((l:any)=>l.subitemId==='demo-cine').amountCents,2110);
+        await nav(p,'Presupuestos');await openSubitems(p);await amounts(p,'50','50');await save(p);assert.equal((await saved(p)).planningMonths[0].approval,undefined);
         await p.reload();await nav(p,'Presupuestos');await openSubitems(p);assert.equal(await planner(p).getByLabel('Previsto subítem Cine ficticio').inputValue(),'50');
       }finally{await s.close();}
     });

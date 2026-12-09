@@ -20,13 +20,13 @@ export function CatalogManager({data,onEdit,children,blocked=false}:{data:Financ
   const [archive,setArchive]=useState<{edit:CatalogEdit;impact:ReturnType<typeof catalogArchiveImpact>}|null>(null);
   const requestArchive=(target:CatalogArchiveTarget,archived:boolean)=>{form.clearError();const impact=catalogArchiveImpact(data,target),edit={...target,archived,scope:impact.scope} as CatalogEdit;if(archived&&impact.dependencies.length)setArchive({edit,impact});else submit(edit);};
   const groups=data.budgetGroups.filter(g=>!g.deleted);
-  const submit=(edit:CatalogEdit,close=false)=>{void form.submit(()=>onEdit(edit),()=>{setNotice(true);if(close)setEditor(null);});};
+  const submit=async(edit:CatalogEdit,close=false)=>{let saved=false;await form.submit(()=>onEdit(edit),()=>{saved=true;setNotice(true);if(close)setEditor(null);});return saved;};
   const open=(e:Editor,preset?:BudgetGroup)=>{form.clearError();setName(e.item?(e.kind==='family'||e.kind==='deleteFamily'?names.family(e.item as BudgetGroup):names.item(e.item as BudgetPartida)):'');setNameTouched(false);setDescription(e.kind==='partida'?e.item?.description??'':'');setKeywords(e.kind==='partida'?e.item?.keywords.join(', ')??'':'');setType(e.item?.type??preset?.type??'GASTO');setGroupCode(preset?.code??(e.kind==='partida'&&e.item?data.budgetGroups.find(g=>g.partidas.some(p=>p.type===e.item!.type&&p.code===(e.item as BudgetPartida).code))?.code??'':groups.find(g=>!g.archived)?.code??''));setEditor(e);};
   const close=()=>{if(!form.saving)setEditor(null);};
   const title=editor?.kind==='deleteFamily'?uiText("catalog_manager.deleteFamilyTitle"):editor?.kind==='deletePartida'?uiText("catalog_manager.deleteItemTitle"):editor?.kind==='family'?(editor.item?uiText("catalog_manager.renameFamilyTitle"):uiText("catalog_manager.crear_familia")):(editor?.item?uiText("catalog_manager.editItemTitle"):uiText("catalog_manager.crear_partida"));
   const removal=editor?.kind==='deleteFamily'||editor?.kind==='deletePartida';
   const blockers=editor?.kind==='deleteFamily'?(editor.item.partidas.some(p=>!p.deleted)?[uiText("catalog_manager.familyNotEmpty")]:[]):editor?.kind==='deletePartida'?catalogDependencies(data,editor.item).map(value=>catalogDependencyText(value,uiText)):[];
-  return <CatalogEditingContext.Provider value={{open,archive:requestArchive,submit,review:()=>setReview(true),busy:form.saving||blocked,groups}}>
+  return <CatalogEditingContext.Provider value={{open,archive:requestArchive,submit,review:()=>setReview(true),busy:form.saving||blocked,error:form.error,groups}}>
     {notice&&<p role="status" className="catalog-save-notice">{uiText("catalog_manager.saved")}</p>}
     {form.error&&!editor&&!archive&&<p role="alert">{storageOwnedText(form.error,uiText)}</p>}
     {children}
@@ -48,8 +48,8 @@ export function CatalogManager({data,onEdit,children,blocked=false}:{data:Financ
     }}><fieldset disabled={form.saving}>
       {form.error&&<p role="alert">{storageOwnedText(form.error,uiText)}</p>}
       {removal?<><p><I18nText id="catalog_manager.eliminar_requiere_que_no_existan_dependencias_la_identidad_retirada" values={{ content: (editor.item?(editor.kind==='deleteFamily'?names.family(editor.item as BudgetGroup):names.item(editor.item as BudgetPartida)):'') }} /></p>{blockers.length>0&&<div role="alert">{uiText("catalog_manager.blockedRemoval",{dependencies:blockers.join(', ')})}</div>}</>:<>
-        {editor.item&&<p>{uiText('catalog.names.nameHelp')}</p>}
-        <label>{uiText("catalog_manager.nombre")}<input aria-label={uiText("catalog_manager.nombre_del_catalogo")} required maxLength={100} value={name} onChange={e=>{setName(e.target.value);setNameTouched(true);}}/></label>
+
+        <label>{uiText("catalog_manager.nombre")}<input data-autofocus autoFocus onFocus={e=>e.currentTarget.select()} aria-label={uiText("catalog_manager.nombre_del_catalogo")} required maxLength={100} value={name} onChange={e=>{setName(e.target.value);setNameTouched(true);}}/></label>
         {editor.kind==='family'&&!editor.item&&<label>{uiText("catalog_manager.tipo_principal")}<select aria-label={uiText("catalog_manager.tipo_principal")} value={type} onChange={e=>setType(e.target.value as MovementType)}><option value="GASTO">{uiText("catalog_manager.gastos")}</option><option value="INGRESO">{uiText("catalog_manager.ingresos")}</option></select></label>}
         {editor.kind==='partida'&&<>{!editor.item&&<label>{uiText("catalog_manager.familia_de_la_partida")}<select aria-label={uiText("catalog_manager.familia_de_la_partida")} required value={groupCode} onChange={e=>setGroupCode(e.target.value)}>{groups.filter(g=>!g.archived).map(g=><option key={g.code} value={g.code}>{g.type==='GASTO'?uiText("catalog_manager.gastos"):uiText("catalog_manager.ingresos")} · {names.family(g)}</option>)}</select></label>}
           <label>{uiText("catalog_manager.descripcion")}<textarea aria-label={uiText("catalog_manager.descripcion_de_partida")} maxLength={2000} value={description} onChange={e=>setDescription(e.target.value)}/></label>
