@@ -233,12 +233,10 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                 >
                   {/* Contact Summary Header */}
                   <div
-                    role="button" tabIndex={0} aria-expanded={isExpanded} aria-label={uiText("contacts.detalle_de", { name: contact.name })}
-                    onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setExpandedContactId(isExpanded ? null : contact.id)}}}
                     onClick={() => setExpandedContactId(isExpanded ? null : contact.id)}
                     className="contact-summary p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.02]"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="contact-identity flex items-center gap-3">
                       <div
                         className={`w-10 h-10 rounded-full bg-gradient-to-tr ${
                           contact.avatarColor || 'from-sky-500 to-indigo-600'
@@ -247,23 +245,24 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                         {contact.name.slice(0, 2).toUpperCase()}
                       </div>
 
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-white">{contact.name}</span>
+                      <div className="contact-identity-text space-y-0.5">
+                        <div className="contact-name flex items-center gap-2">
+                          <button type="button" aria-expanded={isExpanded} aria-label={uiText("contacts.detalle_de", { name: contact.name })} className="font-bold text-sm text-white">{contact.name}</button>
                           {pendingDebts.length > 0 && (
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold">
                               {uiCount("contactDebts",pendingDebts.length)}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400 flex items-center gap-2">
-                          {contact.phoneOrEmail && <span>{contact.phoneOrEmail}</span>}
-                          {contact.notes && <span className="text-slate-500 truncate max-w-[150px]">{contact.notes}</span>}
-                        </div>
+
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                        <div className="contact-meta text-[11px] text-slate-400 flex items-center gap-2">
+                          {contact.phoneOrEmail && <span>{contact.phoneOrEmail}</span>}
+                          {contact.notes && <span className="text-slate-500">{contact.notes}</span>}
+                        </div>
+                    <div className="contact-balance flex items-center gap-3">
                       <div className="text-right">
                         {totalPendingAmount > 0 ? (
                           <>
@@ -297,11 +296,11 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                       {debtsByCategory.length > 0 && (
                         <div className="space-y-1.5">
                           <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{uiText("contacts.resumen_de_deudas_por_partida")}</div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="contact-categories grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {debtsByCategory.map(cat => (
                               <div
                                 key={cat.code}
-                                className="bg-[#141926] p-2.5 rounded-xl border border-white/[0.06] flex items-center justify-between"
+                                className="contact-category bg-[#141926] p-2.5 rounded-xl border border-white/[0.06] flex items-center justify-between"
                               >
                                 <div className="space-y-0.5">
                                   <span className="font-semibold text-white block text-xs">
@@ -311,7 +310,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                                     {uiCount("contactConcepts",cat.count)}
                                   </span>
                                 </div>
-                                <span className="font-bold text-emerald-400 text-sm">
+                                <span className="contact-money font-bold text-emerald-400 text-sm">
                                   {formatCurrency(cat.total)}
                                 </span>
                               </div>
@@ -346,16 +345,16 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                                   });
                                   setNewDebtAmountInput(debt.participant.amount.toString());
                                 }}
-                                className="bg-[#141926] p-3 rounded-xl border border-sky-500/20 hover:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-all cursor-pointer group"
+                                className="contact-debt bg-[#141926] p-3 rounded-xl border border-sky-500/20 hover:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-all cursor-pointer group"
                               >
-                                <div className="space-y-1">
-                                  <div className="flex items-center gap-2">
+                                <div className="contact-debt-description space-y-1">
+                                  <div className="contact-debt-title flex items-center gap-2">
                                     <span className="font-bold text-white text-xs group-hover:text-sky-300 transition-colors">
                                       {debt.transactionDescription}
                                     </span>
                                     <span className="text-[10px] px-2 py-0.2 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">{uiText("contacts.pendiente")}</span>
                                   </div>
-                                  <div className="text-[11px] text-slate-400 flex items-center gap-2">
+                                  <div className="contact-debt-meta text-[11px] text-slate-400 flex items-center gap-2">
                                     <span className="font-mono text-sky-400">{debt.transactionCode}</span>
                                     <span>·</span>
                                     <span>{debt.transactionSubcategory}</span>
@@ -364,9 +363,9 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                                   </div>
                                 </div>
 
-                                <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-1 sm:pt-0 border-t sm:border-0 border-white/[0.04]">
+                                <div className="contact-debt-actions flex items-center justify-between sm:justify-end gap-2.5 pt-1 sm:pt-0 border-t sm:border-0 border-white/[0.04]">
                                   <div className="text-right">
-                                    <div className="text-sm font-black text-emerald-400">
+                                    <div className="contact-money text-sm font-black text-emerald-400">
                                       {formatCurrency(debt.participant.remainingAmount ?? debt.participant.amount)}
                                     </div>
                                   </div>
@@ -426,7 +425,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                                   </div>
                                   <span className="text-[10px] text-slate-500"><I18nText id="contacts.saldado" values={{ transactionSubcategory: (item.transactionSubcategory), date: (paidDate ? formatDate(paidDate,{day:"2-digit",month:"2-digit",year:"numeric"}) : "✓") }} /></span>
                                 </div>
-                                <span className="font-semibold text-slate-300 line-through">
+                                <span className="contact-money font-semibold text-slate-300 line-through">
                                   {formatCurrency(item.participant.amount)}
                                 </span>
                               </div>

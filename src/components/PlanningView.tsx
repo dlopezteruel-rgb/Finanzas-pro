@@ -203,7 +203,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
       return <div key={type} id={`${editorId}-panel-${type}`} role="tabpanel" aria-labelledby={`${editorId}-tab-${type}`} hidden={editorTab !== type}>
       <PlanningSection title={title} open={isOpen(blockKey)} onToggle={() => toggle(blockKey)}
         {...blockStats} warning={[blockStats.warning, deficitWarning].filter(Boolean).join(' ')}
-        onAll={open => setExpanded(previous => ({ ...previous, [blockKey]: open, ...Object.fromEntries(groups.map(g => [g.key, open])) }))}>
+        onAll={open => setExpanded(previous => ({ ...previous, [blockKey]: true, ...Object.fromEntries(groups.map(g => [g.key, open])) }))}>
         {groups.map(group => <PlanningSection key={group.key} title={catalogNames.familyRef(group.code,group.name)} family actions={group.code?<CatalogFamilyActions group={data.budgetGroups.find(g=>g.code===group.code)!}/>:undefined} open={isOpen(group.key)} onToggle={() => toggle(group.key)} {...stats(group.partidas)}>
           <fieldset disabled={submission.saving} className="space-y-2" aria-label={uiText("planning.importes_de", { name: catalogNames.familyRef(group.code,group.name) })}>
             {group.partidas.map(p => { const key = planningKey(p), row = rows.find(r => planningKey(r) === key)!;

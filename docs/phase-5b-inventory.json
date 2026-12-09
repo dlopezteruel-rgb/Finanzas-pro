@@ -3,10 +3,10 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1269,
-    "review": 3796,
-    "attribute-internal": 2166,
-    "translation-key": 1552,
+    "type-or-import": 1279,
+    "review": 3806,
+    "attribute-internal": 2206,
+    "translation-key": 1549,
     "ui-message-candidate": 409,
     "visible-attribute": 24,
     "visible-text": 78
@@ -32,25 +32,25 @@
     },
     {
       "file": "src/components/BudgetsView.tsx",
-      "line": 165,
+      "line": 180,
       "text": "{value1}: {value2}",
       "decision": "Composes translated labels, localized dates/currency and literal user names with invariant punctuation"
     },
     {
       "file": "src/components/BudgetsView.tsx",
-      "line": 165,
+      "line": 180,
       "text": "{value1}: {value2}, {value3}",
       "decision": "Composes translated labels, localized dates/currency and literal user names with invariant punctuation"
     },
     {
       "file": "src/components/BudgetsView.tsx",
-      "line": 165,
+      "line": 180,
       "text": "*",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/BudgetsView.tsx",
-      "line": 166,
+      "line": 181,
       "text": "{value1}: {value2}",
       "decision": "Composes translated labels, localized dates/currency and literal user names with invariant punctuation"
     },
@@ -134,37 +134,37 @@
     },
     {
       "file": "src/components/ContactsView.tsx",
-      "line": 360,
+      "line": 359,
       "text": "·",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/ContactsView.tsx",
-      "line": 362,
+      "line": 361,
       "text": "•",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/ContactsView.tsx",
-      "line": 439,
+      "line": 438,
       "text": "·",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/ContactsView.tsx",
-      "line": 439,
+      "line": 438,
       "text": "·",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/ContactsView.tsx",
-      "line": 439,
+      "line": 438,
       "text": "·",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/ContactsView.tsx",
-      "line": 515,
+      "line": 514,
       "text": "€",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
@@ -512,43 +512,43 @@
     },
     {
       "file": "src/components/TransactionsView.tsx",
-      "line": 251,
+      "line": 260,
       "text": "+",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/TransactionsView.tsx",
-      "line": 252,
+      "line": 261,
       "text": "-",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/TransactionsView.tsx",
-      "line": 270,
+      "line": 279,
       "text": "2-digit",
       "decision": "Overinclusive AST candidate: Intl date option inside localized title expression, never displayed literally"
     },
     {
       "file": "src/components/TransactionsView.tsx",
-      "line": 270,
+      "line": 279,
       "text": "2-digit",
       "decision": "Overinclusive AST candidate: Intl date option inside localized title expression, never displayed literally"
     },
     {
       "file": "src/components/TransactionsView.tsx",
-      "line": 270,
+      "line": 279,
       "text": "numeric",
       "decision": "Overinclusive AST candidate: Intl date option inside localized title expression, never displayed literally"
     },
     {
       "file": "src/components/TransactionsView.tsx",
-      "line": 292,
+      "line": 301,
       "text": "•",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/TransactionsView.tsx",
-      "line": 294,
+      "line": 303,
       "text": "•",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
@@ -659,7 +659,7 @@
     {
       "file": "src/App.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "8b0633a063a04ad01ba0b7ba4d97549eeb7e364999c68318dd99bdfbeaa3a991",
+      "sourceSha256": "3a950f2e5d9fdc159d0e5f0b88e208d6ef16cffe1f81fa5cb79452db7ed8603b",
       "counts": {
         "type-or-import": 68,
         "review": 105,
@@ -896,76 +896,76 @@
     {
       "file": "src/components/BudgetsView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "c835ec419f8b4072e8cb264a434f1b02682b9b1dad46a7c688b807c2210f18af",
+      "sourceSha256": "d79965471676effe3dbacbbfbe95200ec503b1607c6857f06d2b89bee69b5f8c",
       "counts": {
-        "type-or-import": 20,
-        "review": 14,
-        "attribute-internal": 64,
+        "type-or-import": 21,
+        "review": 18,
+        "attribute-internal": 71,
         "translation-key": 44,
         "visible-attribute": 3,
         "visible-text": 1,
         "ui-message-candidate": 1
       },
       "visibleCandidateLines": [
-        165,
-        166,
-        188
+        180,
+        181,
+        203
       ],
       "presentationCalls": [
         {
-          "line": 140,
+          "line": 149,
           "name": "formatCurrency"
         },
         {
-          "line": 141,
+          "line": 150,
           "name": "formatCurrency"
         },
         {
-          "line": 142,
+          "line": 151,
           "name": "formatCurrency"
         },
         {
-          "line": 158,
+          "line": 172,
           "name": "formatCurrency"
         },
         {
-          "line": 158,
+          "line": 172,
           "name": "formatCurrency"
         },
         {
-          "line": 158,
+          "line": 172,
           "name": "formatCurrency"
         },
         {
-          "line": 165,
+          "line": 180,
           "name": "formatCurrency"
         },
         {
-          "line": 165,
+          "line": 180,
           "name": "formatCurrency"
         },
         {
-          "line": 165,
+          "line": 180,
           "name": "formatCurrency"
         },
         {
-          "line": 165,
+          "line": 180,
           "name": "formatCurrency"
         },
         {
-          "line": 165,
+          "line": 180,
           "name": "formatCurrency"
         },
         {
-          "line": 166,
+          "line": 181,
           "name": "formatCurrency"
         },
         {
-          "line": 166,
+          "line": 181,
           "name": "formatCurrency"
         },
         {
-          "line": 167,
+          "line": 182,
           "name": "formatCurrency"
         }
       ]
@@ -1073,19 +1073,19 @@
     {
       "file": "src/components/ContactsView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "a5819f51e4994bf6499d5dc2a08c1fc83b58aee5bc18632f91dc6153691656e6",
+      "sourceSha256": "df8fc3806d09f492df562ae935303c9c8affdbb449b1be26ee05ec6135afc89e",
       "counts": {
         "type-or-import": 10,
         "review": 6,
-        "attribute-internal": 132,
+        "attribute-internal": 131,
         "translation-key": 48,
         "visible-text": 6
       },
       "visibleCandidateLines": [
-        360,
-        362,
-        439,
-        515
+        359,
+        361,
+        438,
+        514
       ],
       "presentationCalls": [
         {
@@ -1093,23 +1093,23 @@
           "name": "formatCurrency"
         },
         {
-          "line": 272,
+          "line": 271,
           "name": "formatCurrency"
         },
         {
-          "line": 315,
+          "line": 314,
           "name": "formatCurrency"
         },
         {
-          "line": 370,
+          "line": 369,
           "name": "formatCurrency"
         },
         {
-          "line": 430,
+          "line": 429,
           "name": "formatCurrency"
         },
         {
-          "line": 439,
+          "line": 438,
           "name": "formatCurrency"
         }
       ]
@@ -1372,11 +1372,11 @@
     {
       "file": "src/components/Overlay.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "f866869551ba19f1566b2ed13d329cc4090fb5e359dcf8461c0f74d938b67a5e",
+      "sourceSha256": "dc67ef52fb3338bc42cc75f7bd2c7afa42eb756f8d06d1a4412a810f1f097c7c",
       "counts": {
         "type-or-import": 4,
         "review": 36,
-        "attribute-internal": 3
+        "attribute-internal": 4
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -1573,7 +1573,7 @@
     {
       "file": "src/components/PlanningView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "1b6eff7f49c632e7d101c91dc39f4b656b266d5efd5f149b743e960d42e5c538",
+      "sourceSha256": "c249633b5099bcb18f6353ffbfeb0f07a1d289cf4f029656ed4404ac8e1693f5",
       "counts": {
         "type-or-import": 32,
         "review": 38,
@@ -1846,41 +1846,41 @@
     {
       "file": "src/components/TransactionsView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "c28322aeafee743f0fe902ca9771f181f4d183648e820723f6d5f3515c1cab2c",
+      "sourceSha256": "df4f390c5921e36f751048985f8e5aec50f915eabdc62021774fb2189c82d6d2",
       "counts": {
         "type-or-import": 14,
-        "review": 46,
-        "attribute-internal": 94,
-        "translation-key": 40,
+        "review": 45,
+        "attribute-internal": 100,
+        "translation-key": 37,
         "visible-text": 4,
         "visible-attribute": 3
       },
       "visibleCandidateLines": [
-        251,
-        252,
-        270,
-        292,
-        294
+        260,
+        261,
+        279,
+        301,
+        303
       ],
       "presentationCalls": [
         {
-          "line": 251,
+          "line": 260,
           "name": "formatCurrency"
         },
         {
-          "line": 252,
+          "line": 261,
           "name": "formatCurrency"
         },
         {
-          "line": 270,
+          "line": 279,
           "name": "formatCurrency"
         },
         {
-          "line": 287,
+          "line": 296,
           "name": "formatCurrency"
         },
         {
-          "line": 307,
+          "line": 316,
           "name": "formatCurrency"
         }
       ]
@@ -2013,12 +2013,12 @@
     {
       "file": "src/components/charts/ChartSlot.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "1ec8a4522a83d70b083f81c778f55736016cdaaa1ab78ccfca0efe934546fb8f",
+      "sourceSha256": "292273f85ecbc1ab48ee68fa8de6cded34d556230aa0c68fc9331f5f19fb25e8",
       "counts": {
-        "type-or-import": 4,
-        "review": 3,
+        "type-or-import": 8,
+        "review": 4,
         "translation-key": 7,
-        "attribute-internal": 1
+        "attribute-internal": 8
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -2026,32 +2026,32 @@
     {
       "file": "src/components/charts/FinancialCharts.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "ba0a2ba51d09a0524b0c29eeb9293cb6e13693a8ca7e5ab9ed563d1256b19da0",
+      "sourceSha256": "500b9e5f8af01f1273f887b08e6626cb2d1b24cb872e16cb25821b92ab656c86",
       "counts": {
-        "type-or-import": 14,
+        "type-or-import": 18,
         "ui-message-candidate": 1,
-        "attribute-internal": 66,
+        "attribute-internal": 85,
         "translation-key": 102,
-        "review": 27
+        "review": 33
       },
       "visibleCandidateLines": [
-        12
+        13
       ],
       "presentationCalls": [
         {
-          "line": 50,
+          "line": 57,
           "name": "formatCurrency"
         },
         {
-          "line": 50,
+          "line": 57,
           "name": "formatCurrency"
         },
         {
-          "line": 85,
+          "line": 92,
           "name": "formatCurrency"
         },
         {
-          "line": 89,
+          "line": 96,
           "name": "formatCurrency"
         }
       ]
@@ -2059,45 +2059,45 @@
     {
       "file": "src/components/charts/InteractiveChart.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "71f3212245c81d5df0e1d758b5b015295672be6ffa8abc89bf584ee1c102a205",
+      "sourceSha256": "7052966eb4477d8a18c251581abafec1f3987bcb2e9c6a4ed6d45cb926fc6e95",
       "counts": {
-        "type-or-import": 7,
+        "type-or-import": 8,
         "review": 31,
         "translation-key": 32,
-        "attribute-internal": 44
+        "attribute-internal": 45
       },
       "visibleCandidateLines": [],
       "presentationCalls": [
         {
-          "line": 32,
+          "line": 33,
           "name": "formatCurrency"
         },
         {
-          "line": 58,
+          "line": 62,
           "name": "formatCurrency"
         },
         {
-          "line": 68,
+          "line": 72,
           "name": "formatCurrency"
         },
         {
-          "line": 69,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 75,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 75,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 76,
+          "line": 73,
           "name": "formatCurrency"
         },
         {
           "line": 79,
+          "name": "formatCurrency"
+        },
+        {
+          "line": 79,
+          "name": "formatCurrency"
+        },
+        {
+          "line": 80,
+          "name": "formatCurrency"
+        },
+        {
+          "line": 83,
           "name": "formatCurrency"
         }
       ]

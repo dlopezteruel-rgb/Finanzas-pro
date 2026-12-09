@@ -58,12 +58,13 @@ function lockBackground() {
 }
 
 /** Shared hierarchy: contextual drawers below action dialogs, independent of App render order. */
-export function Overlay({ children, onClose, title, level = 'dialog' }: {
-  children: React.ReactNode; onClose: () => void; title: string; level?: Level;
+export function Overlay({ children, onClose, title, level = 'dialog', active = true }: {
+  children: React.ReactNode; onClose: () => void; title: string; level?: Level; active?: boolean;
 }) {
   const node = useRef<HTMLDivElement>(null), close = useRef(onClose);
   close.current = onClose;
   useLayoutEffect(() => {
+    if (!active) return;
     const wrapper = node.current!;
     const content = wrapper.querySelector<HTMLElement>('[role="dialog"]') ?? wrapper.firstElementChild as HTMLElement;
     const previous = document.activeElement as HTMLElement | null;
@@ -92,7 +93,7 @@ export function Overlay({ children, onClose, title, level = 'dialog' }: {
         });
       }
     };
-  }, [level]);
+  }, [level, active]);
   // A translated title is presentation, not a new overlay session. Keep focus,
   // pending fields, stacking order and the original opener while it changes.
   useLayoutEffect(() => {
@@ -100,7 +101,7 @@ export function Overlay({ children, onClose, title, level = 'dialog' }: {
     const content = wrapper.querySelector<HTMLElement>('[role="dialog"]') ?? wrapper.firstElementChild as HTMLElement;
     content.setAttribute('aria-label', title);
   }, [title]);
-  return createPortal(<div ref={node} data-overlay-level={level}
+  return createPortal(<div ref={node} data-overlay-level={level} hidden={!active} style={!active ? {display:'none'} : undefined}
     className={level === 'panel'
       ? 'fixed inset-0 flex justify-end bg-black/10'
       : 'fixed inset-0 flex items-center justify-center bg-black/20 p-3 sm:p-4'}>
