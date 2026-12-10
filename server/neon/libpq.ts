@@ -4,12 +4,15 @@ import {isAttestedTarget} from './attestation';
 import {allowedAdminSql,type AdminOperation} from './plans';
 import {readCliMetadata,type CliMetadataSource} from './metadata';
 import {runtimeTarget,inspectRuntimeUri} from './runtimeTarget';
+import {requireProfileActivationApproval} from '../registry/activationApproval';
+import {createHash} from 'node:crypto';
 
 export interface LibpqConnection {
   host: string; port: number; user: string; database: 'neondb'; password: string;
 }
 export type SecretConnections = {adminDirect: string; migratorDirect: string; runtimeDirect: string; runtimePooled: string};
 export type AdminSecretConnections = Pick<SecretConnections, 'adminDirect'>;
+export type ProfileSecretConnections = Pick<SecretConnections,'migratorDirect'|'runtimeDirect'>;
 const roles = {adminDirect:'neondb_owner',migratorDirect:'finanzas_migrator',runtimeDirect:'finanzas_runtime',runtimePooled:'finanzas_runtime'};
 const local = new WeakSet<object>();
 const remote = new WeakSet<object>();
@@ -118,4 +121,37 @@ export function reviewedAdminClient(target: ReviewedTarget, urls: AdminSecretCon
   remote.add(connection);
   const env=strictEnvironment(connection,caFile);
   return async sql=>{if(!isAttestedTarget(target,operation)||!await allowedAdminSql(operation,sql))throw new NeonFailure('TARGET_REFUSED');if(!isAttestedTarget(target,operation))throw new NeonFailure('TARGET_REFUSED');return launch(sql,env);};
+}
+
+/** Separate one-shot profile operation. The general stage-B capability remains
+ * unavailable. Only exact reviewed hashes can reach the restricted roles. */
+export async function reviewedProfileClients(urls:ProfileSecretConnections,caFile:string,launch:ClientLauncher,source:CliMetadataSource){
+ const policy=requireProfileActivationApproval(),target=Object.freeze({...policy.target});
+ const evidence=await readCliMetadata(target,source),checked=performance.now();
+ const parsed=inspectProfileConnections(target,urls);
+ const make=(key:'migratorDirect'|'runtimeDirect')=>{
+  const c=Object.freeze(parsed[key]);remote.add(c);
+  const inherited=Object.fromEntries(Object.entries(process.env).filter(([k])=>/^(PATH|SystemRoot|WINDIR|TEMP|TMP|COMSPEC|PATHEXT|LD_LIBRARY_PATH)$/i.test(k)));
+  const env=strictEnvironment(c,caFile,inherited);
+  return async(sql:string)=>{
+   const current=requireProfileActivationApproval();
+   if(JSON.stringify(current)!==JSON.stringify(policy)||performance.now()-checked>240000)throw new NeonFailure('TARGET_REFUSED');
+   const hash=createHash('sha256').update(sql).digest('hex');
+   const read=policy.readHashes.includes(hash),write=key==='migratorDirect'&&policy.operation==='activate-profile'&&hash===policy.activationHash;
+   if(!read&&!write)throw new NeonFailure('TARGET_REFUSED');
+   return launch(sql,env);
+  };
+ };
+ return {migrator:make('migratorDirect'),runtime:make('runtimeDirect'),evidence};
+}
+
+export function inspectProfileConnections(target:ReviewedTarget,urls:ProfileSecretConnections):Record<keyof ProfileSecretConnections,LibpqConnection>{
+ try{
+  validateTarget(target);if(Object.keys(urls).sort().join()!=='migratorDirect,runtimeDirect')throw Error();
+  return Object.fromEntries((['migratorDirect','runtimeDirect'] as const).map(key=>{
+   const u=new URL(urls[key]);
+   if(!['postgres:','postgresql:'].includes(u.protocol)||u.hostname!==target.directHost||u.hash||u.pathname!=='/neondb'||u.port&&u.port!=='5432'||decodeURIComponent(u.username)!==roles[key]||!u.password||u.searchParams.getAll('sslmode').length!==1||!['require','verify-full'].includes(u.searchParams.get('sslmode')!)||u.searchParams.getAll('channel_binding').length!==1||u.searchParams.get('channel_binding')!=='require'||[...u.searchParams.keys()].some(k=>!['sslmode','channel_binding'].includes(k)))throw Error();
+   return [key,{host:target.directHost,port:5432,user:roles[key],database:'neondb',password:decodeURIComponent(u.password)}];
+  })) as Record<keyof ProfileSecretConnections,LibpqConnection>;
+ }catch{throw new NeonFailure('CONFIGURATION');}
 }

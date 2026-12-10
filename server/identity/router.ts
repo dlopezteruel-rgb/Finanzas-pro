@@ -4,18 +4,27 @@ import {randomUUID} from 'node:crypto';
 import type {AuthConfig} from './config';
 import {createRegistryRouter} from '../registry/router';
 import type {RegistryBackend,RegistrySession} from '../registry/service';
+import {startDevelopmentWitness,developmentWitnessPipe,type IdentityObserver} from './developmentWitness';
 const expectedKey=Symbol('reauth-subject');
 const locales:Record<string,string>={es:'es',en:'en',it:'it',fr:'fr',pt:'pt-PT'};
-export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams['customFetch'],registry?:RegistryBackend){
+export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams['customFetch'],registry?:RegistryBackend,observer?:IdentityObserver){
  const router=express.Router(),p=config.prefix;
  router.use((req,res,next)=>{if(req.path===p||req.path.startsWith(p+'/')){res.set({'Cache-Control':'no-store','Pragma':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});}next();});
  if(!config.ready){
   router.get(p+'/session',(_req,res)=>res.json({status:config.reason,methods:{email:false,google:false,apple:false},financialAccess:false}));
   router.all(p+'/*',(_req,res)=>res.status(503).json({error:'AUTH_UNAVAILABLE'}));return router;
  }
+ let observerUnavailable=false;
+ const observerReady=!observer&&process.env.FINANZAS_DEVELOPMENT_WITNESS==='true'
+  ? (async()=>{
+    if(process.env.NODE_ENV==='production'||process.platform!=='win32'||config.origin!=='http://localhost:3000'||config.issuer!=='https://dev-irvclpwjfkwujlel.us.auth0.com/')throw Error('WITNESS_CONFIGURATION');
+    observer=(await startDevelopmentWitness(developmentWitnessPipe,config.secret)).observer;
+   })().catch(()=>{observerUnavailable=true;}):undefined;
+ router.use((req,res,next)=>{if(!req.path.startsWith(p+'/')||!observerReady)return next();
+  void observerReady.then(()=>observerUnavailable?res.status(503).json({error:'AUTH_UNAVAILABLE'}):next());});
  const COOKIE=config.secure?'__Host-finanzasAuth':'finanzasAuth';
  const validClaims=(req:Request)=>{const c=req.oidc.idTokenClaims;return c&&c.iss===config.issuer&&(Array.isArray(c.aud)?c.aud.includes(config.clientID):c.aud===config.clientID)?c:undefined;};
- const clear=(req:Request)=>{(req as unknown as Record<string,unknown>)[COOKIE]=null;};
+ const clear=(req:Request)=>{const s=(req as unknown as Record<string,any>)[COOKIE];if(s?.reference)observer?.revoked(s.reference);(req as unknown as Record<string,unknown>)[COOKIE]=null;};
  const sameOrigin=(req:Request,res:Response,next:NextFunction)=>{
   if(req.method!=='POST')return next();
   if(req.headers.origin!==config.origin||req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return res.status(403).json({error:'REQUEST_REJECTED'});
@@ -39,9 +48,10 @@ export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams[
    const providerCeiling=typeof session.sessionExpiresAt==='number'?session.sessionExpiresAt*1000-30000:Infinity;
    const deadline=Math.min(Number(c.exp)*1000,Date.now()+900000,providerCeiling);
    const binding=registry?await registry.sessionBinding({issuer:config.issuer,subject:c.sub,expiresAtMs:deadline}):null;
+   const reference=randomUUID();
    return {id_token:session.id_token,access_token:'',refresh_token:'',token_type:'',expires_at:'',sid:session.sid,
     ...(session.sessionExpiresAt!==undefined?{sessionExpiresAt:session.sessionExpiresAt}:{}),
-    reference:randomUUID(),deadline,registryUserId:binding?.userId??null,registryEpoch:binding?.authorizationEpoch??null};
+    reference,deadline,registryUserId:binding?.userId??null,registryEpoch:binding?.authorizationEpoch??null};
   }};
  const sdk=auth(sdkConfig);
  router.use((req,res,next)=>req.path.startsWith(p+'/')?sdk(req,res,next):next());
@@ -55,6 +65,7 @@ export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams[
   const c=validClaims(req),s=(req as unknown as Record<string,any>)[COOKIE];
   const methods={email:!!config.connections.email,google:!!config.connections.google,apple:!!config.connections.apple};
   if(!c||!req.oidc.isAuthenticated()||!s||!(s.deadline>Date.now())){clear(req);return res.json({status:'signed-out',methods,financialAccess:false});}
+  observer?.verified({issuer:config.issuer,subject:c.sub,emailVerified:c.email_verified===true,expiresAtMs:s.deadline,sessionReference:s.reference});
   return res.json({status:'authenticated',methods,financialAccess:false,emailVerified:c.email_verified===true,
    session:{identity:{applicationSubject:null,issuer:config.issuer,providerSubject:c.sub,method:'unknown'},
     sessionReference:s.reference,issuedAtMs:Number(c.iat)*1000,authenticatedAtMs:Number(c.auth_time??c.iat)*1000,expiresAtMs:s.deadline}});
@@ -74,7 +85,7 @@ export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams[
     prompt:'login',max_age:0,...(action==='signup'?{screen_hint:'signup'}:{})}});
   }catch(e){next(e);}
  });
- router.post(p+'/logout',async(req,res,next)=>{try{await res.oidc.logout({returnTo:config.origin+config.access});}catch(e){clear(req);next(e);}});
+ router.post(p+'/logout',async(req,res,next)=>{try{const s=(req as unknown as Record<string,any>)[COOKIE];if(s?.reference)observer?.revoked(s.reference);await res.oidc.logout({returnTo:config.origin+config.access});}catch(e){clear(req);next(e);}});
  router.all(p+'/*',(_req,res)=>res.status(404).json({error:'REQUEST_REJECTED'}));
  // Never serialize provider descriptions, codes, tokens or query strings to logs/UI.
  router.use((_:unknown,_req:Request,res:Response,_next:NextFunction)=>{res.redirect(303,config.access+'?authError=provider');});

@@ -151,7 +151,7 @@ incrementa la época de autorización, preservando documentos y recibos. Las
 pruebas locales verifican idempotencia, conflicto de identidad y revocación.
 
 El SQL de activación comprueba también la caducidad de la identidad al ejecutarse;
-un plan preparado no conserva permiso indefinido. El futuro ejecutor debe volver
+un plan preparado no conserva permiso indefinido. El operador de Windows vuelve
 a verificar la sesión auténtica, las huellas y el destino independiente antes de
 aplicarlo. La recuperación no depende de que aquella sesión siga vigente, pero
 rechaza la operación si el usuario ha adquirido más perfiles o identidades: no
@@ -160,3 +160,24 @@ perfil queda además impuesta por la clave primaria de `profile_owner`.
 Las pruebas de PostgreSQL comprueban los códigos exactos de rechazo, que esos
 rechazos no alteran el acceso, la denegación de una sesión anterior a la
 recuperación y la conservación física del documento y su recibo.
+
+El operador `scripts/registryActivation.operator.ts` admite `prepare`, `execute`
+y `reconcile`. `prepare` exige que el navegador haya presentado una sesión válida
+en los últimos 60 segundos. Obtiene esa prueba del servidor local mediante un
+canal autenticado; un archivo de identidad guardado no permite activarla. Fija
+el SQL, su recuperación, el esquema de referencia, el transporte y las fuentes.
+El artefacto y su diario permanecen fuera del control de versiones.
+
+La ventana específica se abre desde el supervisor revisado del equipo Windows
+(`../neon-readonly-review/execute-profile-window.ps1`), fijando las huellas del
+artefacto y de la implementación. Su duración máxima es de dos minutos. Un mutex
+de Windows impide supervisores simultáneos y se libera si el proceso termina.
+La etapa B general permanece cerrada. Se usan exclusivamente las conexiones
+directas del migrador y del runtime al destino de desarrollo aprobado.
+
+El diario se crea antes de leer credenciales. Solo se permite un envío y la
+observación posterior usa los mismos identificadores. Si se pierde la respuesta,
+`reconcile` consulta la operación original sin repetir la escritura. Un resultado
+ausente tras una interrupción sigue siendo indeterminado. Las reservas huérfanas
+se archivan y la autorización se cierra; nunca habilitan un nuevo envío automático.
+Tras la activación hay que renovar el login para vincular la nueva autorización.

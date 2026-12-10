@@ -3,10 +3,11 @@
 param(
   [string]$SecretPath = '.secrets/neon-7b2a1/connections.json',
   [switch]$ValidateOnly,
-  [switch]$AdminOnly
+  [switch]$AdminOnly,
+  [switch]$ProfileOnly
 )
 $ErrorActionPreference = 'Stop'
-$expectedKeys = if ($AdminOnly) { @('adminDirect') } else { @('adminDirect','migratorDirect','runtimeDirect','runtimePooled') }
+$expectedKeys = if ($ProfileOnly) { @('migratorDirect','runtimeDirect') } elseif ($AdminOnly) { @('adminDirect') } else { @('adminDirect','migratorDirect','runtimeDirect','runtimePooled') }
 try {
   $path = if ([IO.Path]::IsPathRooted($SecretPath)) { [IO.Path]::GetFullPath($SecretPath) } else { [IO.Path]::GetFullPath((Join-Path (Get-Location) $SecretPath)) }
   & git check-ignore -q -- $path
