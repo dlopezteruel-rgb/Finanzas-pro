@@ -29,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Comprobar el contexto de compilación con marcadores ficticios
         run: |
@@ -36,7 +37,7 @@ jobs:
           touch .secrets/railway-build-test .env.railway-build-test ci-artifacts/railway-build-test src/.railway-build-test.ts
           docker build --target build -t pilot-build .
           docker run --rm --network none pilot-build sh -ec '
-            for entry in .git .github .secrets .env.example .env.railway-build-test ci-artifacts src/.railway-build-test.ts; do
+            for entry in .git .github .secrets .env.example .env.railway-build-test ci-artifacts src/.railway-build-test.ts src/identity/testing/simulation.ts src/platform/vault/testBridge.ts; do
               test ! -e "$entry"
             done'
       - name: Construir y comprobar la imagen final
@@ -65,3 +66,16 @@ jobs:
           docker run --rm --network none \
             --mount "type=bind,source=$PWD/server/railwayPilot.test.ts,target=/app/server/railwayPilot.test.ts,readonly" \
             pilot-runtime node --import tsx --test server/railwayPilot.test.ts
+      - name: Extraer la interfaz de la imagen comprobada
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/railway-pilot-dist"
+          docker run --rm --network none pilot-runtime tar -C /app/dist -cf - . | tar -xf - -C "$RUNNER_TEMP/railway-pilot-dist"
+          test -s "$RUNNER_TEMP/railway-pilot-dist/index.html"
+      - name: Guardar la interfaz de este commit
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24
+        with:
+          name: railway-pilot-dist-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/railway-pilot-dist/
+          if-no-files-found: error
+          retention-days: 3

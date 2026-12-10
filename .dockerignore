@@ -25,6 +25,8 @@
 **/*.test.ts
 **/*.test.tsx
 src/tests.ts
+src/identity/testing/simulation.ts
+src/platform/vault/testBridge.ts
 **/.*
 **/.*/**
 **/node_modules/**

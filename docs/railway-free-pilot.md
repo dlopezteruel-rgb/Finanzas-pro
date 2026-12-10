@@ -42,10 +42,21 @@ En la aplicación web de desarrollo indicada en la tabla, conserva los valores a
 
 Configura **Healthcheck Path** como `/healthz` y aplica los cambios del servicio cuando se hayan confirmado el plan y las credenciales. El proceso escucha en `0.0.0.0:$PORT`. Un arranque correcto anuncia `RAILWAY_PILOT_READY`. Ante un rechazo, el mensaje del lanzador es `RAILWAY_PILOT_START_REFUSED`. Revisa las variables y los permisos sin volcar sus valores. [Arranque del piloto](../scripts/railwayPilot.start.ts)
 
-En PowerShell, abre la revisión que produjo el despliegue con el directorio `dist/` de esa compilación. Asigna a `$origen` el origen HTTPS reservado y ejecuta el verificador.
+Abre la ejecución correcta de **Imagen del piloto Railway** en GitHub Actions. Descarga el artefacto `railway-pilot-dist-<SHA>` cuyo SHA coincide con el commit desplegado. Contiene la interfaz extraída de la imagen final de Linux y está disponible durante tres días. [Prueba de imagen](../.github/workflows/railway-pilot-image.yml)
+
+En PowerShell, desde el repositorio en ese commit, asigna a `$paquete` la ruta del ZIP descargado y a `$origen` el origen HTTPS del servicio. Extrae el ZIP en una carpeta temporal nueva y ejecuta allí el verificador.
 
 ```powershell
-node scripts/verify-development-site.mjs "$origen" --railway-pilot
+$verificador = (Resolve-Path scripts/verify-development-site.mjs).Path
+$referencia = Join-Path $env:TEMP ("finanzas-verificacion-" + [guid]::NewGuid())
+Expand-Archive -LiteralPath $paquete -DestinationPath (Join-Path $referencia "dist")
+Push-Location -LiteralPath $referencia
+try {
+    node $verificador "$origen" --railway-pilot
+    if ($LASTEXITCODE -ne 0) { throw "La verificación pública ha fallado." }
+} finally {
+    Pop-Location
+}
 ```
 
 El verificador compara byte a byte el índice de las rutas `/`, `/access` y `/app` y los JS y CSS que ese índice referencia. Comprueba la política `no-store`, el estado de sesión anónima, la respuesta `401 SESSION_REQUIRED` de la lista de perfiles y su cabecera `X-Finanzas-Registry-Mode: read-only`. La sonda `/healthz` debe devolver `200` con cuerpo vacío. Guarda el resumen con la huella de la interfaz y vincúlalo al commit y al despliegue en el registro privado de la prueba. [Verificador](../scripts/verify-development-site.mjs) · [Sondas de Railway](https://docs.railway.com/deployments/healthchecks)
