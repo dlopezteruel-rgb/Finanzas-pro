@@ -95,3 +95,5 @@ import "../server/postgres/config.test";
 
 import "../server/neon/preparation.test";
 import "../server/registry/remoteConfig.test";
+import "../server/mobilePreview.test";
+import "../scripts/verify-development-site.test.mjs";

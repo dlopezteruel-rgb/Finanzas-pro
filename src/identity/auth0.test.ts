@@ -76,8 +76,16 @@ test('Auth0 signup and recovery delegate to email Universal Login, never a passw
 test('Auth0 application session survives a new server instance with the same protected cookie key',async()=>{const a=await fixture();await a.start();await a.callback();const before=await(await a.request('/api/identity/session')).json();const jar=new Map(a.jar);await a.close();const b=await fixture();try{
  for(const[k,v]of jar)b.jar.set(k,v);const after=await(await b.request('/api/identity/session')).json();assert.equal(after.session.sessionReference,before.session.sessionReference);assert.deepEqual(after.session.identity,before.session.identity);assert.equal(after.financialAccess,false);
  }finally{await b.close();}});
-test('Auth0 and optional local registry retain the original financial server bytes',async()=>{
+test('Auth0, registry and temporary mobile hosting retain the original financial server bytes',async()=>{
  const {readFileSync}=await import('node:fs');let source=readFileSync('server.ts','utf8');for(const line of ["import {readAuthConfig} from './server/identity/config';\n","import {createIdentityRouter} from './server/identity/router';\n","import {configuredApplicationRegistry} from './server/registry/remoteConfig';\n","const registry=await configuredApplicationRegistry(process.env);\n","app.use(createIdentityRouter(readAuthConfig(process.env),undefined,registry));\n"]){assert.equal(source.includes(line),true);source=source.replace(line,'');}
+ // The mobile boundary changes hosting only; financial routes retain their
+ // independently pinned original bytes below.
+ for(const addition of ["import {readMobilePreview,mobilePreviewBoundary} from './server/mobilePreview';\n",
+  "const mobilePreview=readMobilePreview(process.env);\nif(mobilePreview){\n  app.set('trust proxy','loopback');\n  app.disable('x-powered-by');\n  app.use(mobilePreviewBoundary(mobilePreview));\n}\n",
+  "      if(mobilePreview&&!['/','/app','/app/','/access','/access/'].includes(_req.path))return res.sendStatus(404);\n",
+  "  if(mobilePreview){\n    app.use((_error:unknown,_req:Request,res:Response,_next:express.NextFunction)=>{\n      res.status(400).json({error:'REQUEST_REJECTED'});\n    });\n  }\n\n"]){assert.ok(source.includes(addition));source=source.replace(addition,'');}
+ source=source.replace('if (!isProduction && !mobilePreview)', 'if (!isProduction)')
+  .replace("mobilePreview?.bind ?? (isProduction ? '0.0.0.0' : 'localhost')", "isProduction ? '0.0.0.0' : 'localhost'");
  for(const line of ["import {createServer as createHttpServer} from 'node:http';\n","  const httpServer = createHttpServer(app);\n"]){assert.ok(source.includes(line));source=source.replace(line,'');}
  assert.ok(source.includes('server: { middlewareMode: true, ws: { server: httpServer } }'));
  source=source.replace('server: { middlewareMode: true, ws: { server: httpServer } }','server: { middlewareMode: true }');
