@@ -95,7 +95,12 @@ export function createRailwayPilotApp(config: ReturnType<typeof readRailwayPilot
   const dist = path.resolve(distDirectory);
   const serveAsset = express.static(dist, { index: false, redirect: false, cacheControl: false });
   app.use((req, res, next) => {
-    if (pageRoutes.has(req.path)) return res.sendFile(path.join(dist, 'index.html'), { cacheControl: false });
+    if (pageRoutes.has(req.path)) {
+      // The browser needs its own Origin for same-origin login and logout form navigations.
+      return res.sendFile(path.join(dist, 'index.html'), {
+        cacheControl: false, headers: { 'Referrer-Policy': 'same-origin' },
+      });
+    }
     if (assetRoute.test(req.path)) return serveAsset(req, res, next);
     next();
   });

@@ -9,7 +9,7 @@ export async function verifyDevelopmentSite(origin, dist = 'dist', request = fet
   if (site.protocol !== 'https:' || site.origin !== origin.replace(/\/$/, '')) {
     throw new Error('Provide an HTTPS origin without credentials, path, query or fragment.');
   }
-  async function get(path, status, contentType) {
+  async function get(path, status, contentType, referrerPolicy) {
     const response = await request(new URL(path, site), {
       method: 'GET', redirect: 'error', credentials: 'omit', cache: 'no-store',
       signal: AbortSignal.timeout(90_000),
@@ -19,6 +19,10 @@ export async function verifyDevelopmentSite(origin, dist = 'dist', request = fet
       await response.body?.cancel();
       throw new Error(`${path}: unexpected HTTP status or content type (${response.status}).`);
     }
+    if (railwayPilot && referrerPolicy && response.headers.get('referrer-policy') !== referrerPolicy) {
+      await response.body?.cancel();
+      throw new Error(`${path}: expected Referrer-Policy ${referrerPolicy}.`);
+    }
     return response;
   }
   const index = await readFile(resolve(dist, 'index.html'));
@@ -26,8 +30,8 @@ export async function verifyDevelopmentSite(origin, dist = 'dist', request = fet
   if (!assets.some(path => path.endsWith('.js')) || !assets.some(path => path.endsWith('.css'))) {
     throw new Error('Missing compiled application entry points in dist/index.html.');
   }
-  async function verifyBytes(path, file, contentType) {
-    const response = await get(path, 200, contentType);
+  async function verifyBytes(path, file, contentType, referrerPolicy) {
+    const response = await get(path, 200, contentType, referrerPolicy);
     let offset = 0;
     for await (const chunk of response.body ?? []) {
       if (!file.subarray(offset, offset + chunk.length).equals(chunk)) {
@@ -37,13 +41,13 @@ export async function verifyDevelopmentSite(origin, dist = 'dist', request = fet
     }
     if (offset !== file.length) throw new Error(`${path}: incomplete response.`);
   }
-  for (const page of ['/', '/access', '/app']) await verifyBytes(page, index, ['text/html']);
+  for (const page of ['/', '/access', '/app']) await verifyBytes(page, index, ['text/html'], 'same-origin');
   for (const path of assets) {
     const file = await readFile(resolve(dist, path.slice(1)));
     await verifyBytes(path, file, path.endsWith('.js') ? ['application/javascript', 'text/javascript'] : ['text/css']);
   }
   async function identity(path, status) {
-    const response = await get(path, status, ['application/json']);
+    const response = await get(path, status, ['application/json'], 'no-referrer');
     if (!response.headers.get('cache-control')?.toLowerCase().split(',').some(v => v.trim() === 'no-store')) {
       throw new Error(`${path}: missing no-store cache policy.`);
     }

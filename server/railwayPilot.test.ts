@@ -133,10 +133,12 @@ async function fixture(t: TestContext) {
     currentSubject = provisioned ? subject : 'auth0|unknown';
     const login = await post(identity + '/login');
     assert.equal(login.status, 302);
+    assert.equal(login.headers['referrer-policy'], 'no-referrer');
     authorization = new URL(login.headers.location!).searchParams;
     assert.equal(authorization.get('code_challenge_method'), 'S256');
     const callback = await request(identity + '/callback?code=fixture&state=' + encodeURIComponent(authorization.get('state')!));
     assert.equal(callback.headers.location, '/access');
+    assert.equal(callback.headers['referrer-policy'], 'no-referrer');
     const cookie = callback.headers['set-cookie']?.find(c => c.startsWith('__Host-finanzasAuth='));
     assert.ok(cookie);
     for (const attr of ['HttpOnly', 'Secure', 'Path=/', 'SameSite=Lax']) assert.ok(cookie.includes(attr));
@@ -160,8 +162,15 @@ test('the Railway probe is empty, the origin is exact and only built client file
     { 'x-forwarded-proto': 'https, http' }, { 'x-forwarded-port': '3000' }, { forwarded: 'proto=https' }]) {
     assert.equal((await request('/', 'GET', change)).status, 421);
   }
-  for (const route of ['/', '/access', '/app/']) assert.match((await request(route)).text, /Fictional pilot/);
-  assert.equal((await request('/assets/sample.js')).text, '/* asset fixture */');
+  for (const route of ['/', '/access', '/access/', '/app', '/app/']) {
+    const page = await request(route);
+    assert.match(page.text, /Fictional pilot/);
+    assert.equal(page.headers['referrer-policy'], 'same-origin');
+    assert.equal((await request(route, 'HEAD')).headers['referrer-policy'], 'same-origin');
+  }
+  const asset = await request('/assets/sample.js');
+  assert.equal(asset.text, '/* asset fixture */');
+  assert.equal(asset.headers['referrer-policy'], 'no-referrer');
   for (const route of ['/server.ts', '/@vite/client', '/api/assistant-chat', '/api/parse-movement', '/does-not-exist']) {
     assert.equal((await request(route)).status, 404);
   }
@@ -171,11 +180,18 @@ test('the Railway probe is empty, the origin is exact and only built client file
 test('only an existing verified identity can read its profile; no write, receipt or operator route is exposed', async t => {
   const { request, post, login, calls, profileId } = await fixture(t);
   const document = profiles + '/' + profileId + '/document';
-  assert.equal((await request(profiles)).status, 401);
-  assert.equal((await post(identity + '/login', 'https://other.invalid')).status, 403);
+  const anonymous = await request(profiles);
+  assert.equal(anonymous.status, 401);
+  assert.equal(anonymous.headers['referrer-policy'], 'no-referrer');
+  for (const route of [identity + '/login', identity + '/logout']) {
+    assert.equal((await request(route, 'POST')).status, 403);
+    assert.equal((await post(route, 'null')).status, 403);
+    assert.equal((await post(route, 'https://other.invalid')).status, 403);
+  }
   const rejected = await request(identity + '/callback?error=access_denied&error_description=private-fixture');
   assert.equal(rejected.status, 303);
   assert.equal(rejected.headers.location, '/access?authError=provider');
+  assert.equal(rejected.headers['referrer-policy'], 'no-referrer');
   assert.doesNotMatch(rejected.text, /private-fixture/);
   await login(false);
   assert.equal(JSON.parse((await request(identity + '/session')).text).emailVerified, false);
@@ -202,6 +218,7 @@ test('only an existing verified identity can read its profile; no write, receipt
   assert.deepEqual(calls, previous);
   const logout = await post(identity + '/logout');
   assert.equal(logout.status, 302);
+  assert.equal(logout.headers['referrer-policy'], 'no-referrer');
   const providerLogout = new URL(logout.headers.location!);
   assert.equal(providerLogout.searchParams.get('returnTo') ?? providerLogout.searchParams.get('post_logout_redirect_uri'), origin + '/access');
   assert.equal((await request(profiles)).status, 401);
