@@ -1,21 +1,50 @@
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
 import {startLab} from './postgres/lab';
 import {fixtureClients} from './neon/localClient';
 import {sqlFile,migrationPlan} from '../server/neon/plans';
 import {financialMigrationPlan} from '../server/registry/migration';
 import {prepareProfileActivation,developmentIssuer} from '../server/registry/activation';
-const identity={issuer:developmentIssuer,subject:'auth0|FICTIONAL_ACTIVATION',emailVerified:true,expiresAtMs:Date.now()+60000};
+import {createLocalRegistry} from '../server/registry/service';
+import {NeonFailure} from '../server/neon/approval';
+import {makeBackup} from '../src/utils/backup';
+const identity={issuer:developmentIssuer,subject:'auth0|FICTIONAL_ACTIVATION',emailVerified:true,expiresAtMs:Date.now()+120000};
 for(const patch of [{issuer:'https://other.invalid/'},{emailVerified:false},{expiresAtMs:0},{subject:"auth0|';DROP"}])assert.throws(()=>prepareProfileActivation({...identity,...patch}));
+const expiringIdentity={...identity,subject:'auth0|FICTIONAL_EXPIRED_PLAN',expiresAtMs:Date.now()+5000};
+const expiredPlan=prepareProfileActivation(expiringIdentity);
 const plan=prepareProfileActivation(identity),other=prepareProfileActivation(identity),lab=await startLab();
+const deniedWith=(state:string)=>(error:unknown)=>error instanceof NeonFailure&&error.sqlState===state;
+let backend:ReturnType<typeof createLocalRegistry>|undefined;
 try{
  const {query}=await fixtureClients(lab),admin=query('admin');await admin(await sqlFile('bootstrap'));
  await admin(`ALTER ROLE finanzas_migrator LOGIN PASSWORD '${lab.config.connections.migrator.password}';ALTER ROLE finanzas_runtime LOGIN PASSWORD '${lab.config.connections.runtime.password}';`);
  const migrator=query('migrator');await migrator(await migrationPlan());await migrator(await financialMigrationPlan());
- await migrator(plan.sql);await migrator(plan.sql);await assert.rejects(migrator(other.sql));
+ await new Promise(resolve=>setTimeout(resolve,Math.max(0,expiringIdentity.expiresAtMs-Date.now()+25)));
+ await assert.rejects(migrator(expiredPlan.sql),deniedWith('PFA01'));
+ assert.equal((await migrator('SELECT count(*) FROM finanzas.app_user;')).trim(),'0');
+ await migrator(plan.sql);await migrator(plan.sql);await assert.rejects(migrator(other.sql),deniedWith('PFA02'));
  assert.equal((await migrator('SELECT count(*) FROM finanzas.app_user;')).trim(),'1');assert.equal((await migrator('SELECT count(*) FROM finanzas.financial_document;')).trim(),'0');
+ // A recovery approved for one empty profile must not revoke later additions.
+ await migrator(`INSERT INTO finanzas.profile(id,label) VALUES('${other.profileId}','FICTIONAL additional profile');INSERT INTO finanzas.profile_owner(profile_id,user_id) VALUES('${other.profileId}','${plan.userId}');`);
+ await assert.rejects(migrator(plan.recovery),deniedWith('PFA03'));
+ assert.equal((await migrator(`SELECT status='active' AND authorization_epoch=0 FROM finanzas.app_user WHERE id='${plan.userId}';`)).trim(),'t');
+ await migrator(`DELETE FROM finanzas.profile_owner WHERE profile_id='${other.profileId}';DELETE FROM finanzas.profile WHERE id='${other.profileId}';`);
+ await migrator(`INSERT INTO finanzas.external_identity(issuer,subject,user_id) VALUES('${developmentIssuer}','auth0|FICTIONAL_ADDED_IDENTITY','${plan.userId}');`);
+ await assert.rejects(migrator(plan.recovery),deniedWith('PFA03'));
+ assert.equal((await migrator(`SELECT status='active' AND revision=0 FROM finanzas.profile WHERE id='${plan.profileId}';`)).trim(),'t');
+ await migrator(`DELETE FROM finanzas.external_identity WHERE issuer='${developmentIssuer}' AND subject='auth0|FICTIONAL_ADDED_IDENTITY';`);
+ backend=createLocalRegistry(lab.config);const binding=await backend.sessionBinding(identity);assert.ok(binding);
+ const session={...identity,...binding},operationId=randomUUID();
+ const document=makeBackup({theme:'light',budgetGroups:[],transactions:[],budgetPlans:[],contacts:[],loans:[],wallets:[]});
+ await backend.write(session,plan.profileId,{operationId,expectedRevision:0,document});
+ assert.deepEqual(await backend.receipt(session,plan.profileId,operationId),{revision:1});
  await migrator(plan.recovery);await migrator(plan.recovery);
  assert.equal((await migrator(`SELECT status='disabled' AND authorization_epoch=1 FROM finanzas.app_user WHERE id='${plan.userId}';`)).trim(),'t');
  assert.equal((await migrator(`SELECT status='blocked' AND revision=1 FROM finanzas.profile WHERE id='${plan.profileId}';`)).trim(),'t');
- await assert.rejects(migrator(plan.sql));
- console.log(JSON.stringify({passed:true,checks:['verified issuer email and freshness required','idempotent explicit activation','conflicting identity never relinked','no financial import','recovery disables access and revokes sessions','recovery idempotent','disabled activation not silently revived'],remoteOperations:0}));
-}finally{await lab.stop();}
+ await assert.rejects(backend.profiles(session),(error:any)=>error.code==='UNPROVISIONED');
+ await assert.rejects(backend.read(session,plan.profileId),(error:any)=>error.code==='UNPROVISIONED');
+ assert.deepEqual(JSON.parse((await migrator(`SELECT document FROM finanzas.financial_document WHERE profile_id='${plan.profileId}';`)).trim()),document);
+ assert.equal((await migrator(`SELECT count(*) FROM finanzas.operation_receipt WHERE operation_id='${operationId}' AND profile_id='${plan.profileId}';`)).trim(),'1');
+ await assert.rejects(migrator(plan.sql),deniedWith('PFA02'));
+ console.log(JSON.stringify({passed:true,checks:['verified issuer email and freshness required','SQL refuses an expired prepared identity before writing','idempotent explicit activation','conflicting identity never relinked with exact rejection code','no automatic financial import','recovery refuses additional profiles atomically','recovery refuses additional identities atomically','recovery denies an existing runtime session','recovery preserves document and receipt','recovery idempotent','disabled activation not silently revived'],remoteOperations:0}));
+}finally{await backend?.close();await lab.stop();}

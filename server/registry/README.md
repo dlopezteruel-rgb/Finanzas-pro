@@ -149,3 +149,14 @@ desde la identidad del servidor verificada y vigente del tenant de desarrollo.
 No está expuesto por HTTP. Su recuperación deshabilita usuario y perfil e
 incrementa la época de autorización, preservando documentos y recibos. Las
 pruebas locales verifican idempotencia, conflicto de identidad y revocación.
+
+El SQL de activación comprueba también la caducidad de la identidad al ejecutarse;
+un plan preparado no conserva permiso indefinido. El futuro ejecutor debe volver
+a verificar la sesión auténtica, las huellas y el destino independiente antes de
+aplicarlo. La recuperación no depende de que aquella sesión siga vigente, pero
+rechaza la operación si el usuario ha adquirido más perfiles o identidades: no
+amplía una revocación aprobada para una sola asociación. La titularidad única del
+perfil queda además impuesta por la clave primaria de `profile_owner`.
+Las pruebas de PostgreSQL comprueban los códigos exactos de rechazo, que esos
+rechazos no alteran el acceso, la denegación de una sesión anterior a la
+recuperación y la conservación física del documento y su recibo.
