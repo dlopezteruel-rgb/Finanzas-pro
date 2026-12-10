@@ -45,9 +45,10 @@ export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams[
   }};
  const sdk=auth(sdkConfig);
  router.use((req,res,next)=>req.path.startsWith(p+'/')?sdk(req,res,next):next());
- router.use(p+'/registry',createRegistryRouter(registry,config.origin,(req):RegistrySession|null=>{
+ router.use(p+'/registry',createRegistryRouter(registry,config.origin,(req):RegistrySession|'unprovisioned'|null=>{
   const c=validClaims(req),s=(req as unknown as Record<string,any>)[COOKIE];
-  if(!c||!req.oidc.isAuthenticated()||!s||!(s.deadline>Date.now())||typeof c.sub!=='string'||typeof s.registryUserId!=='string'||!Number.isSafeInteger(s.registryEpoch))return null;
+  if(!c||!req.oidc.isAuthenticated()||!s||!(s.deadline>Date.now())||typeof c.sub!=='string')return null;
+  if(typeof s.registryUserId!=='string'||!Number.isSafeInteger(s.registryEpoch))return 'unprovisioned';
   return {issuer:config.issuer,subject:c.sub,expiresAtMs:s.deadline,userId:s.registryUserId,authorizationEpoch:s.registryEpoch};
  }));
  router.get(p+'/session',(req,res)=>{

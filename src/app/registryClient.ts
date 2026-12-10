@@ -1,6 +1,6 @@
 import {parseBackup,MAX_BACKUP_BYTES,type Backup} from '../utils/backup';
 
-export type RegistryClientCode='SESSION_REQUIRED'|'UNPROVISIONED'|'RESOURCE_DENIED'|'CONFLICT'|'UNAVAILABLE'|'INVALID_REQUEST'|'UNKNOWN_OUTCOME';
+export type RegistryClientCode='SESSION_REQUIRED'|'UNPROVISIONED'|'RESOURCE_DENIED'|'REQUEST_REJECTED'|'CONFLICT'|'UNAVAILABLE'|'INVALID_REQUEST'|'UNKNOWN_OUTCOME';
 export class RegistryClientFailure extends Error {constructor(readonly code:RegistryClientCode){super(code);}}
 export interface FinancialProfile {id:string;label:string;revision:number}
 export interface PreparedDocumentWrite {operationId:string;expectedRevision:number;document:Backup}
@@ -27,7 +27,8 @@ export function createRegistryClient(home='/',request:typeof fetch=fetch){
   try{response=await request(root+path,{...options,credentials:'same-origin',cache:'no-store',redirect:'error'});}
   catch{throw new RegistryClientFailure(write?'UNKNOWN_OUTCOME':'UNAVAILABLE');}
   if(!response.ok){
-   const codes:Record<number,RegistryClientCode>={400:'INVALID_REQUEST',401:'SESSION_REQUIRED',403:'UNPROVISIONED',404:'RESOURCE_DENIED',409:'CONFLICT'};
+   if(response.status===403){let value:unknown;try{value=await response.json();}catch{}throw new RegistryClientFailure((value as {error?:unknown})?.error==='UNPROVISIONED'?'UNPROVISIONED':'REQUEST_REJECTED');}
+   const codes:Record<number,RegistryClientCode>={400:'INVALID_REQUEST',401:'SESSION_REQUIRED',404:'RESOURCE_DENIED',409:'CONFLICT'};
    throw new RegistryClientFailure(codes[response.status]??(write?'UNKNOWN_OUTCOME':'UNAVAILABLE'));
   }
   try{return await response.json();}catch{throw new RegistryClientFailure(write?'UNKNOWN_OUTCOME':'UNAVAILABLE');}

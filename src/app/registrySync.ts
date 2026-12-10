@@ -23,7 +23,7 @@ export function createRegistrySync(client:ReturnType<typeof createRegistryClient
    if(store.getItem(key(profile))!==marker)throw Error('PENDING_SYNC_UNAVAILABLE');
    try{const result=await client.write(profile,command);clear();return result;}
    catch(error){
-    if(error instanceof RegistryClientFailure&&['INVALID_REQUEST','SESSION_REQUIRED','UNPROVISIONED','RESOURCE_DENIED','CONFLICT'].includes(error.code))clear();
+    if(error instanceof RegistryClientFailure&&['INVALID_REQUEST','SESSION_REQUIRED','UNPROVISIONED','RESOURCE_DENIED','REQUEST_REJECTED','CONFLICT'].includes(error.code))clear();
     throw error;
    }
   },

@@ -6,6 +6,7 @@ import {useVisualTheme} from '../app/useVisualTheme';
 import {paths} from '../app/paths';
 import {identityFromWebSession,parseWebSession,type WebSession} from '../app/auth0Session';
 import './access.css';
+import {syncMessages} from '../i18n/syncMessages';
 /** Independent host: never imports App, FinanceStore, PlatformServices or a financial adapter. */
 export default function AccessPage(){
  const {t,language}=useI18n();const {theme}=useVisualTheme('light');const [session,setSession]=useState<WebSession|null>(null),[error,setError]=useState(false),[pending,setPending]=useState(false),[busy,setBusy]=useState(false);
@@ -35,6 +36,7 @@ export default function AccessPage(){
    {session&&!available&&!expired&&<p role="status">{t('auth.unconfigured')}</p>}
    {expired&&<p role="alert">{t('auth.expired')}</p>}
    {authenticated&&<section aria-label={t('auth.session')}><h2>{t('auth.session')}</h2><p role="status">{t(session.emailVerified?'auth.verified':'auth.verify')}</p>
+    {session.emailVerified&&!pending&&!busy&&<a className="button-primary" href={paths.app+'?profiles=1'}>{syncMessages(language)[19]}</a>}
     {methods.email&&form('auth.reauth','email','reauth')}{methods.google&&form('auth.reauth','google','reauth')}{methods.apple&&form('auth.reauth','apple','reauth')}{form('auth.logout','email','logout')}</section>}
    {!authenticated&&<div className="access-actions">{methods.email&&<>{form('auth.login','email','login')}{form('auth.signup','email','signup')}{form('auth.recover','email','recover')}<p>{t('auth.recoverHelp')}</p></>}
     {methods.google&&form('auth.google','google','login')}{methods.apple&&form('auth.apple','apple','login')}</div>}

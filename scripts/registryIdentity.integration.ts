@@ -8,6 +8,7 @@ import type {RegistryBackend} from '../server/registry/service';
 const issuer='https://identity-fixture.invalid/',clientID='FICTIONAL_CLIENT_ID',userId=randomUUID();
 const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
 const jwk={...publicKey.export({format:'jwk'}),kid:'fixture-key',use:'sig',alg:'RS256'};
+const bindings=new Map([['fictional-user',userId]]);
 let nonce='',subject='fictional-user',calls=0;const checks:string[]=[];
 const json=(value:unknown)=>new Response(JSON.stringify(value),{headers:{'content-type':'application/json'}});
 const transport:typeof fetch=async(input)=>{
@@ -21,8 +22,8 @@ const transport:typeof fetch=async(input)=>{
  }throw Error('UNEXPECTED_FIXTURE_URL');
 };
 const backend:RegistryBackend={
- sessionBinding:async i=>{assert.equal(i.issuer,issuer);return i.subject==='fictional-user'?{userId,authorizationEpoch:7}:null;},
- profiles:async s=>{calls++;assert.equal(s.subject,'fictional-user');assert.equal(s.userId,userId);assert.equal(s.authorizationEpoch,7);assert.ok(s.expiresAtMs>Date.now());return [{id:randomUUID(),label:'FICTITIOUS',revision:0}];},
+ sessionBinding:async i=>{assert.equal(i.issuer,issuer);const bound=bindings.get(i.subject);return bound?{userId:bound,authorizationEpoch:7}:null;},
+ profiles:async s=>{calls++;assert.equal(s.subject,subject);assert.equal(s.userId,bindings.get(s.subject));assert.equal(s.authorizationEpoch,7);assert.ok(s.expiresAtMs>Date.now());return [{id:randomUUID(),label:'FICTITIOUS',revision:0}];},
  receipt:async()=>null,read:async()=>({revision:0,document:null}),write:async()=>({revision:1,replayed:false})
 };
 const app=express(),server=await new Promise<ReturnType<typeof app.listen>>(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));}),origin='http://127.0.0.1:'+(server.address()as any).port;
@@ -46,6 +47,8 @@ try{
  const r=await request('/api/identity/registry/profiles');assert.equal(r.status,200);assert.equal(calls,1);assert.equal(r.headers.get('cache-control'),'no-store');checks.push('signed OIDC callback binds internal user and epoch to server cookie');
  const cookie=[...cookies.entries()].find(([k])=>k==='finanzasAuth');assert.ok(cookie);const original=cookie[1];cookies.set(cookie[0],original.slice(0,-5)+'XXXXX');
  assert.equal((await request('/api/identity/registry/profiles')).status,401);assert.equal(calls,1);checks.push('tampered session cookie rejected before registry');
- cookies.clear();subject='unprovisioned-user';await login();assert.equal((await request('/api/identity/registry/profiles')).status,401);assert.equal(calls,1);checks.push('authenticated but unprovisioned subject cannot acquire profile access');
+ cookies.clear();subject='unprovisioned-user';await login();const unprovisioned=await request('/api/identity/registry/profiles');assert.equal(unprovisioned.status,403);assert.equal((await unprovisioned.json()).error,'UNPROVISIONED');assert.equal(calls,1);checks.push('authenticated but unprovisioned subject is distinguished from a missing session');
+ bindings.set('unprovisioned-user',randomUUID());assert.equal((await request('/api/identity/registry/profiles')).status,403);assert.equal(calls,1);await login();assert.equal((await request('/api/identity/registry/profiles')).status,200);assert.equal(calls,2);checks.push('activation after login requires a fresh verified session before profile access');
+ cookies.clear();subject='third-unprovisioned-user';await login();assert.equal((await request('/api/identity/registry/profiles')).status,403);assert.equal(calls,2);checks.push('activating one identity does not bind a third identity');
  await mkdir('ci-artifacts/registry',{recursive:true});await writeFile('ci-artifacts/registry/identity-integration.json',JSON.stringify({passed:true,checks,fixtureProvider:true,realAuth0SessionTested:false},null,2)+'\n');console.log(JSON.stringify({passed:true,checks}));
 }finally{await new Promise<void>(r=>server.close(()=>r()));}

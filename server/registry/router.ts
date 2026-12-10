@@ -2,12 +2,13 @@ import express,{type Request} from 'express';
 import {RegistryFailure,type RegistryBackend,type RegistrySession} from './service';
 import {MAX_BACKUP_BYTES} from '../../src/utils/backup';
 /** resolveSession must read verified server session state, never request JSON/headers. */
-export function createRegistryRouter(backend:RegistryBackend|undefined,origin:string,resolveSession:(req:Request)=>RegistrySession|null){
+export function createRegistryRouter(backend:RegistryBackend|undefined,origin:string,resolveSession:(req:Request)=>RegistrySession|'unprovisioned'|null){
  const router=express.Router();
  router.use((_req,res,next)=>{res.set({'Cache-Control':'no-store','Pragma':'no-cache','X-Content-Type-Options':'nosniff'});next();});
  router.use((req,res,next)=>{
   if(!backend)return res.status(503).json({error:'REGISTRY_UNAVAILABLE'});
   const session=resolveSession(req);if(!session)return res.status(401).json({error:'SESSION_REQUIRED'});
+  if(session==='unprovisioned')return res.status(403).json({error:'UNPROVISIONED'});
   res.locals.registrySession=session;
   if(req.method!=='GET'&&(req.headers.origin!==origin||req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return res.status(403).json({error:'REQUEST_REJECTED'});
   next();
