@@ -15,7 +15,7 @@ try{
  for(const width of [390,1440]){
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),profile=randomUUID();
   const backup=makeBackup(visualFixture('light'));let writes=0,revision=0,operation='';let uploaded:typeof backup|null=null,profileFailure:{status:number;code:string}|null=null;
-  let holdNext=false,documentDenied=false,heldStarted=()=>{},heldFinished=()=>{};
+  let holdNext=false,documentDenied=false,readOnly=false,heldStarted=()=>{},heldFinished=()=>{};
   await context.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key:DATA_KEY,value:JSON.stringify(backup)});
   await context.addInitScript(()=>{const original=window.fetch;window.fetch=(input,init)=>original(input,(window as any).__ignoreProfileAbort&&String(input).endsWith('/registry/profiles')?{...init,signal:undefined}:init);});
   await context.route('**/api/identity/registry/**',async route=>{
@@ -24,8 +24,9 @@ try{
    if(url.pathname.endsWith('/profiles')&&profileFailure){await route.fulfill({status:profileFailure.status,json:{error:profileFailure.code}});return;}
    if(documentDenied&&url.pathname.endsWith('/document')){await route.fulfill({status:404,json:{error:'RESOURCE_DENIED'}});return;}
    if(request.method()==='PUT'){assert.equal(url.pathname,'/api/identity/registry/profiles/'+profile+'/document');writes++;const body=request.postDataJSON();operation=body.operationId;assert.equal(body.expectedRevision,0);const {exportedAt:sentTime,...sent}=body.document,{exportedAt:fixtureTime,...expected}=backup;assert.deepEqual(sent,expected);assert.ok(Date.parse(sentTime));uploaded=body.document;revision=1;await route.abort('failed');return;}
-   const body=url.pathname.endsWith('/profiles')?{profiles:[{id:profile,label:'Perfil de prueba',revision:0}],financialAccess:false}:url.pathname.includes('/operations/')?{receipt:url.pathname==='/api/identity/registry/profiles/'+profile+'/operations/'+operation?{revision:1}:null}:{revision,document:uploaded};
-   await route.fulfill({json:body});
+   const listing=url.pathname.endsWith('/profiles');
+   const body=listing?{profiles:[{id:profile,label:'Perfil de prueba',revision}],financialAccess:false}:url.pathname.includes('/operations/')?{receipt:url.pathname==='/api/identity/registry/profiles/'+profile+'/operations/'+operation?{revision:1}:null}:{revision,document:uploaded};
+   await route.fulfill({json:body,headers:listing&&readOnly?{'X-Finanzas-Registry-Mode':'read-only'}:{}});
   });
   await context.route('**/api/identity/session',route=>route.fulfill({json:{status:'authenticated',financialAccess:false,emailVerified:true,methods:{email:true,google:false,apple:false},session:{identity:{applicationSubject:null,issuer:'https://fixture.invalid/',providerSubject:'auth0|fixture',method:'unknown'},sessionReference:'fixture-session',issuedAtMs:Date.now()-10000,authenticatedAtMs:Date.now()-10000,expiresAtMs:Date.now()+600000}}}));
   const page=await context.newPage();await page.goto(origin+'/access');await page.getByRole('link',{name:'Continuar a mis perfiles',exact:true}).click();await page.getByRole('dialog',{name:'Sincronización',exact:true}).waitFor();assert.equal(new URL(page.url()).searchParams.has('profiles'),false);assert.equal(writes,0);
@@ -62,6 +63,15 @@ try{
   profileFailure=null;holdNext=true;const timedStarted=new Promise<void>(resolve=>heldStarted=resolve);await page.getByRole('button',{name:'Sincronización',exact:true}).click();await timedStarted;
   await dialog.getByText('No se ha podido completar la comprobación. Tus datos locales se conservan.',{exact:true}).waitFor({timeout:20000});releaseHeld();await dialog.getByRole('button',{name:'Conectar perfiles'}).click();await dialog.getByLabel('Perfil financiero').selectOption(profile);
   await dialog.getByRole('button',{name:'Revisar envío',exact:true}).click();await dialog.getByText('Copia preparada.',{exact:false}).waitFor();documentDenied=true;await dialog.getByRole('button',{name:'Revisar copia del servidor',exact:true}).click();await dialog.getByText('No tienes acceso a este perfil. Conecta de nuevo para elegir otro.',{exact:true}).waitFor();assert.equal(await dialog.getByLabel('Perfil financiero').count(),0);assert.equal(await dialog.getByRole('button',{name:'Enviar esta copia',exact:true}).count(),0);assert.equal(writes,1);
+  assert.equal(await databaseSnapshot(),dataBefore);
+  documentDenied=false;readOnly=true;revision=2;
+  await dialog.getByRole('button',{name:'Conectar perfiles'}).click();
+  await dialog.getByLabel('Perfil financiero').selectOption(profile);
+  await dialog.getByText('Revisión 2',{exact:true}).waitFor();
+  assert.equal(await dialog.getByRole('button',{name:'Revisar envío',exact:true}).count(),0);
+  await dialog.getByRole('button',{name:'Revisar copia del servidor'}).click();
+  await page.getByText('Copia del servidor · Revisión 2',{exact:false}).waitFor();
+  assert.equal(writes,1);
   assert.equal(await databaseSnapshot(),dataBefore);
   await context.close();
  }

@@ -3,13 +3,13 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1296,
-    "review": 3826,
+    "type-or-import": 1299,
+    "review": 3828,
     "attribute-internal": 2221,
     "translation-key": 1491,
     "ui-message-candidate": 405,
     "visible-attribute": 25,
-    "visible-text": 70
+    "visible-text": 69
   },
   "visibleLiterals": [
     {
@@ -362,14 +362,8 @@
     },
     {
       "file": "src/components/ProfileSync.tsx",
-      "line": 50,
+      "line": 52,
       "text": "—",
-      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
-    },
-    {
-      "file": "src/components/ProfileSync.tsx",
-      "line": 51,
-      "text": ":",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
@@ -713,10 +707,10 @@
     {
       "file": "src/app/registryClient.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "b80b7d9348b138b905fa6d13f44703bae14075d99c34aa7c776d5a97da75cd1b",
+      "sourceSha256": "71278ae65296a0147f36fe2c9cc854fc89abb20f78eac6546b0492e0f1d8d3f6",
       "counts": {
         "type-or-import": 9,
-        "review": 40
+        "review": 42
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -1558,18 +1552,17 @@
     {
       "file": "src/components/ProfileSync.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "bb8f0db67e48c5007ce3449320951dc1fa73106efa0127981fc6053f3908c192",
+      "sourceSha256": "4d6120183f94396edc60a010e43c220f3a95e1bfa0a414b9102e0e4bc696fa05",
       "counts": {
         "type-or-import": 9,
         "review": 8,
         "ui-message-candidate": 6,
         "attribute-internal": 18,
-        "visible-text": 2
+        "visible-text": 1
       },
       "visibleCandidateLines": [
-        23,
-        50,
-        51
+        25,
+        52
       ],
       "presentationCalls": []
     },
@@ -2444,9 +2437,9 @@
     {
       "file": "src/tests.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "d433acb53446bdd45ca81d915c4faa14831ce93e70ef053c928f91ea96bc16a9",
+      "sourceSha256": "89264f6b0cd972358bb9a8d441a8a0d906cca25b6f9b4bbb38c73c0d944e8f7c",
       "counts": {
-        "type-or-import": 63
+        "type-or-import": 66
       },
       "visibleCandidateLines": [],
       "presentationCalls": []

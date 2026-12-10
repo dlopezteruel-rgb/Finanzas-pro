@@ -1,0 +1,67 @@
+name: Imagen del piloto Railway
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.dockerignore'
+      - 'Dockerfile'
+      - '.github/workflows/railway-pilot-image.yml'
+      - 'deploy/railway/**'
+      - 'scripts/railwayPilot.start.ts'
+      - 'server/**'
+      - 'src/**'
+      - 'config/appPaths.ts'
+      - 'native/secure-vault/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package*.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Comprobar el contexto de compilación con marcadores ficticios
+        run: |
+          mkdir -p .secrets ci-artifacts
+          touch .secrets/railway-build-test .env.railway-build-test ci-artifacts/railway-build-test src/.railway-build-test.ts
+          docker build --target build -t pilot-build .
+          docker run --rm --network none pilot-build sh -ec '
+            for entry in .git .github .secrets .env.example .env.railway-build-test ci-artifacts src/.railway-build-test.ts; do
+              test ! -e "$entry"
+            done'
+      - name: Construir y comprobar la imagen final
+        run: |
+          docker build -t pilot-runtime .
+          docker run --rm --network none pilot-runtime sh -ec '
+            test "$(id -u)" -ne 0
+            test -s /etc/ssl/certs/ca-certificates.crt
+            /usr/lib/postgresql/18/bin/psql --version | grep -Eq "^psql \(PostgreSQL\) 18\."
+            dpkg-query -W -f="\${Version}" libpq5 | grep -Eq "^18\."
+            test -s dist/index.html
+            for asset in $(grep -oE "/assets/[A-Za-z0-9_-]+\.(js|css)" dist/index.html); do
+              test -s "dist$asset"
+            done
+            grep -qE "/assets/[A-Za-z0-9_-]+\.js" dist/index.html
+            test ! -e node_modules/vite
+            test ! -e scripts/neon'
+      - name: Verificar el rechazo del arranque sin configuración
+        run: |
+          result=0
+          output=$(docker run --rm --network none pilot-runtime 2>&1) || result=$?
+          test "$result" = 1
+          test "$output" = RAILWAY_PILOT_START_REFUSED
+      - name: Probar HTTP y sesión con proveedores simulados, sin salida de red
+        run: |
+          docker run --rm --network none \
+            --mount "type=bind,source=$PWD/server/railwayPilot.test.ts,target=/app/server/railwayPilot.test.ts,readonly" \
+            pilot-runtime node --import tsx --test server/railwayPilot.test.ts
