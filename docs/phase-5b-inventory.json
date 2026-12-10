@@ -3,11 +3,11 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1291,
-    "review": 3808,
-    "attribute-internal": 2217,
+    "type-or-import": 1293,
+    "review": 3819,
+    "attribute-internal": 2221,
     "translation-key": 1491,
-    "ui-message-candidate": 403,
+    "ui-message-candidate": 404,
     "visible-attribute": 25,
     "visible-text": 70
   },
@@ -362,13 +362,13 @@
     },
     {
       "file": "src/components/ProfileSync.tsx",
-      "line": 29,
+      "line": 50,
       "text": "—",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/ProfileSync.tsx",
-      "line": 30,
+      "line": 51,
       "text": ":",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
@@ -712,10 +712,10 @@
     {
       "file": "src/app/registryClient.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "40e44fae1523223417e62bee1c2a76af25dc737efe92625571ba323c9ab8cde4",
+      "sourceSha256": "b80b7d9348b138b905fa6d13f44703bae14075d99c34aa7c776d5a97da75cd1b",
       "counts": {
-        "type-or-import": 8,
-        "review": 38
+        "type-or-import": 9,
+        "review": 40
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -723,10 +723,10 @@
     {
       "file": "src/app/registrySync.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "da422731ccdc9b607d19334a7076457fe0847953422253f31f35ffee674f83ca",
+      "sourceSha256": "f28744ce01e084138a329707327ec90e744630add353d023cb3411928f3b4f87",
       "counts": {
         "type-or-import": 4,
-        "review": 10
+        "review": 11
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -766,11 +766,11 @@
     {
       "file": "src/components/AccessPage.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "4965c16c69a2b34707152a6f790ba21eaedcda3c5c1897b2fabe491e1424a650",
+      "sourceSha256": "64322514cc3df9ad652d6098dcc0cc12f2ed694a375cc1721a841d1841d6c99b",
       "counts": {
-        "type-or-import": 15,
+        "type-or-import": 16,
         "review": 47,
-        "attribute-internal": 29,
+        "attribute-internal": 31,
         "translation-key": 19
       },
       "visibleCandidateLines": [],
@@ -1557,17 +1557,18 @@
     {
       "file": "src/components/ProfileSync.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "b7d8096b6b7f5d8e8ee4c329e1a1f20481578dc9bcce4a0560c0edcb992d9643",
+      "sourceSha256": "bb8f0db67e48c5007ce3449320951dc1fa73106efa0127981fc6053f3908c192",
       "counts": {
         "type-or-import": 9,
-        "ui-message-candidate": 5,
-        "attribute-internal": 16,
+        "review": 8,
+        "ui-message-candidate": 6,
+        "attribute-internal": 18,
         "visible-text": 2
       },
       "visibleCandidateLines": [
-        20,
-        29,
-        30
+        23,
+        50,
+        51
       ],
       "presentationCalls": []
     },

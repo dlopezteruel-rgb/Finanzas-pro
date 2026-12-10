@@ -1,10 +1,43 @@
-# Registro y almacenamiento financiero: candidato local
+# Registro y almacenamiento financiero: desarrollo
 
-La migración `001_registry.sql` ya se verificó en Neon development. Esta carpeta
-prepara la siguiente integración y **no está activada en el servidor desplegado**.
-`server.ts` admite ahora un registro opcional exclusivamente local. Sin
-`FINANZAS_REGISTRY_MODE=local-test` sigue construyendo identidad sin registro.
-No se leen ni importan documentos del navegador o del almacén nativo.
+Las migraciones `001_registry.sql` y `002_financial_document.sql` se verificaron
+en Neon development. `server.ts` admite un registro opcional en `local-test` o
+`neon-development`; sin modo explícito construye identidad sin registro.
+El segundo modo está acotado al destino de desarrollo aprobado y rechaza
+producción. No hay un despliegue de producción validado.
+La interfaz web ofrece sincronización explícita: abrirla consulta perfiles, pero
+no envía ni sustituye documentos. El almacén nativo mantiene su flujo separado.
+
+## Acceso a perfiles, 10/12/2026
+
+- Después de un login con correo verificado, «Continuar a mis perfiles» abre
+  el diálogo de sincronización y consulta los perfiles disponibles. La URL
+  consume el indicador de apertura para evitar reabrirlo en cada recarga.
+- Una sesión ausente o caducada recibe `401 SESSION_REQUIRED`; una sesión
+  auténtica sin asociación recibe `403 UNPROVISIONED`; un perfil ajeno recibe
+  `404 RESOURCE_DENIED`. Cada caso tiene un mensaje distinto. Los dos primeros
+  ofrecen volver al acceso y los tres descartan selecciones/copia preparada.
+- El listado se puede cancelar con Cerrar o Escape y tiene un límite de 15 s.
+  Cada consulta retira la selección anterior; una respuesta tardía de un diálogo
+  cerrado no puede reemplazar la lista actual. Los envíos siguen bloqueando el
+  cierre mientras están en curso. `403 REQUEST_REJECTED` tiene un mensaje propio
+  y no se presenta como un perfil sin activar.
+- La asociación y la época de autorización se capturan durante el callback
+  verificado. Activar un perfil después del login exige iniciar sesión otra vez;
+  la cookie anterior no adquiere permisos. Una respuesta del navegador no es
+  autorización para crear usuarios o perfiles.
+- La UI conserva la recuperación de envíos con respuesta incierta mediante su
+  recibo. Abrir el diálogo y los errores de acceso no modifican datos financieros.
+- `financialAccess=false` se conserva como contrato de esta fase; no es una
+  bandera que otorgue permisos. La API sigue verificando identidad, vigencia,
+  época, usuario activo y propiedad en cada operación.
+
+La evidencia local cubre proveedor OIDC ficticio firmado, cookies manipuladas,
+activación posterior al login sin vincular terceras identidades, navegador a
+390/1440 px, accesibilidad, cancelación de lecturas, respuestas tardías y ausencia
+de duplicación tras una respuesta perdida. Se compara también el documento
+financiero enviado con la copia local. No sustituye la prueba pendiente
+con Auth0 real, una identidad provisionada y un perfil en Neon development.
 
 ## Implementado y probado localmente
 
@@ -36,7 +69,8 @@ No se leen ni importan documentos del navegador o del almacén nativo.
 - `src/app/registryClient.ts` prepara operaciones explícitas y usa cookies del
   mismo origen. No importa almacenamiento local. Los conflictos son explícitos y
   una respuesta incierta exige reconciliar con el mismo identificador, sin retry
-  automático. Todavía no sustituye FinanceStore ni activa sincronización en UI.
+  automático. No sustituye FinanceStore; la UI de sincronización explícita ya
+  está conectada a este cliente.
 - `scripts/registryFullStack.integration.ts` prueba de extremo a extremo proveedor
   OIDC ficticio firmado, cookies, cliente web, API, libpq y PostgreSQL real local:
   aislamiento A/B, lectura/escritura, recibos, cierre y revocación por época.
@@ -100,8 +134,12 @@ deshabilitado, CSRF, campos de actor falsificados y cookie manipulada.
    identidad real provisionada. No hay envío ni sustitución automática.
 5. Revisar la política de cifrado y retención del documento financiero. Este
    candidato JSONB no implementa cifrado de aplicación ni borrado/retención.
-6. Probar el recorrido real completo y recuperación después de `002` antes de
-   cambiar `financialAccess=false`. Producción continúa bloqueada.
+6. Probar el recorrido real completo y recuperación después de `002`: login
+   vigente, asociación administrativa revisada a perfil vacío, nuevo login,
+   selección, envío explícito de una copia ficticia, lectura/recibo y logout.
+   Registrar destino, revisión y resultado sin credenciales ni datos personales.
+   La recuperación deshabilita la asociación sin borrar documentos. Producción
+   continúa bloqueada; no se activa cambiando `financialAccess=false`.
 
 No provisionar usuarios reales, cambiar grants ni activar el backend como
 consecuencia de una simple petición HTTP de inicio de sesión.

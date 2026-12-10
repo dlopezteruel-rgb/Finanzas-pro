@@ -101,6 +101,17 @@ test('Planificación personal: guardado automático, recuperación y compatibili
       await session.close();
     }
   });
+  await t.test('un gasto y un ingreso históricos con el mismo código conservan importes independientes', async () => {
+    const initial=fixture();initial.budgetPlans=[{monthYear:'2028-02',type:'GASTO',code:'old',plannedAmount:15},{monthYear:'2028-02',type:'INGRESO',code:'old',plannedAmount:40}];
+    const s=await setup(false,'dark',initial),{page}=s;
+    try{
+      await selectPlanningArea(page,'Gastos');const expense=editor(page).getByLabel(/^Previsto GASTO Partida histórica \d+$/);await expense.fill('25,50');await expense.press('Tab');await page.locator('.planning-save-state[data-save-state="saved"]').waitFor();
+      await page.reload();await nav(page,'Presupuestos');await editor(page).getByLabel('Mes de planificación').fill('2028-02');
+      await selectPlanningArea(page,'Ingresos');const income=editor(page).getByLabel(/^Previsto INGRESO Partida histórica \d+$/);assert.equal(Number(await income.inputValue()),40);await income.fill('50');await income.press('Tab');await page.locator('.planning-save-state[data-save-state="saved"]').waitFor();
+      await page.reload();await nav(page,'Presupuestos');await editor(page).getByLabel('Mes de planificación').fill('2028-02');await selectPlanningArea(page,'Gastos');assert.equal(Number((await expense.inputValue()).replace(',','.')),25.5);
+      const plans=(await saved(page)).budgetPlans.filter((p:any)=>p.monthYear==='2028-02'&&p.code==='old');assert.equal(plans.length,2);assert.equal(plans.find((p:any)=>p.type==='GASTO').plannedAmount,25.5);assert.equal(plans.find((p:any)=>p.type==='INGRESO').plannedAmount,50);
+    }finally{await s.close();}
+  });
   await t.test('conserva fotografías históricas sin crear nuevas aprobaciones',async()=>{
     const initial=fixture();const legacy=savePlanning(initial,'2028-02',[{type:'INGRESO',code:'i',amountCents:300000},{type:'GASTO',code:'g',amountCents:20000}],60000,planningScope(initial,'2028-02'),true);const photo=legacy.planningMonths![0].approval;const s=await setup(false,'dark',legacy);try{await editor(s.page).getByLabel('Previsto GASTO Comida ficticia',{exact:true}).fill('333');await savePersonalPlanning(s.page);assert.deepEqual((await saved(s.page)).planningMonths[0].approval,photo);assert.equal(await s.page.getByRole('button',{name:/aprobar|aprobación/i}).count(),0);}finally{await s.close()}
   });

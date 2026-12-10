@@ -3,7 +3,7 @@ import type { Messages } from './messages';
 export const pt = {
   "auth.title": "Acesso ao FinanZas Pro",
   "auth.description": "Inicie sessão na página segura do Auth0. Aqui não são pedidas palavras-passe.",
-  "auth.noFinancial": "O acesso autenticado ainda não permite abrir nem associar perfis financeiros. Os seus dados locais não serão migrados.",
+  "auth.noFinancial": "A sessão permite consultar os perfis ativados para a sua conta. Os dados locais não são enviados automaticamente.",
   "auth.linking": "Email, Google e Apple são identidades distintas. A associação de contas não está disponível.",
   "auth.login": "Iniciar sessão",
   "auth.signup": "Criar conta",
@@ -15,7 +15,7 @@ export const pt = {
   "auth.reauth": "Verificar novamente a minha identidade com {method}",
   "auth.emailMethod": "Email",
   "auth.session": "Sessão autenticada",
-  "auth.verified": "Email verificado. O acesso financeiro continua bloqueado.",
+  "auth.verified": "Email verificado.",
   "auth.verify": "Verifique o seu email através da mensagem do Auth0 e volte a iniciar sessão.",
   "auth.wait": "A verificar a sessão…",
   "auth.redirect": "A abrir a página segura…",

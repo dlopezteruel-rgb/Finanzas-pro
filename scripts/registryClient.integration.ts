@@ -22,6 +22,9 @@ assert.deepEqual(Object.keys(JSON.parse(body)).sort(),['document','expectedRevis
 assert.equal(JSON.parse(body).operationId,operation);
 status=409;await assert.rejects(client.write(profile,prepared),denied('CONFLICT'));
 status=401;await assert.rejects(client.profiles(),denied('SESSION_REQUIRED'));
+status=403;reply={error:'UNPROVISIONED'};await assert.rejects(client.profiles(),denied('UNPROVISIONED'));
+reply={error:'REQUEST_REJECTED'};await assert.rejects(client.profiles(),denied('REQUEST_REJECTED'));
+reply={unexpected:'SECRET_MUST_NOT_LEAK'};await assert.rejects(client.profiles(),denied('REQUEST_REJECTED'));
 status=200;fail=true;const previous=calls;await assert.rejects(client.write(profile,prepared),denied('UNKNOWN_OUTCOME'));assert.equal(calls,previous+1);
 fail=false;reply={revision:1,replayed:true};assert.deepEqual(await client.write(profile,prepared),reply);assert.equal(JSON.parse(body).operationId,operation);
 reply={revision:99,replayed:false};await assert.rejects(client.write(profile,prepared),denied('UNKNOWN_OUTCOME'));

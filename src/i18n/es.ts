@@ -15,7 +15,7 @@ import { p1 } from './es.p1';
 export const es = {
   "auth.title": "Acceso a FinanZas Pro",
   "auth.description": "Identifícate en la página segura de Auth0. Aquí no se solicitan contraseñas.",
-  "auth.noFinancial": "El acceso autenticado todavía no permite abrir ni asociar perfiles financieros. Tus datos locales no se migrarán.",
+  "auth.noFinancial": "La sesión permite consultar los perfiles activados para tu cuenta. Tus datos locales no se envían automáticamente.",
   "auth.linking": "Correo, Google y Apple se tratan como identidades distintas. La vinculación de cuentas no está disponible.",
   "auth.login": "Iniciar sesión",
   "auth.signup": "Crear cuenta",
@@ -27,7 +27,7 @@ export const es = {
   "auth.reauth": "Volver a verificar mi identidad con {method}",
   "auth.emailMethod": "Correo",
   "auth.session": "Sesión autenticada",
-  "auth.verified": "Correo verificado. El acceso financiero sigue bloqueado.",
+  "auth.verified": "Correo verificado.",
   "auth.verify": "Verifica tu correo mediante el mensaje de Auth0 y vuelve a iniciar sesión.",
   "auth.wait": "Comprobando la sesión…",
   "auth.redirect": "Abriendo la página segura…",
