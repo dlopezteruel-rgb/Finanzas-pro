@@ -72,9 +72,15 @@ function registryOperations(pool:RegistryPool,readOnly:boolean):ReadOnlyRegistry
   finally{c?.release(broken);}
  }
  async function owner(c:RegistryConnection,id:string){idValid(id);const r=await c.query("SELECT id FROM finanzas.profile WHERE id=$1 AND status='active' FOR SHARE",[id]);if(r.rowCount!==1)throw new RegistryFailure('RESOURCE_DENIED');}
+ // The pilot presents the version of the saved copy, which advances independently of profile metadata.
+ const profileListing=readOnly
+  ? `SELECT p.id,p.label,coalesce(d.revision,0) AS revision
+     FROM finanzas.profile p LEFT JOIN finanzas.financial_document d ON d.profile_id=p.id
+     WHERE p.status='active' ORDER BY p.id`
+  : "SELECT id,label,revision FROM finanzas.profile WHERE status='active' ORDER BY id";
  const reads:ReadOnlyRegistryBackend={
   sessionBinding:i=>transaction(i,undefined,async(_c,b)=>b),
-  profiles:s=>transaction(s,s,async c=>(await c.query("SELECT id,label,revision FROM finanzas.profile WHERE status='active' ORDER BY id")).rows.map(r=>({...r,revision:Number(r.revision)}))),
+  profiles:s=>transaction(s,s,async c=>(await c.query(profileListing)).rows.map(r=>({...r,revision:Number(r.revision)}))),
   read:(s,id)=>transaction(s,s,async c=>{await owner(c,id);const r=await c.query('SELECT revision,document FROM finanzas.financial_document WHERE profile_id=$1',[id]);return r.rowCount?{revision:Number(r.rows[0].revision),document:parseBackup(JSON.stringify(r.rows[0].document))}:{revision:0,document:null};}),
  };
  if(readOnly)return Object.freeze(reads);

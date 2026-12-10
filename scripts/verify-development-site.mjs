@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Run from the checkout that produced the deployed dist/. All requests are anonymous.
-export async function verifyDevelopmentSite(origin, dist = 'dist', request = fetch) {
+export async function verifyDevelopmentSite(origin, dist = 'dist', request = fetch, { railwayPilot = false } = {}) {
   const site = new URL(origin);
   if (site.protocol !== 'https:' || site.origin !== origin.replace(/\/$/, '')) {
     throw new Error('Provide an HTTPS origin without credentials, path, query or fragment.');
@@ -15,7 +15,7 @@ export async function verifyDevelopmentSite(origin, dist = 'dist', request = fet
       signal: AbortSignal.timeout(90_000),
     });
     const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
-    if (response.status !== status || !contentType.includes(mime)) {
+    if (response.status !== status || (contentType && !contentType.includes(mime))) {
       await response.body?.cancel();
       throw new Error(`${path}: unexpected HTTP status or content type (${response.status}).`);
     }
@@ -47,22 +47,33 @@ export async function verifyDevelopmentSite(origin, dist = 'dist', request = fet
     if (!response.headers.get('cache-control')?.toLowerCase().split(',').some(v => v.trim() === 'no-store')) {
       throw new Error(`${path}: missing no-store cache policy.`);
     }
-    return response.json();
+    return response;
   }
-  const session = await identity('/api/identity/session', 200);
+  const session = await (await identity('/api/identity/session', 200)).json();
   if (session?.status !== 'signed-out' || session.methods?.email !== true || session.financialAccess !== false) {
     throw new Error('The anonymous session does not match the development login configuration.');
   }
-  const profiles = await identity('/api/identity/registry/profiles', 401);
+  const profileResponse = await identity('/api/identity/registry/profiles', 401);
+  const profiles = await profileResponse.json();
   if (profiles?.error !== 'SESSION_REQUIRED') throw new Error('Expected the profiles API to require a session.');
+  if (railwayPilot) {
+    if (profileResponse.headers.get('x-finanzas-registry-mode') !== 'read-only') {
+      throw new Error('Expected the Railway pilot to advertise a read-only registry.');
+    }
+    await verifyBytes('/healthz', Buffer.alloc(0));
+  }
   return { origin: site.origin, indexSha256: createHash('sha256').update(index).digest('hex'),
-    entryAssetsVerified: assets.length, session: 'signed-out', profilesHttp: 401 };
+    entryAssetsVerified: assets.length, session: 'signed-out', profilesHttp: 401,
+    ...(railwayPilot ? { healthHttp: 200, registryMode: 'read-only' } : {}) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    if (process.argv.length !== 3) throw new Error('Usage: node scripts/verify-development-site.mjs https://your-development-host');
-    console.log(JSON.stringify(await verifyDevelopmentSite(process.argv[2]), null, 2));
+    const [origin, mode, ...extra] = process.argv.slice(2);
+    if (!origin || extra.length || (mode !== undefined && mode !== '--railway-pilot')) {
+      throw new Error('Usage: node scripts/verify-development-site.mjs https://your-development-host [--railway-pilot]');
+    }
+    console.log(JSON.stringify(await verifyDevelopmentSite(origin, 'dist', fetch, { railwayPilot: mode === '--railway-pilot' }), null, 2));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

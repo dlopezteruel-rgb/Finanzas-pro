@@ -362,7 +362,7 @@
     },
     {
       "file": "src/components/ProfileSync.tsx",
-      "line": 52,
+      "line": 53,
       "text": "—",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
@@ -1552,7 +1552,7 @@
     {
       "file": "src/components/ProfileSync.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "4d6120183f94396edc60a010e43c220f3a95e1bfa0a414b9102e0e4bc696fa05",
+      "sourceSha256": "1ee937d370253d5b83fb91ae81b438a809ce9f7401517db823984aa17eb84724",
       "counts": {
         "type-or-import": 9,
         "review": 8,
@@ -1561,8 +1561,8 @@
         "visible-text": 1
       },
       "visibleCandidateLines": [
-        25,
-        52
+        26,
+        53
       ],
       "presentationCalls": []
     },

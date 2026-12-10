@@ -44,7 +44,7 @@ function fixture(rls: boolean, owner = true) {
             assert.deepEqual(values, ['https://identity.invalid/', 'fictional-owner']);
             rows = [{user_id: ownerId, authorization_epoch: '1'}];
           } else if (sql === "SELECT set_config('finanzas.actor_id',$1,true)") {assert.deepEqual(values, [ownerId]); rows = [];}
-          else if (sql.startsWith('SELECT id,label,revision FROM finanzas.profile')) rows = [{id: profileId, label: 'Ficticio', revision: '2'}];
+          else if (sql.startsWith('SELECT p.id,p.label,coalesce(d.revision,0)')) rows = [{id: profileId, label: 'Ficticio', revision: '0'}];
           else if (sql.startsWith('SELECT id FROM finanzas.profile')) {assert.deepEqual(values, [profileId]); rows = owner ? [{id: profileId}] : [];}
           else if (sql.startsWith('SELECT revision,document FROM finanzas.financial_document')) {assert.deepEqual(values, [profileId]); rows = [];}
           else throw Error('Unexpected registry query');
@@ -63,7 +63,7 @@ test('Railway exposes session, profiles and document reading with runtime and RL
   assert.deepEqual(Object.keys(backend).sort(), ['profiles', 'read', 'sessionBinding']);
   const actor = session();
   assert.deepEqual(await backend.sessionBinding(actor), {userId: ownerId, authorizationEpoch: 1});
-  assert.deepEqual(await backend.profiles(actor), [{id: profileId, label: 'Ficticio', revision: 2}]);
+  assert.deepEqual(await backend.profiles(actor), [{id: profileId, label: 'Ficticio', revision: 0}]);
   assert.deepEqual(await backend.read(actor, profileId), {revision: 0, document: null});
   assert.equal(queries.filter(sql => sql.includes('row_security_active')).length, 3);
   assert.equal(queries.filter(sql => sql === 'COMMIT').length, 3);

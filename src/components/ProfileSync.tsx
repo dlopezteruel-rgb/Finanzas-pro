@@ -14,6 +14,7 @@ export function ProfileSync({snapshot,onRestore,compact=false}:{snapshot:()=>Pro
  const [profiles,setProfiles]=useState<FinancialProfile[]>([]),[selected,setSelected]=useState(''),[revision,setRevision]=useState<number|null>(null);
  const selectedProfile=profiles.find(profile=>profile.id===selected);
  const readOnly=selectedProfile?.readOnly===true;
+ const documentRevision=revision??(readOnly?selectedProfile.revision:null);
  const [prepared,setPrepared]=useState<PreparedDocumentWrite|null>(null),[pending,setPending]=useState(false);
  const lock=useRef(false),client=useRef(createRegistryClient(paths.home));
  const listing=useRef<AbortController|null>(null),launchProfiles=useRef<boolean|null>(null);
@@ -50,7 +51,7 @@ export function ProfileSync({snapshot,onRestore,compact=false}:{snapshot:()=>Pro
    {!profiles.some(profile=>profile.readOnly)&&<p>{m[8]}</p>}
    <button className="button-secondary" disabled={busy||loading} onClick={()=>void loadProfiles()}>{m[1]}</button>
    {profiles.length>0&&<label className="block">{m[2]}<select className="w-full" value={selected} disabled={busy} onChange={e=>choose(e.target.value)}><option value="">—</option>{profiles.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
-   {(revision!==null||selectedProfile)&&<p>{m[18]} {formatNumber(revision??selectedProfile!.revision)}</p>}
+   {documentRevision!==null&&<p>{m[18]} {formatNumber(documentRevision)}</p>}
    {selected&&<div className="flex flex-wrap gap-3">
     {!readOnly&&<button className="button-secondary" disabled={busy||pending} onClick={()=>void run(async()=>{const remote=await client.current.read(selected);setRevision(remote.revision);setPrepared(prepareDocumentWrite(parseBackup(await snapshot()),remote.revision));setNotice(10);})}>{m[3]}</button>}
     {!readOnly&&prepared&&<button className="button-primary" disabled={busy||pending} onClick={()=>void run(async()=>{if(!navigator.locks)throw Error('SYNC_LOCK_UNAVAILABLE');const result=await navigator.locks.request('finanzas-sync:'+selected,()=>sync().upload(selected,prepared));setRevision(result.revision);setPrepared(null);setNotice(11);})}>{m[4]}</button>}
