@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {mkdir,writeFile} from 'node:fs/promises';
 import {startLab} from './postgres/lab';
 import {fixtureClients} from './neon/localClient';
 import {sqlFile,migrationPlan} from '../server/neon/plans';
@@ -8,6 +9,7 @@ import {prepareProfileActivation,developmentIssuer} from '../server/registry/act
 import {createLocalRegistry} from '../server/registry/service';
 import {NeonFailure} from '../server/neon/approval';
 import {makeBackup} from '../src/utils/backup';
+import {executeProfileActivation,activationObservation,classifyActivation,activationSchemaObservation,schemaObservationHash} from '../server/registry/activationExecutor';
 const identity={issuer:developmentIssuer,subject:'auth0|FICTIONAL_ACTIVATION',emailVerified:true,expiresAtMs:Date.now()+120000};
 for(const patch of [{issuer:'https://other.invalid/'},{emailVerified:false},{expiresAtMs:0},{subject:"auth0|';DROP"}])assert.throws(()=>prepareProfileActivation({...identity,...patch}));
 const expiringIdentity={...identity,subject:'auth0|FICTIONAL_EXPIRED_PLAN',expiresAtMs:Date.now()+5000};
@@ -19,6 +21,8 @@ try{
  const {query}=await fixtureClients(lab),admin=query('admin');await admin(await sqlFile('bootstrap'));
  await admin(`ALTER ROLE finanzas_migrator LOGIN PASSWORD '${lab.config.connections.migrator.password}';ALTER ROLE finanzas_runtime LOGIN PASSWORD '${lab.config.connections.runtime.password}';`);
  const migrator=query('migrator');await migrator(await migrationPlan());await migrator(await financialMigrationPlan());
+ const schemaObservation=await migrator(activationSchemaObservation),schemaHash=schemaObservationHash(schemaObservation);
+ await mkdir('ci-artifacts/neon',{recursive:true});await writeFile('ci-artifacts/neon/activation-schema-reference.json',JSON.stringify({fixtureOnly:true,createdAt:new Date().toISOString(),schemaHash,schemaObservation},null,2)+'\n');
  await new Promise(resolve=>setTimeout(resolve,Math.max(0,expiringIdentity.expiresAtMs-Date.now()+25)));
  await assert.rejects(migrator(expiredPlan.sql),deniedWith('PFA01'));
  assert.equal((await migrator('SELECT count(*) FROM finanzas.app_user;')).trim(),'0');
@@ -46,5 +50,38 @@ try{
  assert.deepEqual(JSON.parse((await migrator(`SELECT document FROM finanzas.financial_document WHERE profile_id='${plan.profileId}';`)).trim()),document);
  assert.equal((await migrator(`SELECT count(*) FROM finanzas.operation_receipt WHERE operation_id='${operationId}' AND profile_id='${plan.profileId}';`)).trim(),'1');
  await assert.rejects(migrator(plan.sql),deniedWith('PFA02'));
+ const witnessed={...identity,subject:'auth0|FICTIONAL_EXECUTOR',expiresAtMs:Date.now()+120000,sessionReference:randomUUID()};
+ const executed={...prepareProfileActivation(witnessed),identity:witnessed},journal:any[]=[];
+ let submitted=0;
+ const lostResponse=async(sql:string)=>{const result=await migrator(sql);if(sql===executed.sql){submitted++;throw Error('SIMULATED_LOST_RESPONSE');}return result;};
+ const confirmed=await executeProfileActivation(executed,lostResponse,async()=>witnessed,async e=>{journal.push(e);},schemaHash);
+ assert.equal(confirmed.confirmed,true);assert.equal(confirmed.acknowledged,false);assert.equal(submitted,1);
+ assert.equal(classifyActivation(await migrator(activationObservation(executed))),'confirmed');
+ assert.equal(journal.at(-1).state,'confirmed');
+ await assert.rejects(executeProfileActivation(executed,migrator,async()=>witnessed,async()=>{},schemaHash),/ACTIVATION_ALREADY_PRESENT_OR_CONFLICT/);
+ const changing={...witnessed,subject:'auth0|FICTIONAL_CHANGED_SESSION'},changedPlan={...prepareProfileActivation(changing),identity:changing};
+ let observed=0,writes=0;
+ await assert.rejects(executeProfileActivation(changedPlan,async sql=>{if(sql===changedPlan.sql)writes++;return migrator(sql);},async()=>++observed===1?changing:{...changing,sessionReference:randomUUID()},async()=>{},schemaHash),/LIVE_IDENTITY_CHANGED/);
+ assert.equal(writes,0);assert.equal(classifyActivation(await migrator(activationObservation(changedPlan))),'absent');
+ const uncertainIdentity={...witnessed,subject:'auth0|FICTIONAL_UNCERTAIN'},uncertain={...prepareProfileActivation(uncertainIdentity),identity:uncertainIdentity};
+ let unavailableAfterWrite=false;const uncertainJournal:any[]=[];
+ await assert.rejects(executeProfileActivation(uncertain,async sql=>{if(unavailableAfterWrite)throw Error('SIMULATED_NETWORK_FAILURE');const result=await migrator(sql);if(sql===uncertain.sql){unavailableAfterWrite=true;throw Error('SIMULATED_LOST_COMMIT');}return result;},async()=>uncertainIdentity,async e=>{uncertainJournal.push(e);},schemaHash),/ACTIVATION_RESULT_UNKNOWN/);
+ assert.equal(uncertainJournal.at(-1).state,'unresolved');assert.equal(classifyActivation(await migrator(activationObservation(uncertain))),'confirmed');
+ assert.equal(classifyActivation('{}'),'unresolved');
+ const pendingIdentity={...witnessed,subject:'auth0|FICTIONAL_DELAYED_WRITER'},pendingPlan={...prepareProfileActivation(pendingIdentity),identity:pendingIdentity};
+ let delayedSql='',attempts=0;const delayedJournal:any[]=[];
+ await assert.rejects(executeProfileActivation(pendingPlan,async sql=>{if(sql===pendingPlan.sql){attempts++;delayedSql=sql;throw Error('WRITER_STILL_PENDING');}return migrator(sql);},async()=>pendingIdentity,async e=>{delayedJournal.push(e);},schemaHash),/ACTIVATION_RESULT_UNKNOWN/);
+ assert.equal(attempts,1);assert.equal(delayedJournal.at(-1).state,'unresolved');
+ await migrator(delayedSql); // The original submission completes after the observer saw no rows.
+ assert.equal(classifyActivation(await migrator(activationObservation(pendingPlan))),'confirmed');
+ assert.equal(attempts,1);
+ const executedBinding=await backend.sessionBinding(witnessed);assert.ok(executedBinding);
+ await backend.write({...witnessed,...executedBinding},executed.profileId,{operationId:randomUUID(),expectedRevision:0,document});
+ const afterSync=await migrator(activationObservation(executed));
+ assert.equal(classifyActivation(afterSync),'confirmed');assert.equal(JSON.parse(afterSync.trim()).documents,1);
+ await migrator('ALTER POLICY owner_document ON finanzas.financial_document USING (true);');
+ await assert.rejects(executeProfileActivation(changedPlan,migrator,async()=>changing,async()=>{},schemaHash),/ACTIVATION_SCHEMA_DRIFT/);
+ // Last test deliberately leaves only the disposable local schema altered.
+ console.log(JSON.stringify({executorChecks:['lost commit response reconciled without a second write','existing association refuses re-execution','changed live session prevents mutation','uncertain commit preserves original identifiers for read-only reconciliation','malformed observations fail closed','delayed original writer remains unresolved until it completes','activation remains confirmed after fictional document sync','effective policy drift blocks activation'],passed:true}));
  console.log(JSON.stringify({passed:true,checks:['verified issuer email and freshness required','SQL refuses an expired prepared identity before writing','idempotent explicit activation','conflicting identity never relinked with exact rejection code','no automatic financial import','recovery refuses additional profiles atomically','recovery refuses additional identities atomically','recovery denies an existing runtime session','recovery preserves document and receipt','recovery idempotent','disabled activation not silently revived'],remoteOperations:0}));
 }finally{await backend?.close();await lab.stop();}

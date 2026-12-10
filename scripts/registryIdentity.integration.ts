@@ -27,7 +27,8 @@ const backend:RegistryBackend={
  receipt:async()=>null,read:async()=>({revision:0,document:null}),write:async()=>({revision:1,replayed:false})
 };
 const app=express(),server=await new Promise<ReturnType<typeof app.listen>>(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));}),origin='http://127.0.0.1:'+(server.address()as any).port;
-app.use(createIdentityRouter(readAuthConfig({AUTH0_ENABLED:'true',AUTH0_DEVELOPMENT_APPROVED:'true',AUTH0_BASE_URL:origin,AUTH0_ISSUER_BASE_URL:issuer,AUTH0_CLIENT_ID:clientID,AUTH0_CLIENT_SECRET:'FICTIONAL_SECRET_ONLY',AUTH0_SESSION_SECRET:'a'.repeat(64),AUTH0_EMAIL_CONNECTION:'fixture-email'}),transport,backend));
+const witnessed:any[]=[],revoked:string[]=[];
+app.use(createIdentityRouter(readAuthConfig({AUTH0_ENABLED:'true',AUTH0_DEVELOPMENT_APPROVED:'true',AUTH0_BASE_URL:origin,AUTH0_ISSUER_BASE_URL:issuer,AUTH0_CLIENT_ID:clientID,AUTH0_CLIENT_SECRET:'FICTIONAL_SECRET_ONLY',AUTH0_SESSION_SECRET:'a'.repeat(64),AUTH0_EMAIL_CONNECTION:'fixture-email'}),transport,backend,{verified:s=>{witnessed.push(s);},revoked:r=>{revoked.push(r);}}));
 const cookies=new Map<string,string>();
 async function request(path:string,options:RequestInit={}){
  const headers=new Headers(options.headers);headers.set('cookie',[...cookies].map(([k,v])=>k+'='+v).join('; '));
@@ -43,12 +44,18 @@ async function login(){
 try{
  assert.equal((await request('/api/identity/registry/profiles',{headers:{'x-user-id':userId}})).status,401);assert.equal(calls,0);checks.push('browser-supplied actor cannot authenticate');
  await login();
+ assert.equal(witnessed.length,0); // Callback is not evidence that the browser presented its session cookie.
  const session=await(await request('/api/identity/session')).json();assert.equal(session.status,'authenticated');assert.equal(session.financialAccess,false);
+ assert.equal(witnessed.at(-1).subject,subject);assert.equal(witnessed.at(-1).sessionReference,session.session.sessionReference);assert.equal(witnessed.at(-1).emailVerified,true);
  const r=await request('/api/identity/registry/profiles');assert.equal(r.status,200);assert.equal(calls,1);assert.equal(r.headers.get('cache-control'),'no-store');checks.push('signed OIDC callback binds internal user and epoch to server cookie');
  const cookie=[...cookies.entries()].find(([k])=>k==='finanzasAuth');assert.ok(cookie);const original=cookie[1];cookies.set(cookie[0],original.slice(0,-5)+'XXXXX');
  assert.equal((await request('/api/identity/registry/profiles')).status,401);assert.equal(calls,1);checks.push('tampered session cookie rejected before registry');
  cookies.clear();subject='unprovisioned-user';await login();const unprovisioned=await request('/api/identity/registry/profiles');assert.equal(unprovisioned.status,403);assert.equal((await unprovisioned.json()).error,'UNPROVISIONED');assert.equal(calls,1);checks.push('authenticated but unprovisioned subject is distinguished from a missing session');
  bindings.set('unprovisioned-user',randomUUID());assert.equal((await request('/api/identity/registry/profiles')).status,403);assert.equal(calls,1);await login();assert.equal((await request('/api/identity/registry/profiles')).status,200);assert.equal(calls,2);checks.push('activation after login requires a fresh verified session before profile access');
  cookies.clear();subject='third-unprovisioned-user';await login();assert.equal((await request('/api/identity/registry/profiles')).status,403);assert.equal(calls,2);checks.push('activating one identity does not bind a third identity');
+ await request('/api/identity/session');
+ const lastReference=witnessed.at(-1).sessionReference;
+ const logout=await request('/api/identity/logout',{method:'POST',headers:{origin,'content-type':'application/x-www-form-urlencoded'},body:''});assert.equal(logout.status,302);assert.ok(revoked.includes(lastReference));
+ assert.equal((await(await request('/api/identity/session')).json()).status,'signed-out');checks.push('local operator witness observes only verified server identity and revokes on logout');
  await mkdir('ci-artifacts/registry',{recursive:true});await writeFile('ci-artifacts/registry/identity-integration.json',JSON.stringify({passed:true,checks,fixtureProvider:true,realAuth0SessionTested:false},null,2)+'\n');console.log(JSON.stringify({passed:true,checks}));
 }finally{await new Promise<void>(r=>server.close(()=>r()));}
