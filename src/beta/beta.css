@@ -1,0 +1,56 @@
+.finance-app .beta-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--app-gutter, 16px);
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.beta-notice > strong { color: var(--brand-ink); }
+.beta-notice > span { flex: 1; padding-block: 4px; }
+.beta-notice :is(a, button) {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  min-width: 34px;
+  font-weight: 600;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+  padding-inline: 8px;
+}
+.beta-notice :is(a, button):hover { background: var(--surface); }
+.beta-feedback {
+  display: grid;
+  gap: 12px;
+  width: min(440px, 100%);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.beta-feedback h2 { font-size: 18px; font-weight: 650; }
+.beta-feedback textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  font-size: 16px;
+  border-radius: 8px;
+  padding: 10px;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--field-line);
+}
+.beta-feedback :is(p, [role=status]) { color: var(--muted); font-size: 14px; }
+.beta-feedback button:disabled { opacity: .6; cursor: default; }
+@media (max-width: 660px) {
+  .finance-app .beta-notice { gap: 4px; padding-inline: 10px; }
+  .beta-notice :is(a, button) { min-width: 44px; min-height: 44px; }
+  .beta-notice :is(a, button) span { display: none; }
+}

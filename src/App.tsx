@@ -106,11 +106,14 @@ const DEMO_DATA: FinanceData = {
 };
 
 
-export default function App() {
+type SessionPreview = { sample: FinanceData; notice: React.ReactNode };
+
+export default function App({ preview }: { preview?: SessionPreview } = {}) {
   const platform=usePlatformServices(),exportPending=useRef(false);
+  const defaults = preview?.sample ?? DEMO_DATA;
   const { t: uiText , formatMoney: formatCurrency , formatCents,formatNumber,formatDate,language } = useI18n();
   const { t,pendingLanguage } = useI18n();
-  const { data, update, mutate, restore, conflict, capabilityError, loadError, saveError,loading,loadingPhase,persistenceKind,persistencePhase,persistenceRevision,readRecoveryCopies,exportJSON,exportForensic,reconcile } = useFinanceData(DEMO_DATA);
+  const { data, update, mutate, restore, conflict, capabilityError, loadError, saveError,loading,loadingPhase,persistenceKind,persistencePhase,persistenceRevision,readRecoveryCopies,exportJSON,exportForensic,reconcile } = useFinanceData(defaults);
   const downloadJSON=async(content:string,filename:string)=>{
     if(exportPending.current)return;exportPending.current=true;
     try{await platform.exportText(content,filename,'application/json',uiText('native.exportTitle'));}
@@ -553,7 +556,7 @@ export default function App() {
     setDataError('');
     guardPlanning(() => setRestoration({ backup, label }));
   };
-  const handleResetDemo = () => prepareRestoration(makeBackup({ ...DEMO_DATA, theme }), 'Restablecer datos de demostración');
+  const handleResetDemo = () => prepareRestoration(makeBackup({ ...defaults, theme }), 'Restablecer datos de demostración');
 
   const handleExportJSON = async() => {try{downloadJSON(await exportJSON(), `finanzas_pro_backup_${new Date().toISOString().slice(0, 10)}.json`);}catch(error){setDataError(error instanceof Error?error.message:'WEB_UNAVAILABLE');}};
   const handleImportJSON = async () => {
@@ -612,15 +615,15 @@ export default function App() {
     <CatalogNamesProvider value={data}><div data-sidebar-collapsed={sidebarCollapsed} className="finance-app min-h-screen bg-[#0c0f17] text-slate-100 flex flex-col font-sans selection:bg-sky-500/30 selection:text-sky-200">
       <a className="skip-link" href="#app-content">{uiText("app.ir_al_contenido")}</a>
       {/* Hidden File Input for JSON import */}
-      <input
+      {platform.canImport && <input
         type="file"
         ref={fileInputRef}
         onChange={handleFileChange}
         accept=".json"
         className="hidden"
-      />
+      />}
 
-      {/* Revolut Top Header with Theme Switcher & Actions */}
+      {preview?.notice}
       <Header
         help={<ContextHelp screen={activeTab} planning={budgetTab==='planning'}/> }
         profileSync={!platform.prototype&&<ProfileSync compact snapshot={exportJSON} onRestore={prepareRestoration}/>}
@@ -631,9 +634,9 @@ export default function App() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onOpenNewTransaction={() => handleOpenNewTransaction()}
-        onExportJSON={handleExportJSON}
-        onImportJSON={handleImportJSON}
-        onOpenRecovery={() => setShowRecovery(true)}
+        onExportJSON={preview ? undefined : handleExportJSON}
+        onImportJSON={preview ? undefined : handleImportJSON}
+        onOpenRecovery={preview ? undefined : () => setShowRecovery(true)}
         onResetDemo={() => guardPlanning(handleResetDemo)}
         onClearAllData={() => guardPlanning(handleOpenClearModal)}
       />

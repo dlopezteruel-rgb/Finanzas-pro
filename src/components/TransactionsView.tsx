@@ -174,7 +174,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           <input
             type="text"
             aria-label={uiText("transactions.buscar_movimientos")}
-            placeholder={uiText("transactions.buscar_por_concepto_partida_v_001_cartera")}
+            placeholder={uiText("transactions.buscar_movimientos")}
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             className="w-full bg-[#141926] border border-white/[0.08] focus:border-sky-500 rounded-2xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none"

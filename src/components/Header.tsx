@@ -16,9 +16,9 @@ interface HeaderProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onOpenNewTransaction: () => void;
-  onExportJSON: () => void;
-  onImportJSON: () => void;
-  onOpenRecovery: () => void;
+  onExportJSON?: () => void;
+  onImportJSON?: () => void;
+  onOpenRecovery?: () => void;
   onResetDemo: () => void;
   onClearAllData: () => void;
 }
@@ -112,7 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => setShowMenu(false)}
                 />
                 <div id="options-panel" ref={menuPanel} role="region" aria-label={t('options.title')} className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto bg-[#161c2b] border border-white/10 rounded-2xl p-1.5 shadow-2xl z-50 text-xs animate-fadeIn">
-                  <button
+                  {onExportJSON && <button
                     onClick={() => {
                       onExportJSON();
                       setShowMenu(false);
@@ -121,9 +121,9 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <Download className="w-3.5 h-3.5 text-sky-400" />
                     <span>{t('options.export')}</span>
-                  </button>
+                  </button>}
 
-                  <button
+                  {onImportJSON && <button
                     onClick={() => {
                       onImportJSON();
                       setShowMenu(false);
@@ -132,13 +132,13 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <Upload className="w-3.5 h-3.5 text-indigo-400" />
                     <span>{t('options.import')}</span>
-                  </button>
+                  </button>}
 
-                  <button onClick={() => { onOpenRecovery(); setShowMenu(false); }} className="w-full text-left px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10 flex items-center gap-2 cursor-pointer">
+                  {onOpenRecovery && <button onClick={() => { onOpenRecovery(); setShowMenu(false); }} className="w-full text-left px-3 py-2 rounded-xl text-slate-200 hover:bg-white/10 flex items-center gap-2 cursor-pointer">
                     <Download className="w-3.5 h-3.5 text-sky-400" />
                     <span>{t('options.recovery')}</span>
-                  </button>
-                  <div className="my-1 border-t border-white/[0.06]" />
+                  </button>}
+                  {(onExportJSON || onImportJSON || onOpenRecovery) && <div className="my-1 border-t border-white/[0.06]" />}
 
                   <button
                     onClick={() => {

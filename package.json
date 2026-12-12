@@ -7,6 +7,8 @@
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
     "build": "vite build",
+    "build:beta": "node scripts/buildBeta.mjs",
+    "test:beta": "npm run build:beta && node --import tsx --test scripts/beta.browser.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
