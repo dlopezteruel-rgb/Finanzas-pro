@@ -3,11 +3,11 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1293,
-    "review": 3819,
+    "type-or-import": 1296,
+    "review": 3826,
     "attribute-internal": 2221,
     "translation-key": 1491,
-    "ui-message-candidate": 404,
+    "ui-message-candidate": 405,
     "visible-attribute": 25,
     "visible-text": 70
   },
@@ -600,17 +600,18 @@
     {
       "file": "server.ts",
       "policy": "API and prompts protected; localize owned presentation at the UI boundary only",
-      "sourceSha256": "3a108f7ca44e4f4d21b1170c904c4193a335805058c53b0a080f01c1345e09ae",
+      "sourceSha256": "fcdc88f879fc063401be640dab2e36768efd4a8c60257b0ad8da14dfba141280",
       "counts": {
-        "type-or-import": 14,
-        "review": 19,
-        "ui-message-candidate": 4
+        "type-or-import": 15,
+        "review": 26,
+        "ui-message-candidate": 5
       },
       "visibleCandidateLines": [
-        50,
-        52,
         57,
-        64
+        59,
+        64,
+        71,
+        135
       ],
       "presentationCalls": []
     },
@@ -2443,9 +2444,9 @@
     {
       "file": "src/tests.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "5b7614c0bbc9c9ecf0db49fbbe7275d519601d21f58fb2c73950010d488727cb",
+      "sourceSha256": "d433acb53446bdd45ca81d915c4faa14831ce93e70ef053c928f91ea96bc16a9",
       "counts": {
-        "type-or-import": 61
+        "type-or-import": 63
       },
       "visibleCandidateLines": [],
       "presentationCalls": []

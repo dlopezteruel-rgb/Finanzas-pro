@@ -12,6 +12,7 @@ import {parseFinancialInput} from './src/utils/parser';
 import {classificationCatalog} from './src/utils/budgetCatalog';
 import {makeBackup,parseBackup,isISODate} from './src/utils/backup';
 import { applicationPaths } from './config/appPaths';
+import {readMobilePreview,mobilePreviewBoundary} from './server/mobilePreview';
 
 dotenv.config();
 
@@ -22,6 +23,12 @@ const app = express();
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 const paths = applicationPaths(process.env.APP_BASE_PATH);
+const mobilePreview=readMobilePreview(process.env);
+if(mobilePreview){
+  app.set('trust proxy','loopback');
+  app.disable('x-powered-by');
+  app.use(mobilePreviewBoundary(mobilePreview));
+}
 
 const registry=await configuredApplicationRegistry(process.env);
 app.use(createIdentityRouter(readAuthConfig(process.env),undefined,registry));
@@ -109,7 +116,7 @@ Pregunta o petición del usuario: "${message}"
 
 async function start() {
   const httpServer = createHttpServer(app);
-  if (!isProduction) {
+  if (!isProduction && !mobilePreview) {
     const vite = await createViteServer({
       server: { middlewareMode: true, ws: { server: httpServer } },
       appType: 'spa',
@@ -118,11 +125,18 @@ async function start() {
   } else {
     app.use(paths.home, express.static(path.join(__dirname, 'dist')));
     app.get(`${paths.home}*`, (_req, res) => {
+      if(mobilePreview&&!['/','/app','/app/','/access','/access/'].includes(_req.path))return res.sendStatus(404);
       res.sendFile(path.join(__dirname, 'dist', 'index.html'));
     });
   }
 
-  httpServer.listen(PORT, isProduction ? '0.0.0.0' : 'localhost', () => {
+  if(mobilePreview){
+    app.use((_error:unknown,_req:Request,res:Response,_next:express.NextFunction)=>{
+      res.status(400).json({error:'REQUEST_REJECTED'});
+    });
+  }
+
+  httpServer.listen(PORT, mobilePreview?.bind ?? (isProduction ? '0.0.0.0' : 'localhost'), () => {
     console.log(`FinanZas Pro running on http://localhost:${PORT}`);
   });
 }
