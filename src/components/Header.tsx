@@ -20,6 +20,7 @@ interface HeaderProps {
   onImportJSON?: () => void;
   onOpenRecovery?: () => void;
   onResetDemo: () => void;
+ resetLabel?: string;
   onClearAllData: () => void;
 }
 
@@ -37,6 +38,7 @@ export const Header: React.FC<HeaderProps> = ({
   onImportJSON,
   onOpenRecovery,
   onResetDemo,
+  resetLabel,
   onClearAllData,
 }) => {
   const { t } = useI18n();
@@ -148,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full text-left px-3 py-2 rounded-xl text-amber-400 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{t('options.demo')}</span>
+                    <span>{resetLabel ?? t('options.demo')}</span>
                   </button>
 
                   <button

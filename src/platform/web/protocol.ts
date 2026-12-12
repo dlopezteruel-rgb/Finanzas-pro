@@ -34,6 +34,7 @@ export interface WebDriver {
 export type AsyncExclusive=<T>(work:()=>Promise<T>)=>Promise<T>;
 export interface WebFinanceController {
  readonly data:FinanceData;
+ readonly hasSnapshot:boolean;
  readonly phase:WebPhase;
  readonly problem:string;
  mutate(transform:import('../../utils/financeStore').FinanceMutation):Promise<FinanceData>;

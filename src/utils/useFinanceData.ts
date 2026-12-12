@@ -59,7 +59,8 @@ export function useFinanceData(defaults:FinanceData){
  async function restore(next:RestorationInput){if(!store)throw Error(loadError||'WEB_UNAVAILABLE');try{const confirmed=await store.restore(next);if(mounted.current){setData(confirmed);setSaveError('');}}catch(error){reportError(error);throw error;}}
  const exportForensic=initial.kind==='web'?async()=>
   (await import('../platform/web/forensic')).exportWebForensic(binding.getStorage):undefined;
- return {data,update,mutate,restore,conflict,capabilityError,loadError,saveError,loading,loadingPhase,persistenceKind:initial.kind,persistencePhase,persistenceRevision,
+ const needsSetup=!!store&&'hasSnapshot' in store&&!store.hasSnapshot;
+ return {data,needsSetup,update,mutate,restore,conflict,capabilityError,loadError,saveError,loading,loadingPhase,persistenceKind:initial.kind,persistencePhase,persistenceRevision,
   financeStorage:binding.getStorage,
   readRecoveryCopies:()=>controller?controller.recoveryCopies():Promise.resolve(recoveryCopies(binding.getStorage())),
   exportJSON:()=>controller?controller.exportJSON():Promise.resolve(JSON.stringify(makeBackup(data),null,2)),

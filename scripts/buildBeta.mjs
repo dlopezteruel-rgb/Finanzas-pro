@@ -59,6 +59,7 @@ const html = `<!doctype html>
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Organiza tus cuentas, movimientos y presupuestos. Guarda tus cambios en este navegador y descarga copias de seguridad.">
   <link rel="icon" href="data:,">
   <title>FinanZas · Beta</title>
   <style>${css}</style>

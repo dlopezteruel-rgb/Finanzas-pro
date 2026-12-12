@@ -106,14 +106,23 @@ const DEMO_DATA: FinanceData = {
 };
 
 
-type SessionPreview = { sample: FinanceData; notice: React.ReactNode };
+type LocalBeta = {
+  empty: FinanceData;
+  Welcome: typeof import('./beta/Welcome').Welcome;
+  Notice: typeof import('./beta/BetaNotice').BetaNotice;
+  setupMessages: typeof import('./beta/Welcome').setupMessages;
+};
 
-export default function App({ preview }: { preview?: SessionPreview } = {}) {
+export default function App({ beta }: { beta?: LocalBeta } = {}) {
   const platform=usePlatformServices(),exportPending=useRef(false);
-  const defaults = preview?.sample ?? DEMO_DATA;
+  const defaults = beta?.empty ?? DEMO_DATA;
+  const [restart,setRestart] = useState(false);
+  const [starting,setStarting] = useState(false);
+  const startingRef = useRef(false);
   const { t: uiText , formatMoney: formatCurrency , formatCents,formatNumber,formatDate,language } = useI18n();
   const { t,pendingLanguage } = useI18n();
-  const { data, update, mutate, restore, conflict, capabilityError, loadError, saveError,loading,loadingPhase,persistenceKind,persistencePhase,persistenceRevision,readRecoveryCopies,exportJSON,exportForensic,reconcile } = useFinanceData(defaults);
+  const { data, needsSetup, update, mutate, restore, conflict, capabilityError, loadError, saveError,loading,loadingPhase,persistenceKind,persistencePhase,persistenceRevision,readRecoveryCopies,exportJSON,exportForensic,reconcile } = useFinanceData(defaults);
+  const writing = starting || persistencePhase === 'saving' || persistencePhase === 'checking';
   const downloadJSON=async(content:string,filename:string)=>{
     if(exportPending.current)return;exportPending.current=true;
     try{await platform.exportText(content,filename,'application/json',uiText('native.exportTitle'));}
@@ -197,11 +206,11 @@ export default function App({ preview }: { preview?: SessionPreview } = {}) {
   // Leaving /app is a document navigation; retain the existing draft protection.
   useEffect(() => {
     const beforeLeave = (event: BeforeUnloadEvent) => {
-      if (planningState.current.dirty || planningState.current.saving) { event.preventDefault(); event.returnValue = ''; }
+      if (planningState.current.dirty || planningState.current.saving || writing) { event.preventDefault(); event.returnValue = ''; }
     };
     window.addEventListener('beforeunload', beforeLeave);
     return () => window.removeEventListener('beforeunload', beforeLeave);
-  }, []);
+  }, [writing]);
   const changeMonth = (month: string) => { if (month !== currentMonthYear) guardPlanning(() => { setFocusedTransactionId(null); setFocusedOccurrenceId(null); setCurrentMonthYear(month); }); };
   const changeTab = (tab: NavTab) => { if (tab !== activeTab) guardPlanning(() => { planningState.current = { dirty: false, saving: false }; setFocusedTransactionId(null); setFocusedOccurrenceId(null); if(tab==='budgets')setBudgetTab('catalog'); setActiveTab(tab); }); };
   // Navigate to the exact registered movement without invoking its editor.
@@ -591,7 +600,12 @@ export default function App({ preview }: { preview?: SessionPreview } = {}) {
     try {
       if (await restorationGuard.current?.confirm(restoration.backup)) {
         setRestoration(null);
-        setDataNotice('Datos sustituidos. La copia anterior está disponible en «Copias de recuperación».');
+        if (beta && (restart || needsSetup)) {
+          setRestart(false);
+          setActiveTab('dashboard');
+          setCurrentMonthYear(currentMonth());
+        }
+        if (!needsSetup) setDataNotice('Datos sustituidos. La copia anterior está disponible en «Copias de recuperación».');
       }
     } catch(error) {
       if(error instanceof Error&&error.message.startsWith('WEB_')&&error.message!=='WEB_NOT_COMMITTED')setDataError(error.message);else setDataError('No se pudo guardar la copia de recuperación o los datos nuevos. No se ha aplicado la sustitución. Comprueba el espacio disponible y si los datos cambiaron en otra pestaña.');
@@ -611,22 +625,47 @@ export default function App({ preview }: { preview?: SessionPreview } = {}) {
     <a href={paths.home}>{t('recovery.back')}</a>
   </main>;
 
+  const backupInput = platform.canImport && <input type="file" ref={fileInputRef} onChange={handleFileChange} accept=".json" className="hidden" />;
+  const restoreDialog = restoration && <RestorationModal backup={restoration.backup} label={restoration.label} onCancel={cancelRestoration} onConfirm={confirmRestoration} busy={restoring} error={dataError} onDismissError={() => setDataError('')} />;
+
+  if (beta && (needsSetup || restart || starting)) {
+    const blocked = conflict || (!writing && persistencePhase !== 'ready');
+    const start = async (choice: FinanceData) => {
+      if (startingRef.current || restoration || blocked || writing) return;
+      ++importRequest.current;
+      setDataError('');
+      if (!needsSetup) {
+        prepareRestoration(makeBackup(choice), beta.setupMessages[language].restart);
+        return;
+      }
+      // Only a confirmed financial snapshot completes onboarding, including an empty account.
+      startingRef.current = true;
+      setStarting(true);
+      try { await mutate(() => choice); }
+      finally { startingRef.current = false; setStarting(false); }
+    };
+    const issue = dataError || capabilityError || saveError;
+    return <>
+      {backupInput}
+      <beta.Welcome onStart={start} onImport={handleImportJSON} busy={writing || restoring}
+        onCancel={restart ? () => { ++importRequest.current; setRestart(false); setDataError(''); } : undefined}
+        error={issue ? storageOwnedText(issue,uiText) : ''} blocked={blocked} />
+      {blocked && <div className="beta-retry">
+        {persistencePhase==='recoveryRequired' && <button className="button-primary" onClick={()=>void reconcile()}>{t('webStore.reconcile')}</button>}
+        <button className="button-secondary" onClick={()=>window.location.reload()}>{uiText("app.recargar_datos_actualizados")}</button>
+        {exportForensic && <button className="button-secondary" onClick={()=>void handleExportForensic()}>{uiText("app.descargar_datos_locales_sin_modificar")}</button>}
+      </div>}
+      {restoreDialog}
+    </>;
+  }
   return (
     <CatalogNamesProvider value={data}><div data-sidebar-collapsed={sidebarCollapsed} className="finance-app min-h-screen bg-[#0c0f17] text-slate-100 flex flex-col font-sans selection:bg-sky-500/30 selection:text-sky-200">
       <a className="skip-link" href="#app-content">{uiText("app.ir_al_contenido")}</a>
-      {/* Hidden File Input for JSON import */}
-      {platform.canImport && <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileChange}
-        accept=".json"
-        className="hidden"
-      />}
-
-      {preview?.notice}
+      {backupInput}
+      {beta && <beta.Notice screen={activeTab} planning={budgetTab==='planning'} onBackup={handleExportJSON}/>}
       <Header
         help={<ContextHelp screen={activeTab} planning={budgetTab==='planning'}/> }
-        profileSync={!platform.prototype&&<ProfileSync compact snapshot={exportJSON} onRestore={prepareRestoration}/>}
+        profileSync={!beta&&!platform.prototype&&<ProfileSync compact snapshot={exportJSON} onRestore={prepareRestoration}/>}
         currentMonthYear={currentMonthYear}
         onChangeMonthYear={changeMonth}
         availableMonths={[...new Set([...availableMonths, currentMonthYear])].sort().reverse()}
@@ -634,10 +673,11 @@ export default function App({ preview }: { preview?: SessionPreview } = {}) {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onOpenNewTransaction={() => handleOpenNewTransaction()}
-        onExportJSON={preview ? undefined : handleExportJSON}
-        onImportJSON={preview ? undefined : handleImportJSON}
-        onOpenRecovery={preview ? undefined : () => setShowRecovery(true)}
-        onResetDemo={() => guardPlanning(handleResetDemo)}
+        onExportJSON={handleExportJSON}
+        onImportJSON={handleImportJSON}
+        onOpenRecovery={() => setShowRecovery(true)}
+        resetLabel={beta?.setupMessages[language].restart}
+        onResetDemo={() => guardPlanning(beta ? () => { setDataError(''); setDataNotice(''); setRestart(true); } : handleResetDemo)}
         onClearAllData={() => guardPlanning(handleOpenClearModal)}
       />
 
@@ -800,7 +840,7 @@ export default function App({ preview }: { preview?: SessionPreview } = {}) {
           const action = pendingPlanningNavigation; setPendingPlanningNavigation(null); planningState.current = { dirty: false, saving: false }; setPlanningReset(n => n + 1); action();
         }}>{uiText("app.descartar_y_continuar")}</button></div>
       </SafeDialog>}
-      {restoration && <RestorationModal backup={restoration.backup} label={restoration.label} onCancel={cancelRestoration} onConfirm={confirmRestoration} busy={restoring} error={dataError} onDismissError={() => setDataError('')} />}
+      {restoreDialog}
       {showRecovery && <SafeDialog title={uiText("app.copias_de_recuperacion")} onCancel={() => setShowRecovery(false)}>
           <p className="text-sm text-slate-300">{uiText("app.descarga_una_copia_y_utiliza_importar_json_para_revisarla")}</p>
           {copiesLoading&&<p role="status">{t('webStore.loading')}</p>}{copiesError&&<p role="alert">{storageOwnedText(copiesError,uiText)}</p>}

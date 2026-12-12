@@ -1,56 +1,63 @@
-.finance-app .beta-notice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 var(--app-gutter, 16px);
-  background: var(--brand-soft);
+.beta-start, .beta-retry {
+  width: min(748px, calc(100% - 32px));
+  margin-inline: auto;
   color: var(--ink);
-  font-size: 13px;
-  line-height: 1.25;
+  font-size: 14px;
+  line-height: 1.45;
 }
-.beta-notice > strong { color: var(--brand-ink); }
-.beta-notice > span { flex: 1; padding-block: 4px; }
-.beta-notice :is(a, button) {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  min-height: 34px;
-  min-width: 34px;
-  font-weight: 600;
-  color: inherit;
-  border-radius: 6px;
-  cursor: pointer;
-  padding-inline: 8px;
-}
-.beta-notice :is(a, button):hover { background: var(--surface); }
-.beta-feedback {
+.beta-start { padding-top: clamp(20px, calc((100dvh - 565px) / 2), 128px); }
+.beta-start header, .beta-start footer div, .beta-start nav, .beta-start h1,
+.beta-start button, .beta-retry { display: flex; align-items: center; gap: 9px; }
+.beta-start header { justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
+.beta-start header label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.beta-start .landing-language-input { background: var(--surface); color: var(--ink); min-height: 38px; border: 1px solid var(--line); padding-inline: 10px; border-radius: 9px; }
+.beta-start section {
   display: grid;
-  gap: 12px;
-  width: min(440px, 100%);
-  max-height: 90dvh;
-  overflow: auto;
-  padding: 18px;
+  grid-template-columns: 1.13fr 1fr;
+  border-radius: 18px;
   background: var(--surface);
-  color: var(--ink);
   border: 1px solid var(--line);
+  box-shadow: 0 14px 40px #091a3412;
+  overflow: hidden;
 }
-.beta-feedback h2 { font-size: 18px; font-weight: 650; }
-.beta-feedback textarea {
-  width: 100%;
-  min-width: 0;
-  resize: vertical;
-  font-size: 16px;
-  border-radius: 8px;
-  padding: 10px;
-  color: var(--ink);
-  background: var(--canvas);
-  border: 1px solid var(--field-line);
-}
-.beta-feedback :is(p, [role=status]) { color: var(--muted); font-size: 14px; }
-.beta-feedback button:disabled { opacity: .6; cursor: default; }
-@media (max-width: 660px) {
-  .finance-app .beta-notice { gap: 4px; padding-inline: 10px; }
-  .beta-notice :is(a, button) { min-width: 44px; min-height: 44px; }
-  .beta-notice :is(a, button) span { display: none; }
+.beta-start form, .beta-example { display: flex; flex-direction: column; min-width: 0; gap: 14px; padding: clamp(20px, 3.5vw, 32px); }
+.beta-start h1, .beta-start h2 { font-size: 21px; font-weight: 720; letter-spacing: -.03em; line-height: 1.25; }
+.beta-start h1 { margin-bottom: 4px; }
+.beta-start form label { display: grid; gap: 5px; font-weight: 600; font-size: 13px; }
+.beta-start input { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--field-line); background: var(--canvas); border-radius: 9px; font-size: 16px; font-weight: 450; color: var(--ink); }
+.beta-start button { min-height: 44px; padding: 9px 12px; justify-content: center; font-weight: 650; border-radius: 9px; cursor: pointer; }
+.beta-start button:disabled { opacity: .6; cursor: default; }
+.beta-start form button { background: #315fc8; color: #fff; margin-top: auto; }
+.beta-start form button:hover { background: #254faa; }
+.beta-start [role="alert"] { color: var(--danger); background: var(--danger-soft); padding: 10px; border-radius: 9px; margin-bottom: 12px; }
+.beta-example { background: #14284a; color: #f5f8ff; }
+.beta-example p { color: #ccdaf0; margin-top: -6px; }
+.beta-example button { border: 1px solid #7990b5; margin-top: auto; color: inherit; }
+.beta-example button:hover { background: #203b66; }
+.beta-bars { height: 106px; display: flex; gap: 6%; align-items: flex-end; justify-content: center; background: repeating-linear-gradient(to top,#98bafa29 0 1px,transparent 1px 26px); }
+.beta-bars span { width: 10%; height: 100%; display: flex; gap: 3px; align-items: flex-end; }
+.beta-bars i { flex: 1; background: #699fff; border-radius: 4px 4px 0 0; }
+.beta-bars i + i { background: #6ae1c2; }
+.beta-start footer { margin: 22px 4px 8px; }
+.beta-start footer p { margin: 6px 0; color: var(--muted); font-size: 13px; }
+.beta-start nav, .beta-retry { flex-wrap: wrap; }
+.beta-start nav button { color: var(--brand-ink); padding-inline: 0; }
+.beta-start nav button:hover { text-decoration: underline; }
+.beta-start nav button + button { margin-left: auto; }
+.beta-retry { padding-bottom: 20px; }
+@media (max-width: 620px) {
+  .beta-start { max-width: 460px; padding-top: 15px; }
+  .beta-start header { margin-bottom: 12px; }
+  .beta-start section { grid-template-columns: minmax(0, 1fr); }
+  .beta-start form, .beta-example { padding: 17px; gap: 11px; }
+  .beta-start h1 { font-size: 19px; margin-bottom: 0; }
+  .beta-example { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; }
+  .beta-bars { height: 36px; gap: 3px; background: none; }
+  .beta-bars span { width: 7px; gap: 1px; }
+  .beta-example h2 { display: none; }
+  .beta-example p { font-size: 13px; margin: 0; }
+  .beta-example button { grid-column: 1 / -1; }
+  .beta-start footer { margin: 15px 1px 8px; }
+  .beta-start footer div { font-size: 13px; }
+  .beta-start footer svg { flex-shrink: 0; }
 }

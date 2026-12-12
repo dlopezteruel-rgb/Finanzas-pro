@@ -1,7 +1,7 @@
 import {FinanceStore,type FinanceMutation,type RestorationInput} from '../../utils/financeStore';
 import {DATA_KEY,RECOVERY_PREFIX,StorageConflictError,makeBackup,parseSnapshot,type FinanceData} from '../../utils/backup';
 import {memoryFinanceStorage,type SyncFinanceStorage} from '../financeBinding';
-import {legacyInventory,sourceCopies,sourceHash,verifyLegacy} from './legacy';
+import {isGuard,legacyInventory,sourceCopies,sourceHash,verifyLegacy} from './legacy';
 import {exportWebForensic} from './forensic';
 import {WebStorageError,WebTransactionAborted,digest,requestFingerprint,validateHead,type AsyncExclusive,type Forensic,type Head,type Migration,type Receipt,type WebDriver,type WebFinanceController,type WebPhase,type WriteRequest} from './protocol';
 
@@ -17,6 +17,7 @@ export class WebController implements WebFinanceController {
   this.current=head;this.confirmed=head.snapshot===null?structuredClone(defaults):parseSnapshot(head.snapshot);
  }
  get data(){return this.confirmed;}
+ get hasSnapshot(){return this.current.snapshot!==null;}
  subscribe(listener:()=>void){this.listeners.add(listener);return()=>{this.listeners.delete(listener);};}
  private status(phase:WebPhase,problem=''){this.phase=phase;this.problem=problem;for(const listener of this.listeners)try{listener();}catch{/* An observer cannot turn a committed operation into a retry. */}}
  private serial<T>(work:()=>Promise<T>):Promise<T>{const result=this.tail.then(work);this.tail=result.catch(()=>{});return result;}
@@ -101,6 +102,7 @@ export class WebController implements WebFinanceController {
 export class ReadOnlyWebController implements WebFinanceController {
  readonly phase='readonly' as const;
  private legacyAtOpen:string|null|undefined;
+ get hasSnapshot(){return this.originalHead?.snapshot!=null || (!!this.legacyAtOpen&&!isGuard(this.legacyAtOpen));}
  constructor(readonly data:FinanceData,readonly problem:string,private source:SyncFinanceStorage,private driver?:WebDriver,private originalHead?:Head){try{this.legacyAtOpen=source.getItem(DATA_KEY);}catch{/* A readable confirmed database may remain available when legacy storage is denied. */}}
  private blocked():never{throw new Error(this.problem);}
  async mutate(_transform:FinanceMutation):Promise<FinanceData>{return this.blocked();}

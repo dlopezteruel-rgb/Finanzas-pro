@@ -3,10 +3,10 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1325,
-    "review": 3906,
-    "attribute-internal": 2237,
-    "translation-key": 1491,
+    "type-or-import": 1339,
+    "review": 4046,
+    "attribute-internal": 2263,
+    "translation-key": 1502,
     "ui-message-candidate": 405,
     "visible-attribute": 25,
     "visible-text": 69
@@ -612,40 +612,40 @@
     {
       "file": "src/App.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "eafd08394eaca01615eed5b5c19ed90b3924c781057925da80f9751ad54e2b77",
+      "sourceSha256": "e8b328bb985d7607cf8290b904f508c8773f0f9628df759a8d7f5139ccdb1559",
       "counts": {
         "type-or-import": 70,
-        "review": 105,
-        "translation-key": 50,
+        "review": 113,
+        "translation-key": 53,
         "ui-message-candidate": 28,
-        "attribute-internal": 95
+        "attribute-internal": 100
       },
       "visibleCandidateLines": [
-        144,
-        211,
-        212,
-        225,
-        227,
-        364,
-        366,
-        370,
-        398,
-        418,
-        472,
-        539,
-        545,
-        561,
-        567,
-        577,
-        581,
-        594,
-        597,
-        601,
-        726,
-        731,
-        732,
-        733,
-        734
+        153,
+        220,
+        221,
+        234,
+        236,
+        373,
+        375,
+        379,
+        407,
+        427,
+        481,
+        548,
+        554,
+        570,
+        576,
+        586,
+        590,
+        608,
+        611,
+        615,
+        766,
+        771,
+        772,
+        773,
+        774
       ],
       "presentationCalls": []
     },
@@ -761,23 +761,41 @@
     {
       "file": "src/beta/BetaNotice.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "aa2c94711b930bba2ed1ca2290eaa83803d615db327dd3c676c29e6724ec69ea",
+      "sourceSha256": "bf242f53ae7f3edc653b93389fffbbe4fd46cda96f01ed97db494441dde7b24e",
       "counts": {
-        "type-or-import": 6,
-        "review": 54,
-        "attribute-internal": 15
+        "type-or-import": 10,
+        "review": 112,
+        "translation-key": 6,
+        "attribute-internal": 27
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
     },
     {
+      "file": "src/beta/Welcome.tsx",
+      "policy": "Review each candidate; not presumed translated",
+      "sourceSha256": "57dfc0f5109adb0cb91cd6699337a09b16e0da9ee414ad51474c762aac7a1f7c",
+      "counts": {
+        "type-or-import": 10,
+        "review": 73,
+        "attribute-internal": 10,
+        "translation-key": 2
+      },
+      "visibleCandidateLines": [],
+      "presentationCalls": [
+        {
+          "line": 104,
+          "name": "toLocaleString"
+        }
+      ]
+    },
+    {
       "file": "src/beta/main.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "846935852bfe4d1dd4ae8fd42cc5a837fc8bb20c5c1cd31457e660b078a74090",
+      "sourceSha256": "51e90e523063c5a6782dc55e0a557034ac3ad470cadda9d2ed45e26c3483a3d9",
       "counts": {
         "type-or-import": 13,
-        "review": 3,
-        "attribute-internal": 1
+        "review": 3
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -1219,7 +1237,7 @@
     {
       "file": "src/components/Header.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "8a99ab90a64c0c6592c2eb7ba005b36fa889ee1ed5afa1ebbc41aa671c9c2989",
+      "sourceSha256": "44ae9d41439cc5658ddec65e639d3b50bb91adbaee094271edfc82fa8f3934aa",
       "counts": {
         "type-or-import": 8,
         "review": 13,
@@ -2396,7 +2414,7 @@
     {
       "file": "src/platform/web/controller.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "6867ed586c065f43e917e798fea96001044505a2530a83ea65d806ea91a5b421",
+      "sourceSha256": "bd279e18f70f8b4308ed82eaf4e0f29befd75a0ec957ead5080389064da06956",
       "counts": {
         "type-or-import": 6,
         "review": 55
@@ -2461,7 +2479,7 @@
     {
       "file": "src/platform/web/protocol.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "37c9f048da056c35023172ca5ab403a4c41a292fefa1fe2ac2cee77cd8e6545f",
+      "sourceSha256": "4158723d4caa748ce9e83933bf2311eaed467ed6bd9f8fd8c314133cb148e5d4",
       "counts": {
         "type-or-import": 27,
         "review": 17
@@ -3299,10 +3317,10 @@
     {
       "file": "src/utils/useFinanceData.ts",
       "policy": "Domain implementation protected; review owned UI output for boundary adapters",
-      "sourceSha256": "7cbe5bb7604dc244ce7947b65a510700902e9db45828560979d8098728a5d901",
+      "sourceSha256": "c3d5aafac6c78030caa38b06b4d716d86f6e390e3e7522343696348fe5ef937c",
       "counts": {
         "type-or-import": 10,
-        "review": 18,
+        "review": 19,
         "ui-message-candidate": 4
       },
       "visibleCandidateLines": [
