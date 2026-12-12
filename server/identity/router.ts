@@ -7,7 +7,7 @@ import type {RegistryBackend,RegistrySession} from '../registry/service';
 import {startDevelopmentWitness,developmentWitnessPipe,type IdentityObserver} from './developmentWitness';
 const expectedKey=Symbol('reauth-subject');
 const locales:Record<string,string>={es:'es',en:'en',it:'it',fr:'fr',pt:'pt-PT'};
-export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams['customFetch'],registry?:RegistryBackend,observer?:IdentityObserver){
+export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams['customFetch'],registry?:RegistryBackend,observer?:IdentityObserver,requireVerifiedEmailForRegistry=false){
  const router=express.Router(),p=config.prefix;
  router.use((req,res,next)=>{if(req.path===p||req.path.startsWith(p+'/')){res.set({'Cache-Control':'no-store','Pragma':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});}next();});
  if(!config.ready){
@@ -47,7 +47,8 @@ export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams[
    // No API access/refresh token is needed for this identity-only surface.
    const providerCeiling=typeof session.sessionExpiresAt==='number'?session.sessionExpiresAt*1000-30000:Infinity;
    const deadline=Math.min(Number(c.exp)*1000,Date.now()+900000,providerCeiling);
-   const binding=registry?await registry.sessionBinding({issuer:config.issuer,subject:c.sub,expiresAtMs:deadline}):null;
+   const mayBind=!requireVerifiedEmailForRegistry||c.email_verified===true;
+   const binding=registry&&mayBind?await registry.sessionBinding({issuer:config.issuer,subject:c.sub,expiresAtMs:deadline}):null;
    const reference=randomUUID();
    return {id_token:session.id_token,access_token:'',refresh_token:'',token_type:'',expires_at:'',sid:session.sid,
     ...(session.sessionExpiresAt!==undefined?{sessionExpiresAt:session.sessionExpiresAt}:{}),
@@ -58,6 +59,7 @@ export function createIdentityRouter(config:AuthConfig, transport?:ConfigParams[
  router.use(p+'/registry',createRegistryRouter(registry,config.origin,(req):RegistrySession|'unprovisioned'|null=>{
   const c=validClaims(req),s=(req as unknown as Record<string,any>)[COOKIE];
   if(!c||!req.oidc.isAuthenticated()||!s||!(s.deadline>Date.now())||typeof c.sub!=='string')return null;
+  if(requireVerifiedEmailForRegistry&&c.email_verified!==true)return 'unprovisioned';
   if(typeof s.registryUserId!=='string'||!Number.isSafeInteger(s.registryEpoch))return 'unprovisioned';
   return {issuer:config.issuer,subject:c.sub,expiresAtMs:s.deadline,userId:s.registryUserId,authorizationEpoch:s.registryEpoch};
  }));

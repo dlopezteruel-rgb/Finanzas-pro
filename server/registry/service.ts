@@ -30,11 +30,34 @@ export function createLocalRegistry(config:DatabaseConfig):RegistryBackend&{clos
  requireLocal(config);const pool=runtimePool(config);return {...registryWithTransport(pool),close:()=>pool.end()};
 }
 export function registryWithTransport(pool:RegistryPool):RegistryBackend {
+ return registryOperations(pool,false);
+}
+
+export type ReadOnlyRegistryBackend = Pick<RegistryBackend,'sessionBinding'|'profiles'|'read'>;
+
+/** The deployed resolver locks the identity rows FOR SHARE. A SQL READ ONLY
+ * transaction would reject its SELECT; expose only these fixed read operations. */
+export function readOnlyRegistryWithTransport(pool:RegistryPool):ReadOnlyRegistryBackend {
+ return registryOperations(pool,true);
+}
+
+async function assertReadRls(c:RegistryConnection):Promise<void>{
+ const result=await c.query(`SELECT count(*)=5 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+ AND pg_catalog.row_security_active(c.oid)) AS protected
+ FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='finanzas' AND c.relname IN ('app_user','external_identity','profile_owner','profile','financial_document')`);
+ if(result.rows[0]?.protected!==true)throw new RegistryFailure('UNAVAILABLE');
+}
+
+function registryOperations(pool:RegistryPool,readOnly:true):ReadOnlyRegistryBackend;
+function registryOperations(pool:RegistryPool,readOnly:false):RegistryBackend;
+function registryOperations(pool:RegistryPool,readOnly:boolean):ReadOnlyRegistryBackend | RegistryBackend {
  async function transaction<T>(identity:ExternalIdentity,session:RegistrySession|undefined,work:(c:RegistryConnection,binding:{userId:string;authorizationEpoch:number}|null)=>Promise<T>):Promise<T>{
   identityValid(identity);let c:RegistryConnection|undefined,broken=false;
   try{
    c=await pool.connect();await c.query('BEGIN ISOLATION LEVEL SERIALIZABLE');await assertRuntime(c);
    await c.query("SET LOCAL statement_timeout='5s'; SET LOCAL lock_timeout='3s'");
+   if(readOnly)await assertReadRls(c);
    const r=await c.query('SELECT * FROM finanzas.resolve_identity($1,$2)',[identity.issuer,identity.subject]);
    if((r.rowCount??0)>1)throw new RegistryFailure('UNAVAILABLE');
    const b=r.rowCount?{userId:r.rows[0].user_id,authorizationEpoch:Number(r.rows[0].authorization_epoch)}:null;
@@ -49,11 +72,21 @@ export function registryWithTransport(pool:RegistryPool):RegistryBackend {
   finally{c?.release(broken);}
  }
  async function owner(c:RegistryConnection,id:string){idValid(id);const r=await c.query("SELECT id FROM finanzas.profile WHERE id=$1 AND status='active' FOR SHARE",[id]);if(r.rowCount!==1)throw new RegistryFailure('RESOURCE_DENIED');}
- return {
+ // The pilot presents the version of the saved copy, which advances independently of profile metadata.
+ const profileListing=readOnly
+  ? `SELECT p.id,p.label,coalesce(d.revision,0) AS revision
+     FROM finanzas.profile p LEFT JOIN finanzas.financial_document d ON d.profile_id=p.id
+     WHERE p.status='active' ORDER BY p.id`
+  : "SELECT id,label,revision FROM finanzas.profile WHERE status='active' ORDER BY id";
+ const reads:ReadOnlyRegistryBackend={
   sessionBinding:i=>transaction(i,undefined,async(_c,b)=>b),
-  receipt:(s,id,operationId)=>transaction(s,s,async c=>{idValid(operationId);await owner(c,id);const r=await c.query("SELECT result_revision FROM finanzas.operation_receipt WHERE operation_id=$1 AND profile_id=$2 AND actor_id=$3 AND action='financial-operation'",[operationId,id,s.userId]);return r.rowCount?{revision:Number(r.rows[0].result_revision)}:null;}),
-  profiles:s=>transaction(s,s,async c=>(await c.query("SELECT id,label,revision FROM finanzas.profile WHERE status='active' ORDER BY id")).rows.map(r=>({...r,revision:Number(r.revision)}))),
+  profiles:s=>transaction(s,s,async c=>(await c.query(profileListing)).rows.map(r=>({...r,revision:Number(r.revision)}))),
   read:(s,id)=>transaction(s,s,async c=>{await owner(c,id);const r=await c.query('SELECT revision,document FROM finanzas.financial_document WHERE profile_id=$1',[id]);return r.rowCount?{revision:Number(r.rows[0].revision),document:parseBackup(JSON.stringify(r.rows[0].document))}:{revision:0,document:null};}),
+ };
+ if(readOnly)return Object.freeze(reads);
+ return {
+  ...reads,
+  receipt:(s,id,operationId)=>transaction(s,s,async c=>{idValid(operationId);await owner(c,id);const r=await c.query("SELECT result_revision FROM finanzas.operation_receipt WHERE operation_id=$1 AND profile_id=$2 AND actor_id=$3 AND action='financial-operation'",[operationId,id,s.userId]);return r.rowCount?{revision:Number(r.rows[0].result_revision)}:null;}),
   write:async(s,id,input)=>{
    idValid(id);if(!input||Object.keys(input).sort().join()!=='document,expectedRevision,operationId')throw new RegistryFailure('INVALID_REQUEST');
    idValid(input.operationId);if(!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||input.expectedRevision>=Number.MAX_SAFE_INTEGER)throw new RegistryFailure('INVALID_REQUEST');

@@ -17,7 +17,7 @@ const style = 'body { color: black; }';
 const session = { status: 'signed-out', methods: { email: true }, financialAccess: false };
 
 function jsonResponse(body, status = 200) {
-  return Response.json(body, { status, headers: { 'cache-control': 'private, no-store' } });
+  return Response.json(body, { status, headers: { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' } });
 }
 
 async function fixture(t, overrides = {}) {
@@ -34,7 +34,7 @@ async function fixture(t, overrides = {}) {
     writeFile(join(dist, jsPath.slice(1)), script),
     writeFile(join(dist, cssPath.slice(1)), style),
   ]);
-  const html = () => new Response(index, { headers: { 'content-type': 'Text/HTML; charset=utf-8' } });
+  const html = () => new Response(index, { headers: { 'content-type': 'Text/HTML; charset=utf-8', 'referrer-policy': 'same-origin' } });
   const routes = {
     '/': html, '/access': html, '/app': html,
     [jsPath]: () => new Response(script, { headers: { 'content-type': 'text/javascript' } }),
@@ -57,7 +57,7 @@ async function fixture(t, overrides = {}) {
     assert.ok(Object.hasOwn(routes, url.pathname), `Unexpected path: ${url.pathname}`);
     return routes[url.pathname]();
   }
-  return { run: () => verifyDevelopmentSite(origin, dist, request), visited };
+  return { run: options => verifyDevelopmentSite(origin, dist, request, options), visited };
 }
 
 test('development site verifies the compiled pages and both anonymous identity endpoints', async t => {
@@ -74,6 +74,29 @@ test('development site rejects a different bundle served with the expected name 
     [jsPath]: () => new Response(script.replace('build A', 'build B'), { headers: { 'content-type': 'text/javascript' } }),
   });
   await assert.rejects(run, /contents differ from the local build/);
+});
+
+test('Railway pilot checks the read-only response and an empty health endpoint anonymously', async t => {
+  const profiles = () => Response.json({ error: 'SESSION_REQUIRED' }, {
+    status: 401, headers: { 'cache-control': 'no-store', 'x-finanzas-registry-mode': 'read-only', 'referrer-policy': 'no-referrer' },
+  });
+  const mode = { railwayPilot: true };
+  const healthy = await fixture(t, { [profilesPath]: profiles, '/healthz': () => new Response(null) });
+  const result = await healthy.run(mode);
+  assert.equal(result.healthHttp, 200);
+  assert.equal(result.registryMode, 'read-only');
+  const missingMode = await fixture(t);
+  await assert.rejects(missingMode.run(mode), /read-only/);
+  const blockedForm = await fixture(t, { '/access': () => new Response(index, { headers: {
+    'content-type': 'text/html', 'referrer-policy': 'no-referrer',
+  } }) });
+  await assert.rejects(blockedForm.run(mode), /\/access: expected Referrer-Policy same-origin/);
+  const looseIdentity = await fixture(t, { [sessionPath]: () => Response.json(session, { headers: {
+    'cache-control': 'no-store', 'referrer-policy': 'same-origin',
+  } }) });
+  await assert.rejects(looseIdentity.run(mode), /\/session: expected Referrer-Policy no-referrer/);
+  const htmlFallback = await fixture(t, { [profilesPath]: profiles, '/healthz': () => new Response(index) });
+  await assert.rejects(htmlFallback.run(mode), /\/healthz: contents differ/);
 });
 
 test('development site rejects an unavailable profiles API', async t => {

@@ -14,8 +14,14 @@ let releaseHeld=()=>{};
 try{
  for(const width of [390,1440]){
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),profile=randomUUID();
-  const backup=makeBackup(visualFixture('light'));let writes=0,revision=0,operation='';let uploaded:typeof backup|null=null,profileFailure:{status:number;code:string}|null=null;
-  let holdNext=false,documentDenied=false,heldStarted=()=>{},heldFinished=()=>{};
+  const pilotCopy=makeBackup(visualFixture('light'));
+  const backup=makeBackup({
+   ...pilotCopy,
+   transactions:[...pilotCopy.transactions,{...pilotCopy.transactions[0],id:randomUUID(),description:'Movimiento local de prueba'}],
+   wallets:[...pilotCopy.wallets,{...pilotCopy.wallets[0],id:'local-only',name:'CARTERA LOCAL DE PRUEBA'}],
+  });
+  let writes=0,revision=0,operation='';let uploaded:typeof backup|null=null,profileFailure:{status:number;code:string}|null=null;
+  let holdNext=false,documentDenied=false,readOnly=false,heldStarted=()=>{},heldFinished=()=>{};
   await context.addInitScript(({key,value})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,value);},{key:DATA_KEY,value:JSON.stringify(backup)});
   await context.addInitScript(()=>{const original=window.fetch;window.fetch=(input,init)=>original(input,(window as any).__ignoreProfileAbort&&String(input).endsWith('/registry/profiles')?{...init,signal:undefined}:init);});
   await context.route('**/api/identity/registry/**',async route=>{
@@ -24,8 +30,9 @@ try{
    if(url.pathname.endsWith('/profiles')&&profileFailure){await route.fulfill({status:profileFailure.status,json:{error:profileFailure.code}});return;}
    if(documentDenied&&url.pathname.endsWith('/document')){await route.fulfill({status:404,json:{error:'RESOURCE_DENIED'}});return;}
    if(request.method()==='PUT'){assert.equal(url.pathname,'/api/identity/registry/profiles/'+profile+'/document');writes++;const body=request.postDataJSON();operation=body.operationId;assert.equal(body.expectedRevision,0);const {exportedAt:sentTime,...sent}=body.document,{exportedAt:fixtureTime,...expected}=backup;assert.deepEqual(sent,expected);assert.ok(Date.parse(sentTime));uploaded=body.document;revision=1;await route.abort('failed');return;}
-   const body=url.pathname.endsWith('/profiles')?{profiles:[{id:profile,label:'Perfil de prueba',revision:0}],financialAccess:false}:url.pathname.includes('/operations/')?{receipt:url.pathname==='/api/identity/registry/profiles/'+profile+'/operations/'+operation?{revision:1}:null}:{revision,document:uploaded};
-   await route.fulfill({json:body});
+   const listing=url.pathname.endsWith('/profiles');
+   const body=listing?{profiles:[{id:profile,label:'Perfil de prueba',revision}],financialAccess:false}:url.pathname.includes('/operations/')?{receipt:url.pathname==='/api/identity/registry/profiles/'+profile+'/operations/'+operation?{revision:1}:null}:{revision,document:uploaded};
+   await route.fulfill({json:body,headers:listing&&readOnly?{'X-Finanzas-Registry-Mode':'read-only'}:{}});
   });
   await context.route('**/api/identity/session',route=>route.fulfill({json:{status:'authenticated',financialAccess:false,emailVerified:true,methods:{email:true,google:false,apple:false},session:{identity:{applicationSubject:null,issuer:'https://fixture.invalid/',providerSubject:'auth0|fixture',method:'unknown'},sessionReference:'fixture-session',issuedAtMs:Date.now()-10000,authenticatedAtMs:Date.now()-10000,expiresAtMs:Date.now()+600000}}}));
   const page=await context.newPage();await page.goto(origin+'/access');await page.getByRole('link',{name:'Continuar a mis perfiles',exact:true}).click();await page.getByRole('dialog',{name:'Sincronización',exact:true}).waitFor();assert.equal(new URL(page.url()).searchParams.has('profiles'),false);assert.equal(writes,0);
@@ -63,7 +70,27 @@ try{
   await dialog.getByText('No se ha podido completar la comprobación. Tus datos locales se conservan.',{exact:true}).waitFor({timeout:20000});releaseHeld();await dialog.getByRole('button',{name:'Conectar perfiles'}).click();await dialog.getByLabel('Perfil financiero').selectOption(profile);
   await dialog.getByRole('button',{name:'Revisar envío',exact:true}).click();await dialog.getByText('Copia preparada.',{exact:false}).waitFor();documentDenied=true;await dialog.getByRole('button',{name:'Revisar copia del servidor',exact:true}).click();await dialog.getByText('No tienes acceso a este perfil. Conecta de nuevo para elegir otro.',{exact:true}).waitFor();assert.equal(await dialog.getByLabel('Perfil financiero').count(),0);assert.equal(await dialog.getByRole('button',{name:'Enviar esta copia',exact:true}).count(),0);assert.equal(writes,1);
   assert.equal(await databaseSnapshot(),dataBefore);
+  documentDenied=false;readOnly=true;revision=2;uploaded=pilotCopy;
+  const remoteBefore=JSON.stringify(uploaded);
+  await dialog.getByRole('button',{name:'Conectar perfiles'}).click();
+  await dialog.getByLabel('Perfil financiero').selectOption(profile);
+  await dialog.getByText('Revisión 2',{exact:true}).waitFor();
+  assert.equal(await dialog.getByRole('button',{name:'Revisar envío',exact:true}).count(),0);
+  await dialog.getByRole('button',{name:'Revisar copia del servidor'}).click();
+  const preview=page.getByRole('dialog',{name:'Copia del servidor · Revisión 2',exact:true});
+  await preview.waitFor();
+  for(const [label,expected] of [['Movimientos','4'],['Carteras','3']]){
+   const row=preview.locator('dl > div').filter({has:page.getByText(label,{exact:true})});
+   assert.equal(await row.locator('dd').innerText(),expected);
+  }
+  await preview.getByRole('button',{name:'Cancelar',exact:true}).click();
+  await preview.waitFor({state:'hidden'});
+  assert.equal(writes,1);
+  assert.equal(revision,2);
+  assert.equal(JSON.stringify(uploaded),remoteBefore);
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),DATA_KEY),markerBefore);
+  assert.equal(await databaseSnapshot(),dataBefore);
   await context.close();
  }
- console.log(JSON.stringify({passed:true,widths:[390,1440],explicitUpload:true,uploadedDocumentUnchanged:true,lostResponseReloadRecovery:true,noDuplicateUpload:true,localDataUnchanged:true,accessToProfiles:true,distinctAccessErrors:true,cancelableProfileRead:true,staleResponseIgnored:true}));
+ console.log(JSON.stringify({passed:true,widths:[390,1440],explicitUpload:true,uploadedDocumentUnchanged:true,lostResponseReloadRecovery:true,noDuplicateUpload:true,localDataUnchanged:true,accessToProfiles:true,distinctAccessErrors:true,cancelableProfileRead:true,staleResponseIgnored:true,readOnlyPreview:{revision:2,movements:4,wallets:3,cancelPreservesData:true}}));
 }finally{releaseHeld();await browser.close();await new Promise<void>(r=>server.close(()=>r()));}

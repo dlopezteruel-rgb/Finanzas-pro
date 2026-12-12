@@ -3,6 +3,7 @@ import {NeonFailure,requireStageBAuthorization,type ReviewedTarget,validateTarge
 import {isAttestedTarget} from './attestation';
 import {allowedAdminSql,type AdminOperation} from './plans';
 import {readCliMetadata,type CliMetadataSource} from './metadata';
+import {readApiMetadata} from './railwayMetadata';
 import {runtimeTarget,inspectRuntimeUri} from './runtimeTarget';
 import {requireProfileActivationApproval} from '../registry/activationApproval';
 import {createHash} from 'node:crypto';
@@ -19,11 +20,14 @@ const remote = new WeakSet<object>();
 
 /** Separate, least-privilege development runtime permit. No owner/migrator URI,
  * grants, migrations or profile provisioning can be authorized by this path. */
-export async function developmentRuntimeLease(uri:string,source:CliMetadataSource){
+export async function developmentRuntimeLease(uri:string,source:CliMetadataSource | {metadataToken:string}){
  const connection=inspectRuntimeUri(uri);let checked=-Infinity,refreshing:Promise<void>|undefined;
  const refresh=async()=>{
   if(performance.now()-checked<240000)return;
-  if(!refreshing)refreshing=readCliMetadata(runtimeTarget,source).then(()=>{checked=performance.now();}).finally(()=>{refreshing=undefined;});
+  if(!refreshing){
+   const evidence='metadataToken' in source ? readApiMetadata(runtimeTarget,source.metadataToken) : readCliMetadata(runtimeTarget,source);
+   refreshing=evidence.then(()=>{checked=performance.now();}).finally(()=>{refreshing=undefined;});
+  }
   await refreshing;
  };
  await refresh();remote.add(connection);

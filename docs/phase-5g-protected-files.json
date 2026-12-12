@@ -2,7 +2,7 @@
   "base": "871e6304a5dccf7ceab601755cd08bcdda81e7df",
   "policy": "Financial/domain/validators/parsers/API/prompts/identities/schema and existing web server/config/workflow unchanged. useFinanceData is the explicit presentation/storage-adapter boundary, not the financial core. Lockfile changes only for pinned native dependencies.",
   "files": {
-    ".github/workflows/ci.yml": "2a49768960a71686fc49b1a8bf79066638d9b9c27f2ee21adae747571f46868b",
+    ".github/workflows/ci.yml": "c8418ed586c25922a9647b4e12c0f323e4a3967c07f94bc1b29e9ac23f5e157a",
     "config/appPaths.ts": "4cb32eaedf96076825d3be3036a88f2e8a60325790210bb9d0978644e78cad5c",
     "server.ts": "fcdc88f879fc063401be640dab2e36768efd4a8c60257b0ad8da14dfba141280",
     "src/constants/categories.ts": "c90905d1b19f9e1be13afae75913fec8dc8538343a68061f75990eb7790171bf",
@@ -68,6 +68,10 @@
   "developmentRuntimeReview": "2026-12-04: explicit owner-authorized Neon development runtime with fixed pooled endpoint and runtime-only role; independent metadata renewed before transactions. Administrative stage B remains closed. Original financial server reconstructed and hashed by Auth0 test.",
   "previewTransportReview": "2026-12-04: bind the Vite development WebSocket to the application HTTP server to isolate concurrent previews and preserve the correct origin. HMR policy remains unchanged. Four route variants retain original assertions; original financial server bytes remain reconstructed and hashed.",
   "compactInterfaceReview": "2026-12-08: append the compact UI matrix as a separate browser step; all existing CI checks and financial code remain unchanged. The original workflow prefix is still reconstructed and hashed by server/postgres/config.test.ts.",
+  "railwayLoginWorkflowReview": {
+    "previousWorkflowSHA256": "2a49768960a71686fc49b1a8bf79066638d9b9c27f2ee21adae747571f46868b",
+    "scope": "Add the Railway login form browser test to the Chromium job. Removing its exact step reproduces the previous full workflow."
+  },
   "mobilePreviewReview": {
     "date": "2026-12-10",
     "scope": "Opt-in compiled HTTPS preview, loopback bind and exact origin, bounded lifetime; financial routes retain independently pinned original bytes in auth0.test.ts. No production authorization or schema changes.",

@@ -6,7 +6,11 @@ import {startLab} from './lab';
 import {fixtureClients} from '../neon/localClient';
 import {sqlFile,migrationPlan} from '../../server/neon/plans';
 import {newFixtures,createFixtures} from '../../server/neon/fixtures';
-import {createLocalRegistry,RegistryFailure,type RegistrySession} from '../../server/registry/service';
+import {createLocalRegistry,readOnlyRegistryWithTransport,RegistryFailure,type RegistrySession} from '../../server/registry/service';
+import {runtimePool} from '../../server/postgres/database';
+import {localTestConnection} from '../../server/neon/libpq';
+import {strictRegistryPool} from '../../server/registry/libpq';
+import {visualFixture} from '../visualFixture';
 import {createRegistryRouter} from '../../server/registry/router';
 import {makeBackup} from '../../src/utils/backup';
 import {configuredRegistry} from '../../server/registry/config';
@@ -39,7 +43,9 @@ try{
  await migrator("UPDATE finanzas.schema_migrations SET sha256='"+financialChecksum+"' WHERE version='002_financial_document.sql';");
  checks.push('002 ledger repeat, checksum drift refusal, privileges and exact identity resolver');
  const f=newFixtures();await migrator(createFixtures(f));
- const runtimeEnv={FINANZAS_REGISTRY_MODE:'local-test',FINANZAS_REGISTRY_RUNTIME_URL:`postgresql://finanzas_runtime:${lab.config.connections.runtime.password}@127.0.0.1:${lab.port}/neondb`,FINANZAS_REGISTRY_CA_FILE:lab.cert+'/ca.crt',FINANZAS_REGISTRY_PSQL:path.join(process.env.PG18_BIN??'/usr/bin','psql'+(process.platform==='win32'?'.exe':''))};
+ const runtimePassword=lab.config.connections.runtime.password;
+ assert.ok(typeof runtimePassword==='string');
+ const runtimeEnv={FINANZAS_REGISTRY_MODE:'local-test',FINANZAS_REGISTRY_RUNTIME_URL:`postgresql://finanzas_runtime:${runtimePassword}@127.0.0.1:${lab.port}/neondb`,FINANZAS_REGISTRY_CA_FILE:lab.cert+'/ca.crt',FINANZAS_REGISTRY_PSQL:path.join(process.env.PG18_BIN??'/usr/bin','psql'+(process.platform==='win32'?'.exe':''))};
  assert.throws(()=>configuredRegistry({...runtimeEnv,NODE_ENV:'production'}));
  assert.throws(()=>configuredRegistry({...runtimeEnv,FINANZAS_REGISTRY_MODE:'neon-development'}));
  assert.throws(()=>configuredRegistry({...runtimeEnv,FINANZAS_REGISTRY_RUNTIME_URL:runtimeEnv.FINANZAS_REGISTRY_RUNTIME_URL.replace('127.0.0.1','ep-damp-queen-bhfd9dyw.neon.tech')}));
@@ -55,7 +61,7 @@ try{
  await assert.rejects(service.read(session,f.q),denied('RESOURCE_DENIED'));
  await assert.rejects(service.profiles({...session,userId:f.b}),denied('SESSION_REQUIRED'));
  await assert.rejects(service.profiles({...session,expiresAtMs:Date.now()-1}),denied('SESSION_REQUIRED'));checks.push('foreign profile, forged binding and expired session rejected');
- const document=makeBackup({theme:'light',budgetGroups:[],transactions:[],budgetPlans:[],contacts:[],loans:[],wallets:[]});
+ const document=makeBackup(visualFixture('light'));
  const input={operationId:randomUUID(),expectedRevision:0,document};
  assert.deepEqual(await service.read(session,f.p),{revision:0,document:null});
  assert.deepEqual(await service.write(session,f.p,input),{revision:1,replayed:false});
@@ -64,6 +70,32 @@ try{
  assert.deepEqual((await service.read(session,f.p)).document,document);checks.push('financial snapshot roundtrip and durable idempotency');
  const attempts=await Promise.allSettled([1,2].map(()=>service!.write(session,f.p,{...input,operationId:randomUUID(),expectedRevision:1})));
  assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1);assert.equal(attempts.filter(r=>r.status==='rejected'&&r.reason.code==='CONFLICT').length,1);checks.push('concurrent compare-and-swap permits one writer');
+ const pilotPool=process.env.REGISTRY_TRANSPORT==='libpq'
+  ?strictRegistryPool(localTestConnection({host:'127.0.0.1',port:lab.port,user:'finanzas_runtime',database:'neondb',password:runtimePassword}),runtimeEnv.FINANZAS_REGISTRY_CA_FILE,runtimeEnv.FINANZAS_REGISTRY_PSQL)
+  :runtimePool(lab.config);
+ try{
+  const pilot=readOnlyRegistryWithTransport(pilotPool);
+  assert.deepEqual(Object.keys(pilot).sort(),['profiles','read','sessionBinding']);
+  const firstBinding=await pilot.sessionBinding(identity);
+  assert.equal(firstBinding?.userId,f.a);
+  const firstOwner={...identity,...firstBinding!};
+  const copy=await pilot.read(firstOwner,f.p);
+  assert.equal(copy.revision,2);
+  assert.deepEqual(copy.document,document);
+  assert.equal(copy.document!.transactions.length,4);
+  assert.equal(copy.document!.wallets.length,3);
+  const listing=await pilot.profiles(firstOwner);
+  assert.deepEqual(listing.map(p=>({id:p.id,revision:p.revision})),[{id:f.p,revision:copy.revision}]);
+  const secondIdentity={...identity,subject:f.run+'-B'};
+  const secondBinding=await pilot.sessionBinding(secondIdentity);
+  assert.equal(secondBinding?.userId,f.b);
+  const secondOwner={...secondIdentity,...secondBinding!};
+  assert.deepEqual((await pilot.profiles(secondOwner)).map(p=>({id:p.id,revision:p.revision})),[{id:f.q,revision:0}]);
+  assert.deepEqual(await pilot.read(secondOwner,f.q),{revision:0,document:null});
+  await assert.rejects(pilot.read(secondOwner,f.p),denied('RESOURCE_DENIED'));
+  await assert.rejects(pilot.read(firstOwner,f.q),denied('RESOURCE_DENIED'));
+  checks.push('read-only pilot lists the document revision and recovers revision 2 with four transactions and three wallets; the second owner sees only their empty profile');
+ }finally{await pilotPool.end();}
  await assert.rejects(service.write(session,f.p,{...input,document:{invalid:true}}),denied('INVALID_REQUEST'));checks.push('existing financial validation reused');
  const psql=query('runtime');await assert.rejects(psql(`BEGIN; SELECT set_config('finanzas.actor_id','${f.a}',true); INSERT INTO finanzas.financial_document(profile_id,revision,document)VALUES('${f.q}',1,'{}');COMMIT;`));
  assert.equal((await psql('SELECT count(*) FROM finanzas.financial_document;')).trim(),'0');checks.push('database RLS rejects cross-owner writes and missing context');

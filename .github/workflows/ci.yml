@@ -108,6 +108,8 @@ jobs:
         run: node scripts/ci/run-check.mjs browser
       - name: Diseño adaptable y sincronización revisada
         run: node --import tsx scripts/redesign.browser.ts && node --import tsx scripts/registrySync.browser.ts
+      - name: Formulario de acceso y privacidad del piloto Railway
+        run: node --import tsx --test scripts/railwayLogin.browser.ts
       - name: Interfaz compacta, edición directa y menú plegable
         run: node --import tsx scripts/compactInterface.browser.ts
       - name: Conservar diagnóstico del fallo
