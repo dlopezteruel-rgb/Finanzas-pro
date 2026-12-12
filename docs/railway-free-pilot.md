@@ -1,6 +1,6 @@
 # Piloto de lectura en Railway a coste cero
 
-El objetivo es abrir en Android la copia ficticia del perfil de desarrollo con el PC apagado. El resultado esperado es **Revisión 2, cuatro movimientos y tres carteras**, seguido del cierre de sesión. Esos valores proceden de una prueba anterior con Windows y un túnel temporal. La validación en Railway requiere una nueva lectura desde el teléfono. [Resultado de la prueba anterior](android-development-preview.md)
+El usuario confirmó en Android que pudo iniciar sesión en el piloto de Railway y consultar la copia ficticia con el PC apagado. Vio la **revisión 2, con cuatro movimientos y tres carteras**. En una prueba separada, después de cerrar sesión, la consulta de perfiles en la misma pestaña de incógnito devolvió `SESSION_REQUIRED`. El piloto de Railway permite consultar la copia. El envío desde Android se comprobó anteriormente mediante un túnel a Windows. [Prueba de envío con el túnel](android-development-preview.md)
 
 ## Plan y permisos antes del despliegue
 
@@ -71,4 +71,4 @@ La prueba local de navegador usa copias distintas en el dispositivo y en el serv
 4. Vuelve a `ORIGEN/access`, pulsa **Cerrar sesión** y comprueba el regreso al mismo dominio de Railway. En esa misma ventana, abre o recarga `ORIGEN/api/identity/registry/profiles` y comprueba que vuelve a responder con `SESSION_REQUIRED`.
 5. Registra la fecha, el dominio público del servicio, el navegador y versión de Android, el estado del PC, la revisión, los dos recuentos y el resultado tras cerrar sesión. Omite correo, identidad, documentos y direcciones de callback con parámetros.
 
-El registro de aceptación se completa con el resultado observado en el teléfono. Al retirar el piloto, detén el servicio, retira sus dos retornos de Auth0 y revoca la clave de metadatos dedicada.
+El registro privado de aceptación recoge ambas comprobaciones y el estado del PC durante la lectura. Al retirar el piloto, detén el servicio, retira sus dos retornos de Auth0 y revoca la clave de metadatos dedicada.
