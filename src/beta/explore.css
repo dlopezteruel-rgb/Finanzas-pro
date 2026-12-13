@@ -1,0 +1,48 @@
+.beta-explore {
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.beta-explore h3 { font-weight: 700; font-size: 1rem; }
+.beta-explore details { margin-top: 7px; }
+.beta-explore :is(summary, button) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: .875rem;
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+}
+.beta-explore summary {
+  justify-content: space-between;
+  background: var(--surface-muted);
+  list-style: none;
+  font-weight: 650;
+}
+.beta-explore summary::-webkit-details-marker { display: none; }
+.beta-explore details[open] summary { color: var(--brand-ink); background: var(--brand-soft); }
+.beta-explore details[open] summary :is(small, svg:first-of-type),
+.beta-explore details:not([open]) summary svg:last-of-type { display: none; }
+.beta-explore svg { flex: 0 0 auto; color: var(--brand-ink); }
+.beta-explore strong { font-weight: 600; }
+.beta-explore small {
+  display: block;
+  margin-top: 2px;
+  font-size: .8125rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.beta-explore button { color: var(--ink); }
+.beta-explore button:hover { background: var(--surface-muted); }
+.beta-explore :is(summary, button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

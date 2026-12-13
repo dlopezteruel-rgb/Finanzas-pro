@@ -43,6 +43,8 @@ import {
 } from 'lucide-react';
 
 interface BudgetsViewProps {
+  suggestedExpense?: string;
+  guideFocus?: React.Ref<{focus:()=>void}>;
   data:FinanceData;
   onReorder:ReorderCallback;
   currentMonthYear: string;
@@ -57,7 +59,7 @@ interface BudgetsViewProps {
 }
 
 export const BudgetsView: React.FC<BudgetsViewProps> = ({
-  data,onReorder,currentMonthYear,
+  data,onReorder,currentMonthYear,suggestedExpense,guideFocus,
   summary,
   budgetRows,
   budgetGroups,
@@ -70,18 +72,28 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
   const { t: uiText, tn: uiCount , formatMoney: formatCurrency,formatPercent,language } = useI18n();
   const compact=compactMessages(language);
   const copy=workspaceMessages(language);
-  const [query,setQuery]=useState('');
+  const catalogNames=useCatalogNames();
+  const [activeTab, setActiveTab] = useState<'GASTO' | 'INGRESO'>('GASTO');
+  const [typedQuery,setQuery]=useState<string|null>(null);
+  const suggestion = suggestedExpense && activeTab==='GASTO' && !typedQuery
+    ? budgetRows.find(row=>row.code===suggestedExpense&&row.type==='GASTO') : null;
+  const query = typedQuery ?? (suggestion ? catalogNames.itemRef(suggestion.type,suggestion.code,suggestion.name) : '');
   const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim();
   const search=normalize(query);
-  const catalogNames=useCatalogNames();
   const overBudget=budgetRows.filter(exceedsSpendingLimit);
-  const [activeTab, setActiveTab] = useState<'GASTO' | 'INGRESO'>('GASTO');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const editSubmission = useAsyncForm();
   const [editError, setEditError] = useState('');
   const editButtons=useRef<Record<string,HTMLButtonElement|null>>({});
+  const filterInput=useRef<HTMLInputElement>(null);
+  React.useImperativeHandle(guideFocus,()=>({focus:()=>{
+    const target=suggestedExpense && activeTab==='GASTO' ? editButtons.current['GASTO:'+suggestedExpense] : null;
+    const field=target && !target.disabled ? target : filterInput.current;
+    field?.scrollIntoView({block:'center'});
+    field?.focus({preventScroll:true});
+  }}),[suggestedExpense,activeTab]);
   const finishEdit=()=>{const key=editingKey;setEditingKey(null);setEditError('');editSubmission.clearError();requestAnimationFrame(()=>{if(key)editButtons.current[key]?.focus({preventScroll:true});});};
 
   // Moving out of package confirmation state
@@ -170,7 +182,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
         </li>)}</ul>
       </details>}
       <div className="catalog-filter-bar">
-        <div className="catalog-search"><Search size={16} aria-hidden="true"/><input type="search" aria-label={copy.filter} placeholder={copy.filter} value={query} disabled={editSubmission.saving} onChange={e=>{setQuery(e.target.value);handleExpandAll(true);}}/>{query&&<button type="button" aria-label={copy.clear} onClick={()=>setQuery('')}><X size={16}/></button>}</div>
+        <div className="catalog-search"><Search size={16} aria-hidden="true"/><input ref={filterInput} type="search" aria-label={copy.filter} placeholder={copy.filter} value={query} disabled={editSubmission.saving} onChange={e=>{setQuery(e.target.value);handleExpandAll(true);}}/>{query&&<button type="button" aria-label={copy.clear} onClick={()=>setQuery('')}><X size={16}/></button>}</div>
         <div className="catalog-fold-controls"><button type="button" onClick={()=>handleExpandAll(true)}>{uiText('budgets.desplegar_todos')}</button><button type="button" onClick={()=>handleExpandAll(false)}>{uiText('budgets.contraer_todos')}</button></div>
       </div>
       {!visibleGroups.length&&<p role="status">{copy.noResults}</p>}
@@ -181,7 +193,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
         return <section key={group.code} data-group={group.code} className="compact-budget-family" {...drag.target(drag.sourceKind==='partida'?{kind:'partida',type:group.type,groupCode:group.code,label:group.name,disabled:!!group.archived}:{kind:'family',type:group.type,code:group.code,label:group.name})}>
           <div className="compact-budget-row compact-family-row">
             <div className="compact-row-name">{drag.handle({kind:'family',type:group.type,code:group.code,label:group.name})}<button type="button" aria-expanded={isOpen} aria-label={uiText('budgets.familia',{name:catalogNames.family(group)})} onClick={()=>toggleGroup(group.code)}>{isOpen?<ChevronDown size={15}/>:<ChevronUp size={15}/>}<span>{catalogNames.family(group)}{group.archived?uiText('catalog_manager.archivada'):''}</span></button></div>
-            <strong className="compact-planned">{formatCurrency(totals.planned)}</strong><span className="compact-spent">{formatCurrency(totals.spent)}</span><span className="compact-remaining">{totals.planned>0?formatCurrency(totals.planned-totals.spent):'—'}</span><CatalogFamilyActions group={group}/>
+            <strong className="compact-planned" data-column={uiText('budgets.previsto')}>{formatCurrency(totals.planned)}</strong><span className="compact-spent" data-column={uiText(activeTab==='GASTO'?'planning.gastos':'planning.ingresos')}>{formatCurrency(totals.spent)}</span><span className="compact-remaining" data-column={uiText('budgets.resto')}>{totals.planned>0?formatCurrency(totals.planned-totals.spent):'—'}</span><CatalogFamilyActions group={group}/>
           </div>
           {isOpen&&<div>{group.partidas.map((partida,index)=>{
             if(!matchesGroup(group)&&!matchesItem(partida))return null;
@@ -189,9 +201,9 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
             const editing=editingKey===key;
             return <div key={key} data-partida={key} className="compact-budget-row compact-partida-row" {...drag.target({kind:'partida',type:partida.type,groupCode:group.code,beforeCode:partida.code,label:partida.name,disabled:!!group.archived})}>
               <div className="compact-row-name">{drag.handle({kind:'partida',type:partida.type,code:partida.code,label:partida.name})}<button type="button" aria-label={uiText('budgets.ver_partida',{name})} onClick={()=>onSelectPartidaToView(partida,row)}><span>{name}{partida.archived?uiText('catalog_manager.archivada'):''}</span></button></div>
-              <div className="compact-planned">{editing?<form className="compact-amount-editor" aria-busy={editSubmission.saving} onSubmit={e=>{e.preventDefault();saveEdit(row);}}><input autoFocus aria-label={`${uiText('budgets.previsto')}: ${name}`} inputMode="decimal" disabled={editSubmission.saving} value={editValue} onChange={e=>setEditValue(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'&&!editSubmission.saving){e.preventDefault();finishEdit();}}}/><button type="submit" disabled={editSubmission.saving} aria-label={compact.save}><Check size={16}/></button><button type="button" disabled={editSubmission.saving} aria-label={compact.cancel} onClick={finishEdit}><X size={16}/></button></form>:<button type="button" className="compact-amount" ref={node=>{editButtons.current[key]=node;}} disabled={!!group.archived||!!partida.archived||drag.saving||editSubmission.saving} aria-label={`${uiText('budgets.editar_importe_previsto')}: ${name}, ${formatCurrency(row.previsto)}`} onClick={()=>startEdit(row)}>{formatCurrency(row.previsto)}{row.arrastre?<span aria-label={uiText('budgets.effectiveWithCarry',{effective:formatCurrency(row.previsto),base:formatCurrency(row.basePrevisto),carry:formatCurrency(row.arrastre)})}> *</span>:null}</button>}</div>
-              <span className="compact-spent" aria-label={`${uiText(activeTab==='GASTO'?'planning.gastos':'planning.ingresos')}: ${formatCurrency(row.ejecutado)}`}>{formatCurrency(row.ejecutado)}</span>
-              <span className={`compact-remaining ${row.status==='exceeded'?'compact-negative':''}`}>{row.previsto>0?formatCurrency(row.resto):'—'}</span>
+              <div className="compact-planned" data-column={uiText('budgets.previsto')}>{editing?<form className="compact-amount-editor" aria-busy={editSubmission.saving} onSubmit={e=>{e.preventDefault();saveEdit(row);}}><input autoFocus aria-label={`${uiText('budgets.previsto')}: ${name}`} inputMode="decimal" disabled={editSubmission.saving} value={editValue} onChange={e=>setEditValue(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'&&!editSubmission.saving){e.preventDefault();finishEdit();}}}/><button type="submit" disabled={editSubmission.saving} aria-label={compact.save}><Check size={16}/></button><button type="button" disabled={editSubmission.saving} aria-label={compact.cancel} onClick={finishEdit}><X size={16}/></button></form>:<button type="button" className="compact-amount" ref={node=>{editButtons.current[key]=node;}} disabled={!!group.archived||!!partida.archived||drag.saving||editSubmission.saving} aria-label={`${uiText('budgets.editar_importe_previsto')}: ${name}, ${formatCurrency(row.previsto)}`} onClick={()=>startEdit(row)}>{formatCurrency(row.previsto)}{row.arrastre?<span aria-label={uiText('budgets.effectiveWithCarry',{effective:formatCurrency(row.previsto),base:formatCurrency(row.basePrevisto),carry:formatCurrency(row.arrastre)})}> *</span>:null}</button>}</div>
+              <span className="compact-spent" data-column={uiText(activeTab==='GASTO'?'planning.gastos':'planning.ingresos')} aria-label={`${uiText(activeTab==='GASTO'?'planning.gastos':'planning.ingresos')}: ${formatCurrency(row.ejecutado)}`}>{formatCurrency(row.ejecutado)}</span>
+              <span data-column={uiText('budgets.resto')} className={`compact-remaining ${row.status==='exceeded'?'compact-negative':''}`}>{row.previsto>0?formatCurrency(row.resto):'—'}</span>
               <CatalogItemActions item={partida}>
                 <button type="button" disabled={!!search||index===0||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'UP'),()=>{})}>{uiText('budgets.subir_partida',{name})}</button>
                 <button type="button" disabled={!!search||index===group.partidas.length-1||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'DOWN'),()=>{})}>{uiText('budgets.bajar_partida',{name})}</button>
@@ -202,7 +214,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
       })}
       </div>
 
-      {drag.sourceKind!=='partida'&&<div className="catalog-drop-end" {...drag.target({kind:'family',type:activeTab,label:''})}>{uiText("budgets.final_de_las_familias")}</div>}
+      {!search&&drag.sourceKind!=='partida'&&<div className="catalog-drop-end" {...drag.target({kind:'family',type:activeTab,label:''})}>{uiText("budgets.final_de_las_familias")}</div>}
       {drag.feedback}
       {/* Confirmation Modal for Moving a Partida across packages */}
       {movingPartida && (

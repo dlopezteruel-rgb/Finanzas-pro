@@ -6,16 +6,21 @@ import {budgetHelp} from '../i18n/budgetHelp';
 import {Overlay} from './Overlay';
 import type {NavTab} from './Navigation';
 
-export function ContextHelp({screen,planning=false}:{screen:NavTab;planning?:boolean}){
- const {language}=useI18n(),m=compactMessages(language),[open,setOpen]=useState(false);
+export function ContextHelp({screen,planning=false,open,setOpen,children,toolsTitle}:{
+ screen:NavTab;planning?:boolean;open:boolean;setOpen:(open:boolean)=>void;children?:React.ReactNode;toolsTitle?:string;
+}){
+ const {language}=useI18n(),m=compactMessages(language);
  return <><button type="button" className="compact-icon" aria-label={m.help} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}><CircleHelp size={18}/></button>
- {open&&<Overlay title={m.help} onClose={()=>setOpen(false)}><section className="context-help" role="dialog" aria-modal="true" aria-label={m.help}>
- <div className="compact-heading"><h2>{m.help}</h2><button className="compact-icon" aria-label={m.close} onClick={()=>setOpen(false)}><X size={18}/></button></div>
+ {open&&<Overlay title={toolsTitle??m.help} onClose={()=>setOpen(false)}><section className="context-help" role="dialog" aria-modal="true" aria-label={toolsTitle??m.help}>
+ <div className="compact-heading"><h2>{toolsTitle??m.help}</h2><button className="compact-icon" aria-label={m.close} onClick={()=>setOpen(false)}><X size={18}/></button></div>
+ {!toolsTitle && <>
  <p>{screen==='budgets'&&planning?m.planHelp:m[screen]}</p>
  {(screen==='budgets'||screen==='transactions')&&<p>{budgetHelp[language].terms}</p>}
  {screen==='budgets'&&<p>{budgetHelp[language].badge}</p>}
  {screen==='transactions'&&<p>{budgetHelp[language].salary}</p>}
  {screen==='dashboard'&&<p>{m.period}</p>}
+ </>}
+ {children}
  </section></Overlay>}</>;
 }
 

@@ -5,12 +5,16 @@ import { webFinanceBinding } from '../platform/financeBinding';
 import { browserExportText, PlatformProvider, type PlatformServices } from '../platform/services';
 import { Welcome, emptyData, setupMessages } from './Welcome';
 import { BetaNotice } from './BetaNotice';
+import { FirstSteps, GuideHelp } from './FirstSteps';
+import { firstStepsMessages } from './firstStepsMessages';
 import '../styles/tokens.css';
 import '../index.css';
 import '../responsive.css';
 import '../styles/experience.css';
 import '../styles/compact.css';
 import './beta.css';
+import './guidedMovement.css';
+import './firstSteps.css';
 
 const services: PlatformServices = {
   prototype: false,
@@ -29,7 +33,7 @@ if (location.protocol === 'file:' || !globalThis.crypto?.randomUUID || !globalTh
   createRoot(root).render(
     <PlatformProvider value={services}>
       <I18nProvider>
-        <App beta={{ empty: emptyData(), Welcome, Notice: BetaNotice, setupMessages }} />
+        <App beta={{ empty: emptyData(), Welcome, Notice: BetaNotice, setupMessages, FirstSteps, GuideHelp, firstStepsMessages }} />
       </I18nProvider>
     </PlatformProvider>,
   );

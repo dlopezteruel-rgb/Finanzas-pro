@@ -1,4 +1,6 @@
 import {personalMessages} from './i18n/personalMessages';
+import { useGuide, type GuideStep } from './beta/useGuide';
+import type { ExploreTarget } from './beta/ExploreTools';
 import {usePlatformServices,usePlatformBack} from './platform/services';
 import {CatalogNamesProvider} from './i18n/catalogNames';
 import {systemCatalogNames} from './utils/catalogNames';
@@ -109,6 +111,9 @@ const DEMO_DATA: FinanceData = {
 
 
 type LocalBeta = {
+  firstStepsMessages: typeof import('./beta/firstStepsMessages').firstStepsMessages;
+  FirstSteps: typeof import('./beta/FirstSteps').FirstSteps;
+  GuideHelp: typeof import('./beta/FirstSteps').GuideHelp;
   empty: FinanceData;
   Welcome: typeof import('./beta/Welcome').Welcome;
   Notice: typeof import('./beta/BetaNotice').BetaNotice;
@@ -118,6 +123,8 @@ type LocalBeta = {
 export default function App({ beta }: { beta?: LocalBeta } = {}) {
   const platform=usePlatformServices(),exportPending=useRef(false);
   const defaults = beta?.empty ?? DEMO_DATA;
+  const guide = useGuide(!!beta);
+  const [budgetGuideFocus,setBudgetGuideFocus] = useState<{focus:()=>void}|null>(null);
   const [restart,setRestart] = useState(false);
   const [starting,setStarting] = useState(false);
   const startingRef = useRef(false);
@@ -145,7 +152,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
   const setLoans = (value: React.SetStateAction<Loan[]>) => update('loans', value);
   const setWallets = (value: React.SetStateAction<Wallet[]>) => update('wallets', value);
   const setContacts = (value: React.SetStateAction<Contact[]>) => update('contacts', value);
-  const [restoration, setRestoration] = useState<{ backup: Backup; label: string } | null>(null);
+  const [restoration, setRestoration] = useState<{ backup: Backup; label: string; step?: GuideStep } | null>(null);
   const [dataError, setDataError] = useState('');
   const [dataNotice, setDataNotice] = useState('');
   const [showRecovery, setShowRecovery] = useState(false);
@@ -343,8 +350,10 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
   }, [selectedPartidaForDetail, budgetRows]);
 
   // 3. Transactions Handlers
-  const handleSaveTransaction = (txData: Omit<Transaction, 'id'>, existingId?: string, payday?: number) => {
-    return mutate(current => saveTransactionWithForecast(current, txData, existingId, payday));
+  const handleSaveTransaction = async (txData: Omit<Transaction, 'id'>, existingId?: string, payday?: number) => {
+    const result = await mutate(current => saveTransactionWithForecast(current, txData, existingId, payday));
+    if (result.ok && !existingId && guide.step === 'entry') guide.move('review');
+    return result;
   };
 
   const handleToggleProcessed = (id: string) => {
@@ -562,11 +571,11 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
     } finally { clearPending.current = false; }
   };
 
-  const prepareRestoration = (backup: Backup, label: string) => {
+  const prepareRestoration = (backup: Backup, label: string, step?: GuideStep) => {
     restorationGuard.current?.cancel();
     restorationGuard.current = confirmOnceAsync((next: Backup) => restore(next));
     setDataError('');
-    guardPlanning(() => setRestoration({ backup, label }));
+    guardPlanning(() => setRestoration({ backup, label, step }));
   };
   const handleResetDemo = () => prepareRestoration(makeBackup({ ...defaults, theme }), 'Restablecer datos de demostración');
 
@@ -603,8 +612,10 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
     try {
       if (await restorationGuard.current?.confirm(restoration.backup)) {
         setRestoration(null);
+        guide.begin(restoration.step ?? null);
         if (beta && (restart || needsSetup)) {
           setRestart(false);
+          setHomeTab('overview');
           setActiveTab('dashboard');
           setCurrentMonthYear(currentMonth());
         }
@@ -637,14 +648,18 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
       if (startingRef.current || restoration || blocked || writing) return;
       ++importRequest.current;
       setDataError('');
+      const step = choice.transactions.length ? 'review' : 'entry';
       if (!needsSetup) {
-        prepareRestoration(makeBackup(choice), beta.setupMessages[language].restart);
+        prepareRestoration(makeBackup(choice), beta.setupMessages[language].restart,step);
         return;
       }
       // Only a confirmed financial snapshot completes onboarding, including an empty account.
       startingRef.current = true;
       setStarting(true);
-      try { await mutate(() => choice); }
+      try {
+        const result = await mutate(() => choice);
+        if (result.ok) guide.begin(step);
+      }
       finally { startingRef.current = false; setStarting(false); }
     };
     const issue = dataError || capabilityError || saveError;
@@ -661,13 +676,71 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
       {restoreDialog}
     </>;
   }
+  const restartBeta = () => { setDataError(''); setDataNotice(''); setRestart(true); };
+  const currentStep = guide.step==='review' && !transactions.length ? 'entry' : guide.step;
+  const home = activeTab==='dashboard' && homeTab==='overview';
+  const ledger = activeTab==='transactions' && movementTab==='ledger';
+  const catalog = activeTab==='budgets' && budgetTab==='catalog';
+  const quietHome = home && currentStep==='entry' && wallets.length===1 && !transactions.length &&
+    !budgetPlans.length && !loans.length && !contacts.length && !obligationOverview(data).length;
+  const firstStepsVisible = home || (ledger && currentStep==='review') || (catalog && currentStep==='budget');
+  // The guide uses the same planning guard as ordinary navigation. No simulated
+  // clicks or re-mounts of editors, including for links into a specific subtab.
+  const explore = (target:ExploreTarget, next?: GuideStep) => {
+    guide.setHelp(null);
+    guardPlanning(() => {
+      if (next==='budget') {
+        const expense=transactions.find(tx=>tx.type==='GASTO' && tx.date.startsWith(currentMonthYear) &&
+          classificationPartidas.some(p=>p.type===tx.type && p.code===tx.code));
+        guide.move(next,expense?.code);
+      } else if (next) guide.move(next);
+      else if (target==='dashboard' && quietHome) guide.move(null);
+      setFocusedTransactionId(null);
+      setFocusedOccurrenceId(null);
+      setChartNavigation(undefined);
+      if (target==='treasury' || target==='dashboard') {
+        setHomeTab(target==='treasury'?'treasury':'overview');
+        setActiveTab('dashboard');
+      } else if (target==='recurring' || target==='transactions') {
+        setMovementTab(target==='recurring'?'recurring':'ledger');
+        setActiveTab('transactions');
+      } else if (target==='planning' || target==='budgets') {
+        setBudgetTab(target==='planning'?'planning':'catalog');
+        setActiveTab('budgets');
+      } else setActiveTab(target);
+      requestAnimationFrame(()=>{
+        document.getElementById('app-content')?.focus({preventScroll:true});
+        window.scrollTo({top:0,behavior:'instant'});
+      });
+    });
+  };
+  const showLedger = () => {
+    guide.setHelp(null);
+    const latest=transactions.find(t=>t.date.startsWith(currentMonthYear)) ?? transactions[0];
+    if (latest) {
+      guide.move('review');
+      openLinkedTransaction(latest.id);
+    } else explore('dashboard','entry');
+  };
+  const firstSteps = beta && currentStep && firstStepsVisible && <beta.FirstSteps
+    step={currentStep} simple={quietHome} screen={activeTab}
+    balance={totalLiquidBalance} account={wallets[0]?.name} hasMovements={!!transactions.length}
+    hasLimit={summary.gastosPrevistos>0}
+    suggested={!!guide.suggestedCode} onLocate={budgetGuideFocus?.focus}
+    onEntry={type=>handleOpenNewTransaction(undefined,type)}
+    onAccount={()=>explore('wallets')} onReview={showLedger} onBudget={()=>explore('budgets','budget')}
+    onFinish={showTools=>{guide.move(null); if(showTools) guide.setHelp('tools');}}/>;
   return (
     <CatalogNamesProvider value={data}><div data-sidebar-collapsed={sidebarCollapsed} className="finance-app min-h-screen bg-[#0c0f17] text-slate-100 flex flex-col font-sans selection:bg-sky-500/30 selection:text-sky-200">
       <a className="skip-link" href="#app-content">{uiText("app.ir_al_contenido")}</a>
       {backupInput}
       {beta && <beta.Notice screen={activeTab} planning={budgetTab==='planning'} onBackup={handleExportJSON}/>}
       <Header
-        help={<ContextHelp screen={activeTab} planning={budgetTab==='planning'}/> }
+        help={<ContextHelp screen={activeTab} planning={budgetTab==='planning'} open={!!guide.help} setOpen={open=>guide.setHelp(open?'context':null)}
+          toolsTitle={guide.help==='tools'?beta?.firstStepsMessages[language].tools:undefined}>
+          {beta && <beta.GuideHelp step={currentStep} onExplore={explore}
+            onStart={guide.help==='tools'?undefined:()=>currentStep==='budget'?explore('budgets','budget'):currentStep==='review'?showLedger():explore('dashboard','entry')}/>}
+        </ContextHelp>}
         profileSync={!beta&&!platform.prototype&&<ProfileSync compact snapshot={exportJSON} onRestore={prepareRestoration}/>}
         currentMonthYear={currentMonthYear}
         onChangeMonthYear={changeMonth}
@@ -680,7 +753,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
         onImportJSON={handleImportJSON}
         onOpenRecovery={() => setShowRecovery(true)}
         resetLabel={beta?.setupMessages[language].restart}
-        onResetDemo={() => guardPlanning(beta ? () => { setDataError(''); setDataNotice(''); setRestart(true); } : handleResetDemo)}
+        onResetDemo={() => guardPlanning(beta ? restartBeta : handleResetDemo)}
         onClearAllData={() => guardPlanning(handleOpenClearModal)}
       />
 
@@ -715,10 +788,15 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
       </div>}
       {/* Main Content Viewport */}
       <main id="app-content" tabIndex={-1} data-module={activeTab} className="app-main flex-1">
-        {activeTab === 'dashboard' && (<>
+        {beta && guide.examples && home && <aside className="steps-sample">
+          <span>{beta.firstStepsMessages[language].sample}</span>
+          <button type="button" onClick={()=>guardPlanning(restartBeta)}>{beta.firstStepsMessages[language].personal}</button>
+        </aside>}
+        {!ledger && firstSteps}
+        {activeTab === 'dashboard' && !quietHome && (<>
           <div className="finance-actions" role="group" aria-label={uiText("app.secciones_de_inicio")}><button aria-pressed={homeTab==='overview'} onClick={()=>setHomeTab('overview')}>{uiText("app.resumen_financiero")}</button><button aria-pressed={homeTab==='treasury'} onClick={()=>setHomeTab('treasury')}>{uiText("app.proximos_30_dias")}</button></div>
           {homeTab==='treasury'?<TreasuryView data={data} navigate={(source,id)=>{if(source==='planning')changeTab('budgets');else if(source==='personal'||source==='loan')changeTab('loans');else if(source==='recurring')openLinkedOccurrence(id);else openLinkedTransaction(id);}}/>:<>
-          <p className="home-obligations"><I18nText id="app.cobros_pendientes_obligaciones_pendientes_separados_del_saldo_bancario" values={{ receivables: (formatCents(obligationOverview(data).filter(o=>o.direction==='receivable').reduce((n,o)=>n+o.remainingCents,0))), payables: (formatCents(obligationOverview(data).filter(o=>o.direction==='payable').reduce((n,o)=>n+o.remainingCents,0))) }} /></p>
+          {(!beta || obligationOverview(data).length>0) && <p className="home-obligations"><I18nText id="app.cobros_pendientes_obligaciones_pendientes_separados_del_saldo_bancario" values={{ receivables: (formatCents(obligationOverview(data).filter(o=>o.direction==='receivable').reduce((n,o)=>n+o.remainingCents,0))), payables: (formatCents(obligationOverview(data).filter(o=>o.direction==='payable').reduce((n,o)=>n+o.remainingCents,0))) }} /></p>}
           <DashboardView
             classificationPartidas={classificationPartidas}
             subitems={data.budgetSubitems?.items}
@@ -742,6 +820,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
           <div className="finance-actions" role="group" aria-label={uiText("app.secciones_de_movimientos")}><button aria-pressed={movementTab==='ledger'} onClick={()=>{setFocusedTransactionId(null);setFocusedOccurrenceId(null);setMovementTab('ledger');}}>{uiText("app.movimientos_registrados")}</button><button aria-pressed={movementTab==='recurring'} onClick={()=>{setFocusedTransactionId(null);setFocusedOccurrenceId(null);setMovementTab('recurring');}}>{uiText("app.movimientos_periodicos")}</button></div>
           {movementTab==='recurring'?<RecurringMovementsView key={currentMonthYear} data={data} month={currentMonthYear} focusedOccurrenceId={focusedOccurrenceId} mutate={mutate} onEdit={handleOpenEditTransaction}/>:<>
           <TransactionsView
+            listGuide={firstSteps}
             chartsAction={<ChartSlot data={data} month={currentMonthYear} kind="movements" initialFilter={chartNavigation}/>}
             currentMonthYear={currentMonthYear}
             transactions={transactions}
@@ -756,7 +835,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
           </>}
         </>)}
 
-        {activeTab === 'budgets' && <CatalogManager data={data} blocked={planningBusy} onEdit={async edit=>{if((planningState.current.dirty||planningState.current.saving)&&!await planningNavigationSave.current?.())return {ok:false,error:personalMessages(language).saveError};return mutate({catalog:edit});}}><BudgetWorkspace onSelected={setBudgetTab} onFeatureIntent={featureIntent} navigate={guardPlanning} locked={planningBusy} planning={
+        {activeTab === 'budgets' && <CatalogManager data={data} blocked={planningBusy} onEdit={async edit=>{if((planningState.current.dirty||planningState.current.saving)&&!await planningNavigationSave.current?.())return {ok:false,error:personalMessages(language).saveError};return mutate({catalog:edit});}}><BudgetWorkspace selected={budgetTab} onSelected={setBudgetTab} onFeatureIntent={featureIntent} navigate={guardPlanning} locked={planningBusy} planning={
           <PlanningView key={`${currentMonthYear}:${planningReset}`} data={data} month={currentMonthYear} onMonth={changeMonth} onDirty={onPlanningDirty} onRegisterNavigationSave={registerPlanningSave}
             onSave={async(edits,savings,scope,subitems)=>{
               let committedScope=scope;
@@ -766,6 +845,8 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
             onDetail={handleSelectPartidaToView} onAutomation={preview=>mutate(current=>applyAutomationPreview(current,preview))} />
         } catalog={<>
           <BudgetsView
+            guideFocus={beta && currentStep==='budget'?setBudgetGuideFocus:undefined}
+            suggestedExpense={currentStep==='budget'?guide.suggestedCode:undefined}
             data={data} onReorder={request=>planningState.current.dirty||planningState.current.saving?Promise.resolve({ok:false,error:"Guarda o descarta primero el borrador de planificación."}):mutate(current=>applyCatalogReorder(current,request))}
             currentMonthYear={currentMonthYear}
             summary={summary}
@@ -859,6 +940,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
       {deleteTarget && <ConfirmDeleteDialog source={{data,target:deleteTarget}} report={deletionReport(data, deleteTarget)} onCancel={() => setDeleteTarget(null)} onConfirm={() => mutate(current => deleteEntity(current, deleteTarget))} confirmLabel={deleteTarget.kind === 'transaction' ? uiText("app.confirmar_eliminacion_del_movimiento") : undefined} />}
       {/* New / Edit Transaction Modal */}
       <TransactionModal
+        guided={currentStep==='entry'}
         transactionTemplate={transactionTemplate}
         isOpen={isTxModalOpen}
         onClose={() => {

@@ -241,6 +241,78 @@ async function checkSalaryAndBudgets(page: Page) {
   assert.equal((await exportCopy(page,'banner')).data.intelligentFinance?.recurringRules.length,1);
 }
 
+async function checkGettingStarted(page:Page) {
+  const button=(root: Locator|Page,name:string|RegExp)=>root.getByRole('button',{name,exact:typeof name==='string'});
+  const guide=page.locator('.first-steps');
+  const form=page.getByRole('dialog',{name:'Movimiento',exact:true});
+  const help=button(page,'Ayuda de esta pantalla');
+  const map=page.locator('.beta-explore');
+  await button(page,'Empezar desde cero').click();
+  await guide.locator('h1').waitFor();
+  const before=(await exportCopy(page,'banner')).data;
+  assert.equal(await page.locator('.home-charts').count(),0);
+  await button(guide,'Ingreso').click();
+  await button(guide,'Añadir').click();
+  const more=button(form,/^Más opciones/);
+  await more.waitFor();
+  assert.equal(await more.getAttribute('aria-expanded'),'false');
+  assert.equal(await button(form,'Ingreso').getAttribute('aria-pressed'),'true');
+  await button(form,'Nómina').click();
+  await form.getByLabel('Prever este cobro cada mes').check();
+  await more.click();
+  await form.getByLabel('Estado',{exact:true}).selectOption('false');
+  await more.click();
+  assert.match(await more.innerText(),/Pendiente/);
+  await button(form,'Cancelar').click();
+  await button(guide,'Ver panel completo').click();
+  await page.reload();
+  await page.locator('.home-kpis').waitFor();
+  assert.equal(await guide.count(),0);
+  await help.click();
+  await button(page.locator('.context-help'),'Primeros pasos').click();
+  await guide.waitFor();
+  assert.deepEqual((await exportCopy(page,'banner')).data,before,'Practicar, cancelar y abrir la guía no crea datos');
+
+  await button(guide,'Añadir').click();
+  await form.getByLabel('Importe Total (€)',{exact:true}).fill('23.40');
+  await button(form,'Supermercado').click();
+  await button(form,'Guardar Movimiento').click();
+  await form.waitFor({state:'hidden'});
+  await page.reload();
+  await button(guide,'Ver en Movimientos').click();
+  const row=page.locator('[data-focused-transaction="true"]');
+  await row.waitFor();
+  assert.match(await row.innerText(),/23,40/);
+  await button(row,/^Editar movimiento/).click();
+  await form.getByLabel('Concepto',{exact:true}).fill('Compra de prueba');
+  await button(form,'Guardar Cambios').click();
+  await form.waitFor({state:'hidden'});
+  await button(guide,'Ver presupuestos').click();
+  await button(guide,'Ir al importe').click();
+  const item=page.locator('[data-partida="GASTO:V.001.001"]');
+  assert.equal(await item.locator('.compact-amount:focus').count(),1);
+  await page.keyboard.press('Enter');
+  await item.locator('input').fill('100');
+  await item.locator('input').press('Enter');
+  await button(guide,'Explorar herramientas').click();
+  assert.equal(await map.locator('button').count(),10);
+  await map.locator('summary').filter({hasText:'Organizar el mes'}).click();
+  await button(map,'Planificación').click();
+  await page.locator('#budget-panel-planning').waitFor();
+  await help.click();
+  await map.locator('summary').filter({hasText:'Organizar el mes'}).click();
+  await button(map,'Movimientos periódicos').click();
+  await page.locator('#app-content[data-module="transactions"]').waitFor();
+  assert.equal(await button(page,'Movimientos periódicos').getAttribute('aria-pressed'),'true');
+  await page.reload();
+  await page.locator('.home-kpis').waitFor();
+  assert.equal(await guide.count(),0);
+  const after=(await exportCopy(page,'banner')).data;
+  assert.deepEqual(after.transactions.map(t=>[t.code,t.amount,t.description]),[['V.001.001',23.4,'Compra de prueba']]);
+  assert.deepEqual(after.budgetPlans.map(p=>[p.code,p.plannedAmount]),[['V.001.001',100]]);
+  assert.equal(after.intelligentFinance?.recurringRules.length ?? 0,0);
+}
+
 test('Beta web con almacenamiento por perfil y copias locales', async t => {
   const html = await readFile(betaFile, 'utf8');
   let served = html;
@@ -256,6 +328,9 @@ test('Beta web con almacenamiento por perfil y copias locales', async t => {
   t.after(() => rm(profiles, { recursive: true, force: true, maxRetries: 5 }));
 
   for (const width of [360,1280]) {
+    await t.test('Guía opcional, edición, límite y acceso directo a herramientas a '+width+' px', async () => {
+      await visit(origin,path.join(profiles,'primeros-pasos-'+width),width,checkGettingStarted);
+    });
     await t.test('Nómina, cenas y avisos solo con límites fijados a '+width+' px', async () => {
       await visit(origin,path.join(profiles,'nomina-'+width),width,checkSalaryAndBudgets);
     });
@@ -335,6 +410,8 @@ test('Beta web con almacenamiento por perfil y copias locales', async t => {
         await start.waitFor();
         await assertLocal(page);
         await start.click();
+        await page.getByRole('button',{name:'Usar mis datos'}).click();
+        await page.getByRole('button',{name:'Cancelar',exact:true}).click();
         await checkFeedback(page);
         await openCurrentMovements(page, original);
         await editMovement(page);

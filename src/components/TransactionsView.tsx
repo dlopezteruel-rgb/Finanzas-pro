@@ -29,6 +29,7 @@ import { Transaction } from '../types/finance';
 
 
 interface TransactionsViewProps {
+  listGuide?: React.ReactNode;
   chartsAction?: React.ReactNode;
   currentMonthYear?: string;
   focusedTransactionId?: string | null;
@@ -42,7 +43,7 @@ interface TransactionsViewProps {
 }
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
-  currentMonthYear, chartsAction,
+  currentMonthYear, chartsAction, listGuide,
   focusedTransactionId,
   transactions,
   onToggleProcessed, onViewSharedDetails,
@@ -268,6 +269,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       </div>
 
       {paginated&&<MovementPagination compact count={filtered.length} page={pageView.page} all={showAll} onPage={changePage} onAll={setShowAll}/>}
+      {listGuide}
       {/* Transactions List */}
       <div className="movement-list bg-[#141926] border border-white/[0.06] rounded-2xl shadow-sm divide-y divide-white/[0.04]" role="list" aria-label={uiText("transactions.movimientos_filtrados")}>
         {filtered.length === 0 ? (

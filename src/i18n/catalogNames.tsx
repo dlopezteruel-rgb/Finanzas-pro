@@ -3,7 +3,7 @@ import {useI18n} from './index';
 import type {translate} from './messages';
 import type {BudgetGroup,BudgetPartida,MovementType} from '../types/finance';
 import type {FinanceData} from '../utils/backup';
-import {isSystemFamily,isSystemItem,isSystemSubgroup,type CatalogNameTarget} from '../utils/catalogNames';
+import {defaultItems,isSystemFamily,isSystemItem,isSystemSubgroup,nameRefKey,type CatalogNameTarget} from '../utils/catalogNames';
 import {catalogNameKeys} from './catalogKeys';
 
 // This context carries original data. It never constructs a translated financial model.
@@ -29,7 +29,13 @@ export function catalogPresentation(data:FinanceData|null,t:typeof translate){
   const p=target.kind==='item'?findItem(target.type,target.code):data?.budgetGroups.flatMap(g=>g.partidas).find(p=>p.type===target.type&&p.groupCode===target.code);
   return p?(target.kind==='item'?item(p):subgroup(p)):raw(target);
  };
- return {family,item,subgroup,itemRef,familyRef,target,raw};
+ // Short labels for common choices must never replace a personal or imported name.
+ const isOriginalItem=(p:BudgetPartida)=>{
+  const original=defaultItems.get(nameRefKey(p));
+  return original?.groupCode===p.groupCode && original.groupName===p.groupName &&
+    isSystemItem(data,p) && isSystemSubgroup(data,p);
+ };
+ return {family,item,subgroup,itemRef,familyRef,target,raw,isOriginalItem};
 }
 export function useCatalogNames(){const data=useContext(CatalogContext),{t}=useI18n();return catalogPresentation(data,t);}
 

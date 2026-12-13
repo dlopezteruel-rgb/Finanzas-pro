@@ -11,6 +11,8 @@ import { amountCents, weightedCents } from '../utils/sharedDistribution';
 import { parseTransferAmount } from '../utils/transfers';
 import { normalizeSearch } from '../utils/partidaSearch';
 import { monthlyIncomeMessages } from '../i18n/monthlyIncomeMessages';
+import { guidedMovement } from '../i18n/guidedMovement';
+import { GuidedCategories, GuidedOptions } from './GuidedMovement';
 import { canForecastIncome, existingMonthlyIncome, firstMonthlyIncome } from '../utils/monthlyIncome';
 import { sortByLabel } from '../utils/sortByLabel';
 
@@ -20,6 +22,7 @@ import { initialWalletName } from '../utils/defaultWallet';
 import { Check, X } from 'lucide-react';
 
 interface TransactionModalProps {
+  guided?: boolean;
   isOpen: boolean; onClose: () => void;
   onSave: (t: Omit<Transaction, 'id'>, id?: string, payday?: number) => Promise<SaveResult>;
   recurringRules?: RecurringMovementRule[];
@@ -31,7 +34,7 @@ interface TransactionModalProps {
   initialPartidaCode?: string; initialContactId?: string; initialMovementType?: MovementType;
   availablePartidas?: BudgetPartida[]; budgetGroups?: BudgetGroup[]; transactions?: Transaction[];
 }
-export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onClose, onSave, recurringRules, wallets, contacts = [], onQuickCreateContact,
+export const TransactionModal: React.FC<TransactionModalProps> = ({ guided = false, isOpen, onClose, onSave, recurringRules, wallets, contacts = [], onQuickCreateContact,
   defaultDate, defaultWalletId, transactionTemplate, subitems=[], initialSubitemId, transactionToEdit, initialPartidaCode, initialContactId, initialMovementType = 'GASTO', availablePartidas = [], budgetGroups, transactions = [] }) => {
   const { t: uiText, formatCents, formatNumber, formatDate, language } = useI18n();
   const copy = monthlyIncomeMessages[language];
@@ -129,17 +132,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onCl
   };
   if (!isOpen) return null;
   const close = () => submission.close(onClose);
-  return <Overlay title={uiText("transaction.movimiento")} onClose={close}>
-    <div role="dialog" aria-modal="true" aria-label={uiText("transaction.movimiento")} className="bg-[#141926] border border-white/10 rounded-2xl max-w-lg w-full p-5 shadow-2xl text-xs space-y-3 max-h-[92dvh] overflow-y-auto">
-      <div className="flex items-center justify-between"><h3 className="text-sm font-bold">{transactionToEdit ? uiText("transaction.editar_movimiento") : uiText("transaction.nuevo_movimiento")}</h3><button aria-label={uiText("create_contact.cerrar_modal")} onClick={close} disabled={submission.saving}><X className="w-4 h-4" /></button></div>
-      <form onSubmit={submit} aria-busy={submission.saving}><fieldset disabled={submission.saving} className="min-w-0 space-y-3">
-        {(submission.error || splitError) && <p role="alert" className="text-amber-300">{storageOwnedText(submission.error || splitError,uiText)}</p>}
-        {submission.saving && <p role="status">{uiText("transfer.guardando")}</p>}
-        <div className="grid grid-cols-2 gap-2">{(['GASTO', 'INGRESO'] as const).map(t => <button type="button" key={t} aria-pressed={type === t} className={`rounded-xl p-2 font-bold ${type === t ? 'bg-sky-500/20 text-sky-300' : 'bg-white/5'}`} onClick={() => { if (type !== t) { setType(t); setSubitemId(''); setCode(''); setForecast(null); if (t === 'INGRESO') setIsShared(false); } clear(); }}>{t === 'GASTO' ? uiText("movement_proposal.gasto") : uiText("movement_proposal.ingreso")}</button>)}</div>
-        <label className="block">{uiText("transaction.importe_total")}<input aria-label={uiText("transaction.importe_total")} type="number" step="0.01" min="0.01" required value={amount || ''} placeholder={formatNumber(0,{minimumFractionDigits:2,maximumFractionDigits:2})} onChange={e => { setAmount(parseFloat(e.target.value) || 0); clear(); }} className="block w-full bg-[#0c0f17] rounded-xl border border-white/10 p-3 text-base font-bold" /></label>
-        <div><p className="mb-1 text-slate-400">{uiText("movement_proposal.categoria")}</p><PartidaSelector groups={groups} transactions={transactions} type={type} value={code} onChange={next=>{if(next!==code){setSubitemId('');setForecast(null);}setCode(next);clear();}} /></div>
-        <SubitemSelector items={subitems} type={type} code={code} value={subitemId} onChange={setSubitemId}/>
-        <label className="block">{uiText("transaction.concepto")}<input aria-label={uiText("transaction.concepto")} value={description} onChange={e => setDescription(e.target.value)} placeholder={conceptExample} className="block w-full bg-[#0c0f17] rounded-xl border border-white/10 p-2.5" /></label>
+  const simple = guided && !transactionTemplate && !transactionToEdit && !initialPartidaCode && !initialContactId && !initialSubitemId;
+  const guide = guidedMovement[language];
+  const chooseCategory = (next: string) => {
+    if (next !== code) { setSubitemId(''); setForecast(null); }
+    setCode(next);
+    clear();
+  };
+  const status = processed ? (type === 'INGRESO' ? copy.received : copy.paid) : uiText('movement_proposal.pendiente');
+  const subitemField = <SubitemSelector items={subitems} type={type} code={code} value={subitemId} onChange={setSubitemId}/>;
+  const notesField = <label className="block">{uiText("create_contact.notas_opcional")}<input value={notes} onChange={e => setNotes(e.target.value)} placeholder={uiText("transaction.detalles_adicionales")} className="block w-full bg-[#0c0f17] rounded-xl border border-white/10 p-2" /></label>;
+  const options = <>
         {type === 'GASTO' && <label className="flex gap-2"><input type="checkbox" checked={isShared} onChange={e => { setIsShared(e.target.checked); clear(); }} />{uiText("transaction.gasto_compartido")}</label>}
         {isShared && <section className="space-y-3 rounded-xl border border-sky-500/20 p-3" aria-label={uiText("transaction.reparto_del_gasto")}>
           <p className="text-slate-300"><I18nText id="transaction.participantes_tu_y_los_contactos_seleccionados" values={{ content: (<strong>{selectedContactIds.length + 1}</strong>) }} /></p>
@@ -159,6 +162,24 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onCl
         </section>}
         <div className="grid grid-cols-2 gap-3"><label>{uiText("transaction.cartera_u_origen")}<select aria-label={uiText("transaction.cartera_u_origen")} required value={wallet} onChange={e => { setWallet(e.target.value); clear(); }} className="block w-full bg-[#0c0f17] rounded-xl p-2"><option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{wallet && !wallets.some(w => w.name === wallet) && <option value={wallet} disabled>{uiText("transaction.no_disponible", { wallet: wallet })}</option>}{sortByLabel(wallets, w => w.name, language).map(w => <option key={w.id} value={w.name}>{w.name}</option>)}</select></label>
           <label>{uiText("movement_proposal.estado")}<select aria-label={uiText("movement_proposal.estado")} value={processed ? 'true' : 'false'} onChange={e => setProcessed(e.target.value === 'true')} className="block w-full bg-[#0c0f17] rounded-xl p-2"><option value="true">{type === 'INGRESO' ? copy.received : copy.paid}</option><option value="false">{uiText("movement_proposal.pendiente")}</option></select></label></div>
+  </>;
+  return <Overlay title={uiText("transaction.movimiento")} onClose={close}>
+    <div data-guided-movement={simple || undefined} role="dialog" aria-modal="true" aria-label={uiText("transaction.movimiento")} className="bg-[#141926] border border-white/10 rounded-2xl max-w-lg w-full p-5 shadow-2xl text-xs space-y-3 max-h-[92dvh] overflow-y-auto">
+      <div className="flex items-center justify-between"><h3 className="text-sm font-bold">{transactionToEdit ? uiText("transaction.editar_movimiento") : uiText("transaction.nuevo_movimiento")}</h3><button aria-label={uiText("create_contact.cerrar_modal")} onClick={close} disabled={submission.saving}><X className="w-4 h-4" /></button></div>
+      <form onSubmit={submit} aria-busy={submission.saving}><fieldset disabled={submission.saving} className="min-w-0 space-y-3">
+        {(submission.error || splitError) && <p role="alert" className="text-amber-300">{storageOwnedText(submission.error || splitError,uiText)}</p>}
+        {submission.saving && <p role="status">{uiText("transfer.guardando")}</p>}
+        <div className="grid grid-cols-2 gap-2">{(['GASTO', 'INGRESO'] as const).map(t => <button type="button" key={t} aria-pressed={type === t} className={`rounded-xl p-2 font-bold ${type === t ? 'bg-sky-500/20 text-sky-300' : 'bg-white/5'}`} onClick={() => { if (type !== t) { setType(t); setSubitemId(''); setCode(''); setForecast(null); if (t === 'INGRESO') setIsShared(false); } clear(); }}>{t === 'GASTO' ? uiText("movement_proposal.gasto") : uiText("movement_proposal.ingreso")}</button>)}</div>
+        <label className="block">{uiText("transaction.importe_total")}<input aria-label={uiText("transaction.importe_total")} type="number" inputMode={simple ? 'decimal' : undefined} step="0.01" min="0.01" required value={amount || ''} placeholder={formatNumber(0,{minimumFractionDigits:2,maximumFractionDigits:2})} onChange={e => { setAmount(parseFloat(e.target.value) || 0); clear(); }} className="block w-full bg-[#0c0f17] rounded-xl border border-white/10 p-3 text-base font-bold" /></label>
+        <div>
+          <p className="mb-1 text-slate-400">{uiText("movement_proposal.categoria")}</p>
+          <PartidaSelector groups={groups} transactions={transactions} type={type} value={code} onChange={chooseCategory}
+            emptyLabel={simple ? guide.all : undefined}
+            shortcuts={simple && <GuidedCategories type={type} value={code} active={activePartidas} onChange={chooseCategory}/>} />
+        </div>
+        {!simple && subitemField}
+        <label className="block">{uiText("transaction.concepto")}{simple && <span className="guided-optional"> · {guide.optional}</span>}<input aria-label={uiText("transaction.concepto")} value={description} onChange={e => setDescription(e.target.value)} placeholder={conceptExample} className="block w-full bg-[#0c0f17] rounded-xl border border-white/10 p-2.5" /></label>
+        {!simple && options}
         <label className="block">{uiText("transfer.fecha")}<input aria-label={uiText("transfer.fecha")} type="date" required value={date} onChange={e => { setDate(e.target.value); clear(); }} className="block w-full bg-[#0c0f17] rounded-xl border border-white/10 p-2" /></label>
         {activeIncome && (currentRule ? <p className="text-sm text-slate-300">{copy.existing}</p> :
           <div className="rounded-xl border border-sky-500/25 bg-sky-500/5 px-3 text-sm">
@@ -181,7 +202,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, onCl
               </p> : <p role="alert">{copy.unavailable}</p>}
             </div>}
           </div>)}
-        <label className="block">{uiText("create_contact.notas_opcional")}<input value={notes} onChange={e => setNotes(e.target.value)} placeholder={uiText("transaction.detalles_adicionales")} className="block w-full bg-[#0c0f17] rounded-xl border border-white/10 p-2" /></label>
+        {simple
+          ? <GuidedOptions wallet={wallets.some(w => w.name === wallet) ? wallet : undefined}
+              status={status} shared={isShared} error={!!(submission.error || splitError)}>
+              {subitemField}
+              {options}
+              {notesField}
+            </GuidedOptions>
+          : notesField}
         <div className="flex justify-end gap-2"><button type="button" onClick={close} className="rounded-xl p-3 text-slate-300">{uiText('common.cancel')}</button><button type="submit" disabled={(payday !== undefined && !firstDate) || !code || !wallets.some(w => w.name === wallet) || (isShared && !!splitError)} className="rounded-xl bg-white text-slate-950 font-bold p-3 disabled:opacity-40"><Check className="w-3 h-3 inline" /> {transactionToEdit ? uiText("loan.guardar_cambios") : uiText("transaction.guardar_movimiento")}</button></div>
       </fieldset></form>
     </div>

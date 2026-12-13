@@ -1,6 +1,6 @@
 import { useI18n } from "../i18n";
 import {preloadIntentProps,type FeatureIntent} from '../app/intentPreload';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import {compactMessages} from '../i18n/compactMessages';
 
 type BudgetTab = 'planning' | 'catalog';
@@ -10,8 +10,9 @@ const tabs = [
 ] as const;
 
 /** Panels stay mounted while changing tabs. Selection and scroll never change finance data. */
-export function BudgetWorkspace({ planning, catalog, navigate, locked,onFeatureIntent,onSelected }: {
-  onSelected?: (tab:BudgetTab)=>void;
+export function BudgetWorkspace({ planning, catalog, navigate, locked,onFeatureIntent,onSelected,selected }: {
+  selected: BudgetTab;
+  onSelected: (tab:BudgetTab)=>void;
   onFeatureIntent?:FeatureIntent;
   planning: React.ReactNode;
   catalog: React.ReactNode;
@@ -19,8 +20,6 @@ export function BudgetWorkspace({ planning, catalog, navigate, locked,onFeatureI
   locked: boolean;
 }) {
   const { t: uiText,language } = useI18n(),m=compactMessages(language);
-  const [selected, setSelected] = useState<BudgetTab>('catalog');
-  const [catalogVisited, setCatalogVisited] = useState(true);
   const buttons = useRef<Partial<Record<BudgetTab, HTMLButtonElement | null>>>({});
   const scroll = useRef<Record<BudgetTab, number>>({ planning: 0, catalog: 0 });
   const changed = useRef(false);
@@ -30,9 +29,7 @@ export function BudgetWorkspace({ planning, catalog, navigate, locked,onFeatureI
     navigate(() => {
       scroll.current[selected] = window.scrollY;
       changed.current = true;
-      if (next === 'catalog') setCatalogVisited(true);
-      setSelected(next);
-      onSelected?.(next);
+      onSelected(next);
     });
   };
   useLayoutEffect(() => {
@@ -58,7 +55,7 @@ export function BudgetWorkspace({ planning, catalog, navigate, locked,onFeatureI
     </div>
     <div id="budget-panel-planning" role="tabpanel" aria-labelledby="budget-tab-planning" tabIndex={0} hidden={selected !== 'planning'}>{planning}</div>
     <div id="budget-panel-catalog" role="tabpanel" aria-labelledby="budget-tab-catalog" tabIndex={0} hidden={selected !== 'catalog'}>
-      {catalogVisited && catalog}
+      {catalog}
     </div>
   </section>;
 }

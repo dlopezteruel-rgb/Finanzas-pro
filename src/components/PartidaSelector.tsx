@@ -6,7 +6,8 @@ import { partidaCatalog, recentPartidas } from '../utils/partidaSearch';
 import { partidaOptions } from '../utils/partidaOptions';
 import { partidaHelp } from '../i18n/partidaHelp';
 
-export function PartidaSelector({ groups, transactions, type, value, onChange }: {
+export function PartidaSelector({ groups, transactions, type, value, onChange, shortcuts, emptyLabel }: {
+  shortcuts?: React.ReactNode; emptyLabel?: string;
   groups: BudgetGroup[]; transactions: Transaction[]; type: MovementType; value: string; onChange: (code: string) => void;
 }) {
   const { t: uiText, language } = useI18n();
@@ -26,8 +27,9 @@ export function PartidaSelector({ groups, transactions, type, value, onChange }:
   useEffect(() => { list.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' }); }, [active]);
   const choose = (code: string) => { onChange(code); setOpen(false); trigger.current?.focus(); };
   const close = () => { setOpen(false); trigger.current?.focus(); };
-  const selectedLabel=(current?catalogNames.item(current):undefined) ?? transactions.find(t=>t.type===type&&t.code===value)?.subcategoryName ?? (value?uiText("partida_selector.partida_historica_fuera_del_catalogo"):uiText("partida_selector.selecciona_una_partida"));
+  const selectedLabel=(current?catalogNames.item(current):undefined) ?? transactions.find(t=>t.type===type&&t.code===value)?.subcategoryName ?? (value?uiText("partida_selector.partida_historica_fuera_del_catalogo"):emptyLabel??uiText("partida_selector.selecciona_una_partida"));
   return <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
+    {!open && shortcuts}
     <button ref={trigger} type="button" aria-label={uiText("partida_selector.seleccionar_partida_presupuestaria")+': '+selectedLabel} aria-expanded={open} aria-controls={open ? `${id}-options` : undefined} aria-haspopup="listbox"
       onClick={() => setOpen(v => !v)} className="w-full text-left bg-[#0c0f17] border border-white/10 rounded-xl px-3 py-2.5">
       {selectedLabel}
