@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {useCatalogNames} from '../i18n/catalogNames';
 import {storageOwnedText} from '../i18n/storageMessages';
 import { useI18n, I18nText } from "../i18n";
@@ -34,7 +35,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({
   onSaveLoan,
   onDeleteLoan,
 }) => {
-  const { t: uiText } = useI18n();
+  const { t: uiText, language } = useI18n();
   const catalogNames=useCatalogNames();
   const { t } = useI18n();
   const isEditing = !!loanToEdit;
@@ -260,7 +261,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({
                 onChange={e => setWallet(e.target.value)}
                 className="w-full bg-[#0c0f17] border border-white/[0.08] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
               >
-                <option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{wallets.map(w => (
+                <option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{sortByLabel(wallets, w => w.name, language).map(w => (
                   <option key={w.id} value={w.name} className="bg-[#141926] text-white">
                     {w.name}
                   </option>
@@ -281,7 +282,7 @@ export const LoanModal: React.FC<LoanModalProps> = ({
               >
                 <option value="" disabled>{uiText("loan.selecciona_una_partida")}</option>
                 {loanToEdit&&!partidas.some(p=>p.code===loanToEdit.code)&&<option value={loanToEdit.code}>{uiText("loan.partida_historica_conservar")}</option>}
-                {partidas.map(p=><option key={p.code} value={p.code}>{catalogNames.item(p)}</option>)}
+                {sortByLabel(partidas, catalogNames.item, language).map(p=><option key={p.code} value={p.code}>{catalogNames.item(p)}</option>)}
               </select>
             </div>
 

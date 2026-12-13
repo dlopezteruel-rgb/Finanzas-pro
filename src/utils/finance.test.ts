@@ -1,4 +1,5 @@
 import {ALL_PARTIDAS} from '../constants/categories';
+import {budgetRowsForDisplay,exceedsSpendingLimit} from './budgetAlerts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatCurrency, parseCurrencyInput, calculateMonthlyBudgetRows, calculateMonthlySummary, calculateLoanStatus, calculateWalletBalances } from './finance';
@@ -16,6 +17,32 @@ test('parseCurrencyInput handles both comma and dot decimals', () => {
   assert.equal(parseCurrencyInput('15,50 €'), 15.5);
   assert.equal(parseCurrencyInput('1.500,50'), 1500.5);
   assert.equal(parseCurrencyInput('42.99'), 42.99);
+});
+
+test('Una nómina y dos gastos sin límites se contabilizan sin avisos de presupuesto', () => {
+  const month = '2026-10';
+  const base = {date:'2026-10-10', categoryName:'Prueba', subcategoryName:'Prueba',
+    description:'Ejemplo', wallet:'Cuenta', processed:true};
+  const txs: Transaction[] = [
+    {...base,id:'a',type:'INGRESO',code:'L.001.001',amount:2000},
+    {...base,id:'b',type:'GASTO',code:'V.001.001',amount:49},
+    {...base,id:'c',type:'GASTO',code:'V.001.002',amount:16},
+    {...base,id:'d',type:'GASTO',code:'V.001.002',amount:5,processed:false},
+  ];
+  const limit = (plannedAmount:number): BudgetPlan => ({monthYear:month,type:'GASTO',code:'V.001.002',plannedAmount});
+  for (const plans of [[],[limit(0)]]) {
+    const rows = calculateMonthlyBudgetRows(month,txs,plans);
+    assert.equal(rows.filter(exceedsSpendingLimit).length,0);
+    const active = budgetRowsForDisplay(rows).filter(r=>r.ejecutado);
+    assert.equal(active.length,3);
+    assert.ok(active.every(r=>r.status==='neutral' && r.percent===0));
+    assert.equal(calculateMonthlySummary(month,txs,plans).balanceReal,1935);
+  }
+  const status = (amount:number) => budgetRowsForDisplay(calculateMonthlyBudgetRows(month,txs,[limit(amount)])).find(r=>r.code==='V.001.002')!.status;
+  assert.equal(status(20),'ok');
+  assert.equal(status(17),'warning');
+  assert.equal(status(16),'warning');
+  assert.equal(status(15.99),'exceeded');
 });
 
 test('calculateMonthlyBudgetRows calculates RESTO = PREVISTO - EJECUTADO correctly', () => {

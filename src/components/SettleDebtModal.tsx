@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {storageOwnedText} from '../i18n/storageMessages';
 import { useI18n, I18nText } from "../i18n";
 import { Overlay } from './Overlay';
@@ -31,7 +32,7 @@ interface Props {
   onDeleteSettlement: (expenseId: string, id: string) => Promise<SaveResult>;
 }
 export const SettleDebtModal: React.FC<Props> = ({ isOpen, onClose, debtItem, wallets, defaultWalletId, settlementToEdit, initiallyDelete = false, onConfirmSettle, onDeleteSettlement }) => {
-  const { t: uiText , formatMoney: formatCurrency , formatDate } = useI18n();
+  const { language, t: uiText , formatMoney: formatCurrency , formatDate } = useI18n();
   const submission = useAsyncForm();
   const [operationId, setOperationId] = useState('');
   const [walletId, setWallet] = useState(''), [date, setDate] = useState(''), [amount, setAmount] = useState('');
@@ -64,7 +65,7 @@ export const SettleDebtModal: React.FC<Props> = ({ isOpen, onClose, debtItem, wa
           <label className="block">{uiText("settle_debt.importe_a_saldar")}<input aria-label={uiText("settle_debt.importe_a_saldar")} className="block w-full bg-[#0c0f17] rounded-xl p-3" type="number" step="0.01" min="0.01" required value={amount} onChange={e => setAmount(e.target.value)} /></label>
           <label className="flex gap-2"><input aria-label={uiText("settle_debt.registrar_entrada_bancaria")} type="checkbox" checked={cash} onChange={e => setCash(e.target.checked)} />{uiText("settle_debt.registrar_entrada_bancaria_reintegro_no_ingreso_economico")}</label>
           {!cash && <p className="text-amber-300">{uiText("settle_debt.compensacion_sin_entrada_de_dinero_reduce_la_deuda_sin")}</p>}
-          {cash && <label className="block">{uiText("settle_debt.cartera_receptora")}<select aria-label={uiText("settle_debt.cartera_receptora")} required className="block w-full bg-[#0c0f17] rounded-xl p-3" value={walletId} onChange={e => setWallet(e.target.value)}><option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{wallets.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
+          {cash && <label className="block">{uiText("settle_debt.cartera_receptora")}<select aria-label={uiText("settle_debt.cartera_receptora")} required className="block w-full bg-[#0c0f17] rounded-xl p-3" value={walletId} onChange={e => setWallet(e.target.value)}><option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{sortByLabel(wallets, w => w.name, language).map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
           <label className="block">{uiText("settle_debt.fecha_del_cobro_o_compensacion")}<input aria-label={uiText("settle_debt.fecha_del_cobro_o_compensacion")} className="block w-full bg-[#0c0f17] rounded-xl p-3" required type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
           <label className="flex gap-2"><input aria-label={uiText("settle_debt.liquidacion_tramitada")} type="checkbox" checked={processed} onChange={e => setProcessed(e.target.checked)} />{uiText("settle_debt.liquidacion_tramitada")}</label>
           <div className="grid grid-cols-2 gap-2"><button type="button" onClick={close} className="rounded-xl bg-white/10 p-3">{uiText("transfer.cancelar")}</button><button type="submit" className="rounded-xl bg-emerald-500 text-slate-950 p-3 font-bold"><CheckCircle2 className="w-3 h-3 inline" /> {settlementToEdit ? uiText("settle_debt.guardar_liquidacion") : uiText("settle_debt.confirmar_cobro")}</button></div>

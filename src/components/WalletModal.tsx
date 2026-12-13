@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {storageOwnedText} from '../i18n/storageMessages';
 import { useI18n, I18nText } from "../i18n";
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
@@ -43,7 +44,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
   onSaveWallet,
   onDeleteWallet,
 }) => {
-  const { t: uiText , formatMoney: formatCurrency } = useI18n();
+  const { t: uiText, formatMoney: formatCurrency, language } = useI18n();
   const { t } = useI18n();
   const isEditing = !!walletToEdit;
 
@@ -182,11 +183,15 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 onChange={e => setType(e.target.value as any)}
                 className="w-full bg-[#0c0f17] border border-white/[0.08] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
               >
-                <option value="BANK">{uiText("wallet.bancaria_habitual")}</option>
-                <option value="NEOBANK">{uiText("wallet.neobanco_fintech")}</option>
-                <option value="SAVINGS">{uiText("wallet.cuenta_de_ahorro")}</option>
-                <option value="INVESTMENT">{uiText("wallet.inversion_broker")}</option>
-                <option value="CASH">{uiText("wallet.efectivo_metalico")}</option>
+                {sortByLabel([
+                  { value: 'BANK', label: uiText("wallet.bancaria_habitual") },
+                  { value: 'NEOBANK', label: uiText("wallet.neobanco_fintech") },
+                  { value: 'SAVINGS', label: uiText("wallet.cuenta_de_ahorro") },
+                  { value: 'INVESTMENT', label: uiText("wallet.inversion_broker") },
+                  { value: 'CASH', label: uiText("wallet.efectivo_metalico") },
+                ], option => option.label, language).map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {catalogPresentation} from '../i18n/catalogNames';
 import {CatalogNameReview} from './CatalogNameReview';
 import {storageOwnedText} from '../i18n/storageMessages';
@@ -13,13 +14,14 @@ import type {SaveResult} from '../utils/saveResult';
 import {SafeDialog} from './SafeDialog';
 
 export function CatalogManager({data,onEdit,children,blocked=false}:{data:FinanceData;onEdit:(edit:CatalogEdit)=>Promise<SaveResult>;children:React.ReactNode;blocked?:boolean}){
-  const { t: uiText } = useI18n();
+  const { t: uiText, language } = useI18n();
   const form=useAsyncForm(),names=catalogPresentation(data,uiText);
   const [nameTouched,setNameTouched]=useState(false),[review,setReview]=useState(false);
   const [editor,setEditor]=useState<Editor|null>(null),[name,setName]=useState(''),[description,setDescription]=useState(''),[keywords,setKeywords]=useState(''),[type,setType]=useState<MovementType>('GASTO'),[groupCode,setGroupCode]=useState(''),[notice,setNotice]=useState(false);
   const [archive,setArchive]=useState<{edit:CatalogEdit;impact:ReturnType<typeof catalogArchiveImpact>}|null>(null);
   const requestArchive=(target:CatalogArchiveTarget,archived:boolean)=>{form.clearError();const impact=catalogArchiveImpact(data,target),edit={...target,archived,scope:impact.scope} as CatalogEdit;if(archived&&impact.dependencies.length)setArchive({edit,impact});else submit(edit);};
   const groups=data.budgetGroups.filter(g=>!g.deleted);
+  const familyLabel = (g: BudgetGroup) => `${g.type==='GASTO'?uiText("catalog_manager.gastos"):uiText("catalog_manager.ingresos")} · ${names.family(g)}`;
   const submit=async(edit:CatalogEdit,close=false)=>{let saved=false;await form.submit(()=>onEdit(edit),()=>{saved=true;setNotice(true);if(close)setEditor(null);});return saved;};
   const open=(e:Editor,preset?:BudgetGroup)=>{form.clearError();setName(e.item?(e.kind==='family'||e.kind==='deleteFamily'?names.family(e.item as BudgetGroup):names.item(e.item as BudgetPartida)):'');setNameTouched(false);setDescription(e.kind==='partida'?e.item?.description??'':'');setKeywords(e.kind==='partida'?e.item?.keywords.join(', ')??'':'');setType(e.item?.type??preset?.type??'GASTO');setGroupCode(preset?.code??(e.kind==='partida'&&e.item?data.budgetGroups.find(g=>g.partidas.some(p=>p.type===e.item!.type&&p.code===(e.item as BudgetPartida).code))?.code??'':groups.find(g=>!g.archived)?.code??''));setEditor(e);};
   const close=()=>{if(!form.saving)setEditor(null);};
@@ -51,7 +53,7 @@ export function CatalogManager({data,onEdit,children,blocked=false}:{data:Financ
 
         <label>{uiText("catalog_manager.nombre")}<input data-autofocus autoFocus onFocus={e=>e.currentTarget.select()} aria-label={uiText("catalog_manager.nombre_del_catalogo")} required maxLength={100} value={name} onChange={e=>{setName(e.target.value);setNameTouched(true);}}/></label>
         {editor.kind==='family'&&!editor.item&&<label>{uiText("catalog_manager.tipo_principal")}<select aria-label={uiText("catalog_manager.tipo_principal")} value={type} onChange={e=>setType(e.target.value as MovementType)}><option value="GASTO">{uiText("catalog_manager.gastos")}</option><option value="INGRESO">{uiText("catalog_manager.ingresos")}</option></select></label>}
-        {editor.kind==='partida'&&<>{!editor.item&&<label>{uiText("catalog_manager.familia_de_la_partida")}<select aria-label={uiText("catalog_manager.familia_de_la_partida")} required value={groupCode} onChange={e=>setGroupCode(e.target.value)}>{groups.filter(g=>!g.archived).map(g=><option key={g.code} value={g.code}>{g.type==='GASTO'?uiText("catalog_manager.gastos"):uiText("catalog_manager.ingresos")} · {names.family(g)}</option>)}</select></label>}
+        {editor.kind==='partida'&&<>{!editor.item&&<label>{uiText("catalog_manager.familia_de_la_partida")}<select aria-label={uiText("catalog_manager.familia_de_la_partida")} required value={groupCode} onChange={e=>setGroupCode(e.target.value)}>{sortByLabel(groups.filter(g=>!g.archived), familyLabel, language).map(g=><option key={g.code} value={g.code}>{familyLabel(g)}</option>)}</select></label>}
           <label>{uiText("catalog_manager.descripcion")}<textarea aria-label={uiText("catalog_manager.descripcion_de_partida")} maxLength={2000} value={description} onChange={e=>setDescription(e.target.value)}/></label>
           <label>{uiText("catalog_manager.palabras_clave_separadas_por_comas")}<input aria-label={uiText("catalog_manager.palabras_clave_de_partida")} value={keywords} onChange={e=>setKeywords(e.target.value)}/></label></>}
       </>}

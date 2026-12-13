@@ -186,3 +186,7 @@ body{font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}.finance
 .modern-chart .chart-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.modern-chart .chart-card-heading h3{margin:0;font-size:14px;font-weight:650}.modern-chart .chart-readout[hidden]{display:none}.modern-chart .chart-grid{stroke-dasharray:3 5;opacity:.65}.modern-chart>svg{margin-top:4px}
 
 @media(max-width:767px){.planning-automation-status{display:block;width:100%;margin-left:0}.planning-automation-status:empty{display:none}}
+.budget-alerts{border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:12px}
+.budget-alerts summary{cursor:pointer;padding:9px 12px;color:var(--brand-ink);font-weight:600}
+.budget-alerts li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--line);padding:7px 12px;overflow-wrap:anywhere}
+.budget-alerts strong{white-space:nowrap;font-variant-numeric:tabular-nums}

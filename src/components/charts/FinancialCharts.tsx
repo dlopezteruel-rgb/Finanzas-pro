@@ -1,3 +1,4 @@
+import { sortByLabel } from '../../utils/sortByLabel';
 import {personalMessages} from '../../i18n/personalMessages';
 import {chartMovementCount} from '../../i18n/countMessages';
 import {chartOwnedText,economicSeriesForDisplay,chartFamilyForDisplay,bucketRowsForDisplay,economicRowForDisplay,planningComparisonForDisplay,planningAnnualForDisplay,planningSelectionForDisplay} from '../../i18n/chartMessages';
@@ -31,7 +32,10 @@ function EconomicCharts({data,month,kind,initialFilter,navigate}:FinancialChartP
   const selectRow=(row:ChartRow)=>{setSelected([...(result.value?.periods??[]),...(result.value?.distribution??[])].find(raw=>raw.id===row.id)??row);setDetailPage(0)};
   const update=(next:EconomicFilter)=>{setFilter(next);setSelected(null)};
   const result=useMemo(()=>derive(()=>economicChartData(data,filter)),[data,filter]);
-  const families=useMemo(()=>chartFamilies(data),[data]);
+  const families=useMemo(() => sortByLabel(
+    chartFamilies(data).map(f => chartFamilyForDisplay(f, uiText, data)),
+    f => f.label, format.language,
+  ), [data, uiText, format.language]);
   const currentSelected=[...(result.value?.periods ?? []),...(result.value?.distribution ?? [])].find(r=>r.id===selected?.id);
   const selectedLabel=selected?economicRowForDisplay(currentSelected??selected,filter,uiText,format,data).label:"";
   const selectedIds=new Set(currentSelected?.ids ?? []);
@@ -41,7 +45,7 @@ function EconomicCharts({data,month,kind,initialFilter,navigate}:FinancialChartP
     <RangeControls range={filter} onChange={range=>update({...filter,...range})}/>
     <div className="chart-controls"><label>{uiText("financial_charts.estado")}<select aria-label={uiText("financial_charts.estado_economico")} value={filter.processed?'processed':'pending'} onChange={e=>update({...filter,processed:e.target.value==='processed'})}><option value="processed">{uiText("financial_charts.tramitados")}</option><option value="pending">{uiText("financial_charts.pendientes_separados")}</option></select></label>
       <label>{uiText("financial_charts.tipo")}<select aria-label={uiText("financial_charts.tipo_economico")} value={filter.type} onChange={e=>update({...filter,type:e.target.value as EconomicFilter['type']})}><option value="all">{uiText("financial_charts.ingresos_y_gastos")}</option><option value="INGRESO">{uiText("financial_charts.ingresos")}</option><option value="GASTO">{uiText("financial_charts.gastos")}</option></select></label>
-      <label>{uiText("financial_charts.familia")}<select aria-label={uiText("financial_charts.familia_de_graficos")} value={filter.family} onChange={e=>update({...filter,family:e.target.value})}><option value="all">{uiText("financial_charts.todas")}</option>{families.map(f=><option key={f.id} value={f.id}>{chartFamilyForDisplay(f,uiText,data).label}</option>)}</select></label>
+      <label>{uiText("financial_charts.familia")}<select aria-label={uiText("financial_charts.familia_de_graficos")} value={filter.family} onChange={e=>update({...filter,family:e.target.value})}><option value="all">{uiText("financial_charts.todas")}</option>{families.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
     </div>
   </>;
   return <div className="chart-layout space-y-4">
@@ -87,7 +91,7 @@ function WalletCharts({data,month}:FinancialChartProps) {
   const selectedLabel=selected?bucketRowsForDisplay([selected],range,uiText,format)[0].label:"";
   const ids=new Set(result.value?.changes.find(r=>r.id===selected?.id)?.ids ?? []);
   return <div className="chart-layout space-y-4"><p>{uiText("financial_charts.saldos_actuales_segun_saldo_inicial_movimientos_tramitados_incluyen_pagos")}</p>
-    <label>{uiText("financial_charts.cartera")}<select aria-label={uiText("financial_charts.cartera_de_graficos")} value={wallet} onChange={e=>{setWallet(e.target.value);setSelected(null)}}><option value="all">{uiText("financial_charts.todas_las_carteras")}</option>{options.map(name=><option key={name} value={name}>{name}</option>)}</select></label>
+    <label>{uiText("financial_charts.cartera")}<select aria-label={uiText("financial_charts.cartera_de_graficos")} value={wallet} onChange={e=>{setWallet(e.target.value);setSelected(null)}}><option value="all">{uiText("financial_charts.todas_las_carteras")}</option>{sortByLabel(options, name => name, format.language).map(name=><option key={name} value={name}>{name}</option>)}</select></label>
     <RangeControls range={range} onChange={value=>{setRange(value);setSelected(null)}}/>
     <Warnings data={data}/>{result.error&&<p role="alert">{chartOwnedText(result.error,uiText)}</p>}
     {result.value&&<><p><I18nText id={wallet==='all'?"chart.currentAllBalance":"chart.currentWalletBalance"} values={{total:<strong>{formatCurrency(result.value.total)}</strong>}}/></p>

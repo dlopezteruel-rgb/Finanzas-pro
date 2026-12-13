@@ -1,4 +1,5 @@
 import {compactMessages} from '../i18n/compactMessages';
+import {exceedsSpendingLimit} from '../utils/budgetAlerts';
 import {Hint} from './ContextHelp';
 import {useCatalogNames} from '../i18n/catalogNames';
 import { useI18n, I18nText } from "../i18n";
@@ -76,7 +77,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, 0);
 
   // Active budget alerts
-  const exceededRows = budgetRows.filter(r => r.type === 'GASTO' && r.status === 'exceeded' && r.previsto > 0);
+  const exceededRows = budgetRows.filter(exceedsSpendingLimit);
   const warningRows = budgetRows.filter(r => r.type === 'GASTO' && r.status === 'warning' && r.previsto > 0);
 
   // Get icon for transaction category
@@ -106,7 +107,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
       <div className="home-charts">{charts}</div>
       <div className="home-secondary-stats">
-        <button type="button" onClick={()=>onNavigateToTab('budgets')}><span>{uiText('dashboard.presupuesto_restante')}</span><strong>{formatCurrency(summary.restoTotal)}</strong></button>
+        <button type="button" onClick={()=>onNavigateToTab('budgets')}><span>{uiText('dashboard.presupuesto_restante')}</span><strong>{summary.gastosPrevistos>0?formatCurrency(summary.restoTotal):'—'}</strong></button>
         <button type="button" onClick={()=>onNavigateToTab('budgets')}><span>{uiText('dashboard.balance_previsto')}</span><strong>{formatCurrency(summary.balancePrevisto)}</strong></button>
         <button type="button" onClick={()=>onNavigateToTab('loans')}><span>{uiText('dashboard.deuda_pendiente_real')}</span><strong>{formatCurrency(totalPendingDebt)}</strong></button>
       </div>

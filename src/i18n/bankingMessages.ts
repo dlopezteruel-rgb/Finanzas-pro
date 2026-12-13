@@ -28,6 +28,8 @@ const keys={
   "La ocurrencia ya no está disponible.": "banking_message.la_ocurrencia_ya_no_esta_disponible",
   "Hay movimientos manuales parecidos. Revisa la coincidencia y confirma crear otro, o bien omite esta ocurrencia.": "banking_message.hay_movimientos_manuales_parecidos_revisa_la_coincidencia_y_confirma_crear_otro_o",
   "La cartera de la regla no existe.": "banking_message.la_cartera_de_la_regla_no_existe",
+  "Solo se puede prever el cobro de un ingreso manual.": "banking_message.manualIncomeRequired",
+  "Ya hay una previsión mensual para esta partida y cuenta.": "banking_message.monthlyIncomeExists",
   "La partida de la regla está ausente o archivada. Selecciona una partida activa antes de registrar.": "banking_message.la_partida_de_la_regla_esta_ausente_o_archivada_selecciona_una_partida",
   "Identificador de movimiento ya utilizado.": "banking_message.identificador_de_movimiento_ya_utilizado",
   "Usa una fecha real y entre 1 y 366 días.": "banking_message.usa_una_fecha_real_y_entre_1_y_366_dias",

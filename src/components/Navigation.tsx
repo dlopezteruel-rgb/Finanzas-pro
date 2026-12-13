@@ -13,12 +13,13 @@ interface NavigationProps {
   pendingTransactionsCount: number; exceededBudgetsCount: number; pendingDebtsCount?: number;
 }
 export const Navigation: React.FC<NavigationProps> = ({ collapsed, onToggleCollapsed, onFeatureIntent, activeTab, onSelectTab, pendingTransactionsCount, exceededBudgetsCount, pendingDebtsCount = 0 }) => {
-  const { t,language } = useI18n(),m=compactMessages(language);
+  const { t,tn,language } = useI18n(),m=compactMessages(language);
+  const budgetNotice = exceededBudgetsCount > 0 ? tn('overBudget',exceededBudgetsCount) : undefined;
   const [moreOpen, setMoreOpen] = useState(false);
   const tabs = [
     { id: 'dashboard' as NavTab, label: t('nav.home'), icon: Home, badge: 0 },
     { id: 'transactions' as NavTab, label: t('nav.movements'), icon: ArrowLeftRight, badge: pendingTransactionsCount },
-    { id: 'budgets' as NavTab, label: t('nav.budgets'), icon: PieChart, badge: exceededBudgetsCount },
+    { id: 'budgets' as NavTab, label: t('nav.budgets'), icon: PieChart, badge: exceededBudgetsCount, notice: budgetNotice },
     { id: 'contacts' as NavTab, label: t('nav.contacts'), icon: Users, badge: pendingDebtsCount },
     { id: 'loans' as NavTab, label: t('nav.debts'), icon: CreditCard, badge: 0 },
     { id: 'wallets' as NavTab, label: t('nav.accounts'), icon: Landmark, badge: 0 },
@@ -28,7 +29,9 @@ export const Navigation: React.FC<NavigationProps> = ({ collapsed, onToggleColla
   const secondary = tabs.filter(tab => ['contacts', 'loans', 'assistant'].includes(tab.id));
   const preloadTarget=(tab:NavTab):PreloadTarget|undefined=>tab==='budgets'?'planning':tab==='assistant'?'assistant':undefined;
   const select = (tab: NavTab) => { const target=preloadTarget(tab);if(target)onFeatureIntent?.(target,'use'); setMoreOpen(false); onSelectTab(tab); };
-  const item = (tab: typeof tabs[number],compact=false) => <button {...preloadIntentProps(onFeatureIntent,preloadTarget(tab.id))} type="button" key={tab.id} className="nav-button" aria-label={compact?tab.label+(tab.badge>0?' '+tab.badge:''):undefined} title={compact?tab.label:undefined} aria-current={activeTab === tab.id ? 'page' : undefined} onClick={() => select(tab.id)}>
+  const item = (tab: typeof tabs[number],compact=false) => <button {...preloadIntentProps(onFeatureIntent,preloadTarget(tab.id))} type="button" key={tab.id} className="nav-button" aria-label={compact?tab.label+(tab.badge>0?' '+tab.badge:''):undefined}
+    aria-description={tab.notice} title={tab.notice ?? (compact?tab.label:undefined)}
+    aria-current={activeTab === tab.id ? 'page' : undefined} onClick={() => select(tab.id)}>
     <tab.icon size={18} aria-hidden="true" /><span className="nav-label">{tab.label}</span>{tab.badge > 0 && <span className="nav-badge" aria-hidden="true">{tab.badge}</span>}
   </button>;
   return <>

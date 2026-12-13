@@ -192,7 +192,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
         let planned: number | null = null;
         if (!invalidCount) try { planned = effectiveEdits.filter(l => keys.has(planningKey(l))).reduce((sum, l) => safeCents(sum + l.amountCents), 0); } catch { /* Keep invalid totals explicit. */ }
         const executed = rows.filter(r => keys.has(planningKey(r))).reduce((sum, r) => sum + Math.round(r.ejecutado * 100), 0);
-        const deviation = planned === null ? '' : type === 'GASTO' && executed > planned
+        const deviation = !planned ? '' : type === 'GASTO' && executed > planned
           ? uiText("planning.desviacion_el_ejecutado_supera_el_previsto_en", { money: money(executed - planned) })
           : type === 'INGRESO' && executed < planned ? uiText("planning.pendiente_de_ingresar_respecto_al_previsto", { money: money(planned - executed) }) : '';
         const carried=adjustments.filter(l=>keys.has(planningKey(l))).reduce((sum,l)=>safeCents(sum+l.amountCents),0);
@@ -214,7 +214,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
                 <label htmlFor={`plan-${key}`}>{displayName(p)}{p.archived?uiText("planning.archivada"):''}<span className="planning-base-label">{uiText("planning.presupuesto_base")}</span></label>
                 <div><input id={`plan-${key}`} aria-label={uiText("planning.previsto", { type: uiText(type === "GASTO" ? "planning.expenseType" : "planning.incomeType"), name: displayName(p) })} inputMode="decimal" readOnly={!!p.archived||breakdowns[key]!==undefined} value={calculated[key]!==undefined ? storageOwnedText(calculated[key],uiText) : fields[key] ?? '0'} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `error-${key}` : undefined} onChange={e => { setFields(prev => ({ ...prev, [key]: e.target.value })); submission.clearError(); }} />
                   {errors[key] && <p id={`error-${key}`} role="alert">{storageOwnedText(errors[key],uiText)}</p>}</div>
-                <span><I18nText id="planning.ejecutado" values={{ ejecutado: (formatCurrency(row.ejecutado)) }} /></span><span><I18nText id="planning.diferencia" values={{ content: (cents === undefined ? '—' : money(cents - Math.round(row.ejecutado * 100))) }} /></span>
+                <span><I18nText id="planning.ejecutado" values={{ ejecutado: formatCurrency(row.ejecutado) }} /></span><span><I18nText id="planning.diferencia" values={{ content: cents ? money(cents - Math.round(row.ejecutado * 100)) : '—' }} /></span>
                 <div className="catalog-inline-actions"><CatalogItemActions item={p}/><button onClick={() => onDetail(p, row)} type="button" aria-label={uiText("planning.detalle_06a921", { name: displayName(p) })}>{uiText("planning.detalle")}</button></div>
                 {!p.archived&&<PlanningSubitems data={data} partida={p} month={month} value={breakdowns[key]} onChange={value=>{setBreakdowns(prev=>({...prev,[key]:value}));submission.clearError();}}/>}
                 {carries.length>0&&<div className="planning-carry" role="group" aria-label={uiText("planning.arrastre_de", { name: displayName(p) })}>

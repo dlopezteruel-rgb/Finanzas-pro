@@ -178,7 +178,7 @@ export const PartidaDetailModal: React.FC<PartidaDetailModalProps> = ({
           <div className="text-right">
             <span className="text-[10px] text-slate-400 uppercase font-semibold block">{uiText("budgets.resto")}</span>
             <span className={`font-mono font-black text-sm mt-0.5 block ${
-              partida.type === 'GASTO'
+              !budgetRow?.previsto ? 'text-slate-400' : partida.type === 'GASTO'
                 ? (budgetRow?.resto || 0) < 0
                   ? 'text-rose-400'
                   : 'text-emerald-400'
@@ -186,7 +186,7 @@ export const PartidaDetailModal: React.FC<PartidaDetailModalProps> = ({
                 ? 'text-emerald-400'
                 : 'text-amber-400'
             }`}>
-              {formatCurrency(budgetRow?.resto || 0)}
+              {budgetRow?.previsto ? formatCurrency(budgetRow.resto) : '—'}
             </span>
           </div>
         </div>

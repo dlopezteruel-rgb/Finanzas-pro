@@ -33,7 +33,17 @@ export type AssistantDisplay=ReturnType<typeof assistantPresentation>;
 
 /** The original query context keeps its own provenance when another tab edits current data. */
 export function adviceForDisplay(context:FinancialAssistantContext,message:string,view:AssistantDisplay,sourceData:FinanceData):string|null{
- return localFinancialAdvice(context,message,{...view,warning:value=>treasuryWarningText(value,sourceData,'',view.text,view.format.formatDate),itemName:item=>assistantItemName(item,sourceData,view.text,view.number)});
+ const presentation:LocalAdvicePresentation={...view,warning:value=>treasuryWarningText(value,sourceData,'',view.text,view.format.formatDate),itemName:item=>assistantItemName(item,sourceData,view.text,view.number)};
+ // Let the existing parser choose the answer. Only the alerts table needs a
+ // budget target. All other replies keep the full ledger, including unplanned expenses.
+ let alerts=false;
+ const reply=localFinancialAdvice(context,message,{...presentation,text:(key,...values)=>{
+   if(key==='assistant.advice.alerts') alerts=true;
+   return view.text(key,...values);
+ }});
+ if(!alerts || !context.partidas.some(r=>r.type==='GASTO'&&r.effectiveCents<=0&&r.executedCents>0)) return reply;
+ const partidas=context.partidas.filter(r=>r.type!=='GASTO'||r.effectiveCents>0);
+ return localFinancialAdvice({...context,partidas},message,presentation);
 }
 
 /** Only the exact fallback sent by this request is owned UI; all other replies stay literal. */

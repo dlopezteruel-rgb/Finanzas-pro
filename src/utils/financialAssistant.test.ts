@@ -23,6 +23,21 @@ import {
   INITIAL_BUDGET_PLANS,
 } from "./seedData";
 import { BUDGET_GROUPS } from "../constants/categories";
+import { adviceForDisplay, assistantPresentation } from "../i18n/assistantMessages";
+import { translatorFor } from "../i18n/messages";
+import { presentationFormatters } from "../i18n/presentation";
+
+test("Los gastos sin límite tampoco disparan alertas al consultar el asistente", () => {
+  const data = fixture();
+  data.transactions = [{id:"gasto",date:"2026-11-05",type:"GASTO",code:"g",categoryName:"G",
+    subcategoryName:"Alquiler ficticio",description:"Alquiler",wallet:"BANCO FICTICIO",amount:600,processed:true}];
+  const context = financialAssistantContext(data, "2026-11", "2026-11-10");
+  assert.equal(context.partidas.find(p => p.code === "g")?.executedCents, 60000);
+  const view = assistantPresentation(translatorFor('es'),presentationFormatters('es'),data);
+  assert.match(adviceForDisplay(context, "¿Qué partidas exceden el presupuesto?",view,data)!, /No hay partidas/);
+  assert.match(adviceForDisplay(context, "resumen",view,data)!, /600,00/);
+  assert.equal(context.partidas.find(p => p.code === "g")?.executedCents, 60000);
+});
 
 test("5E: contexto trazable distingue aprobación, bases, pendientes propios, banco y compromiso", () => {
   let d = fixture();

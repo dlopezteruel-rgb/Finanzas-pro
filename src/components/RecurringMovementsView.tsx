@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {useCatalogNames} from '../i18n/catalogNames';
 import {storageOwnedText} from '../i18n/storageMessages';
 
@@ -64,6 +65,8 @@ export function RecurringMovementsView({
       const historical=state.recurringRules.filter(r=>r.id===draft?.id&&!active.some(p=>p.type===r.type&&p.code===r.code)).map(r=>({type:r.type,code:r.code,name:r.subcategoryName,groupName:r.categoryName,groupCode:'historical',keywords:[]}));
       return [...active,...historical];
     }, [data,draft?.id]);
+  const partidaLabel = (p: (typeof partidas)[number]) =>
+    `${uiText(p.type==='GASTO'?'movement_proposal.gasto':'movement_proposal.ingreso')} · ${catalogNames.item(p)}`;
   const linkedDate = focusedOccurrenceId
     ? state.occurrences.find(o => o.id === focusedOccurrenceId)?.dueDate ?? focusedOccurrenceId.slice(-10)
     : null;
@@ -386,12 +389,12 @@ export function RecurringMovementsView({
                   });
                 }}
               >
-                {partidas.map((p) => (
+                {sortByLabel(partidas, partidaLabel, formatting.language).map((p) => (
                   <option
                     value={`${p.type}:${p.code}`}
                     key={`${p.type}:${p.code}`}
                   >
-                    {uiText(p.type==='GASTO'?'movement_proposal.gasto':'movement_proposal.ingreso')} · {catalogNames.item(p)}
+                    {partidaLabel(p)}
                   </option>
                 ))}
               </select>
@@ -403,7 +406,7 @@ export function RecurringMovementsView({
                   setDraft({ ...draft, walletId: e.target.value })
                 }
               >
-                <option value="" disabled>{uiText("debts_workspace.selecciona_una_cartera")}</option>{data.wallets.map((w) => (
+                <option value="" disabled>{uiText("debts_workspace.selecciona_una_cartera")}</option>{sortByLabel(data.wallets, w => w.name, formatting.language).map((w) => (
                   <option value={w.id} key={w.id}>
                     {w.name}
                   </option>

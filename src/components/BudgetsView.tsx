@@ -1,5 +1,8 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {CatalogToolbar,CatalogFamilyActions,CatalogItemActions,AddCatalogItem} from './CatalogEditing';
 import {compactMessages} from '../i18n/compactMessages';
+import {budgetHelp} from '../i18n/budgetHelp';
+import {exceedsSpendingLimit} from '../utils/budgetAlerts';
 import {workspaceMessages} from '../i18n/workspaceMessages';
 import {Hint} from './ContextHelp';
 import {useCatalogNames} from '../i18n/catalogNames';
@@ -71,6 +74,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
   const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim();
   const search=normalize(query);
   const catalogNames=useCatalogNames();
+  const overBudget=budgetRows.filter(exceedsSpendingLimit);
   const [activeTab, setActiveTab] = useState<'GASTO' | 'INGRESO'>('GASTO');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -148,7 +152,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
       <div className="compact-budget-summary">
         <span>{uiText('budgets.balance_real_mes')} <strong>{formatCurrency(summary.balanceReal)}</strong></span>
         <span>{uiText('budgets.balance_previsto')} <strong>{formatCurrency(summary.balancePrevisto)}</strong></span>
-        <span>{uiText('budgets.margen_resto_total')} <strong>{formatCurrency(summary.restoTotal)}</strong></span>
+        <span>{uiText('budgets.margen_resto_total')} <strong>{summary.gastosPrevistos>0?formatCurrency(summary.restoTotal):'—'}</strong></span>
         <span>{uiText('budgets.tasa_de_ahorro')} <strong>{formatPercent(summary.tasaAhorroReal)}</strong></span>
       </div>
       <div className="compact-heading">
@@ -157,6 +161,14 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
           <button type="button" aria-pressed={activeTab==='INGRESO'} disabled={editSubmission.saving} onClick={()=>setActiveTab('INGRESO')}>{uiText('planning.ingresos')}</button>
         </div><div className="catalog-inline-actions"><Hint>{compact.budgets}</Hint><CatalogToolbar/></div>
       </div>
+      {activeTab==='GASTO' && !summary.gastosPrevistos && <p className="text-xs text-[var(--muted)]">{budgetHelp[language].empty}</p>}
+      {activeTab==='GASTO' && overBudget.length>0 && <details className="budget-alerts">
+        <summary>{uiCount('overBudget',overBudget.length)}</summary>
+        <ul>{overBudget.map(row=><li key={row.code}>
+          <span>{catalogNames.itemRef(row.type,row.code,row.name)}</span>
+          <span>{uiText('planning.gastos')} <strong>{formatCurrency(row.ejecutado)}</strong> · {uiText('budgets.previsto')} <strong>{formatCurrency(row.previsto)}</strong></span>
+        </li>)}</ul>
+      </details>}
       <div className="catalog-filter-bar">
         <div className="catalog-search"><Search size={16} aria-hidden="true"/><input type="search" aria-label={copy.filter} placeholder={copy.filter} value={query} disabled={editSubmission.saving} onChange={e=>{setQuery(e.target.value);handleExpandAll(true);}}/>{query&&<button type="button" aria-label={copy.clear} onClick={()=>setQuery('')}><X size={16}/></button>}</div>
         <div className="catalog-fold-controls"><button type="button" onClick={()=>handleExpandAll(true)}>{uiText('budgets.desplegar_todos')}</button><button type="button" onClick={()=>handleExpandAll(false)}>{uiText('budgets.contraer_todos')}</button></div>
@@ -169,7 +181,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
         return <section key={group.code} data-group={group.code} className="compact-budget-family" {...drag.target(drag.sourceKind==='partida'?{kind:'partida',type:group.type,groupCode:group.code,label:group.name,disabled:!!group.archived}:{kind:'family',type:group.type,code:group.code,label:group.name})}>
           <div className="compact-budget-row compact-family-row">
             <div className="compact-row-name">{drag.handle({kind:'family',type:group.type,code:group.code,label:group.name})}<button type="button" aria-expanded={isOpen} aria-label={uiText('budgets.familia',{name:catalogNames.family(group)})} onClick={()=>toggleGroup(group.code)}>{isOpen?<ChevronDown size={15}/>:<ChevronUp size={15}/>}<span>{catalogNames.family(group)}{group.archived?uiText('catalog_manager.archivada'):''}</span></button></div>
-            <strong className="compact-planned">{formatCurrency(totals.planned)}</strong><span className="compact-spent">{formatCurrency(totals.spent)}</span><span className="compact-remaining">{formatCurrency(totals.planned-totals.spent)}</span><CatalogFamilyActions group={group}/>
+            <strong className="compact-planned">{formatCurrency(totals.planned)}</strong><span className="compact-spent">{formatCurrency(totals.spent)}</span><span className="compact-remaining">{totals.planned>0?formatCurrency(totals.planned-totals.spent):'—'}</span><CatalogFamilyActions group={group}/>
           </div>
           {isOpen&&<div>{group.partidas.map((partida,index)=>{
             if(!matchesGroup(group)&&!matchesItem(partida))return null;
@@ -179,7 +191,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
               <div className="compact-row-name">{drag.handle({kind:'partida',type:partida.type,code:partida.code,label:partida.name})}<button type="button" aria-label={uiText('budgets.ver_partida',{name})} onClick={()=>onSelectPartidaToView(partida,row)}><span>{name}{partida.archived?uiText('catalog_manager.archivada'):''}</span></button></div>
               <div className="compact-planned">{editing?<form className="compact-amount-editor" aria-busy={editSubmission.saving} onSubmit={e=>{e.preventDefault();saveEdit(row);}}><input autoFocus aria-label={`${uiText('budgets.previsto')}: ${name}`} inputMode="decimal" disabled={editSubmission.saving} value={editValue} onChange={e=>setEditValue(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'&&!editSubmission.saving){e.preventDefault();finishEdit();}}}/><button type="submit" disabled={editSubmission.saving} aria-label={compact.save}><Check size={16}/></button><button type="button" disabled={editSubmission.saving} aria-label={compact.cancel} onClick={finishEdit}><X size={16}/></button></form>:<button type="button" className="compact-amount" ref={node=>{editButtons.current[key]=node;}} disabled={!!group.archived||!!partida.archived||drag.saving||editSubmission.saving} aria-label={`${uiText('budgets.editar_importe_previsto')}: ${name}, ${formatCurrency(row.previsto)}`} onClick={()=>startEdit(row)}>{formatCurrency(row.previsto)}{row.arrastre?<span aria-label={uiText('budgets.effectiveWithCarry',{effective:formatCurrency(row.previsto),base:formatCurrency(row.basePrevisto),carry:formatCurrency(row.arrastre)})}> *</span>:null}</button>}</div>
               <span className="compact-spent" aria-label={`${uiText(activeTab==='GASTO'?'planning.gastos':'planning.ingresos')}: ${formatCurrency(row.ejecutado)}`}>{formatCurrency(row.ejecutado)}</span>
-              <span className={`compact-remaining ${row.resto<0?'compact-negative':''}`}>{formatCurrency(row.resto)}</span>
+              <span className={`compact-remaining ${row.status==='exceeded'?'compact-negative':''}`}>{row.previsto>0?formatCurrency(row.resto):'—'}</span>
               <CatalogItemActions item={partida}>
                 <button type="button" disabled={!!search||index===0||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'UP'),()=>{})}>{uiText('budgets.subir_partida',{name})}</button>
                 <button type="button" disabled={!!search||index===group.partidas.length-1||catalogSubmission.saving||drag.saving} onClick={()=>void catalogSubmission.submit(()=>onMovePartida(group.code,index,'DOWN'),()=>{})}>{uiText('budgets.bajar_partida',{name})}</button>
@@ -213,7 +225,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
                 onChange={e => setTargetGroupCode(e.target.value)}
                 className="w-full bg-[#0c0f17] border border-white/[0.08] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500 text-xs"
               >
-                {budgetGroups.filter(g => g.type === movingPartida.type&&!g.archived&&!g.deleted).map(g => (
+                {sortByLabel(budgetGroups.filter(g => g.type === movingPartida.type&&!g.archived&&!g.deleted), catalogNames.family, language).map(g => (
                   <option key={g.code} value={g.code}>
                     {uiText('catalog.familyOption',{type:uiText(g.type==='INGRESO'?'movement_proposal.ingreso':'movement_proposal.gasto'),name:catalogNames.family(g)})}
                   </option>

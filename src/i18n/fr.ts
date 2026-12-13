@@ -1268,6 +1268,8 @@ export const fr = {
   "banking_message.la_ocurrencia_ya_no_esta_disponible": "L’occurrence n’est plus disponible.",
   "banking_message.hay_movimientos_manuales_parecidos_revisa_la_coincidencia_y_confirma_crear_otro_o": "Des opérations manuelles similaires existent. Vérifiez la correspondance et confirmez la création d’une autre opération, ou ignorez cette occurrence.",
   "banking_message.la_cartera_de_la_regla_no_existe": "Le compte de la règle n’existe pas.",
+  "banking_message.manualIncomeRequired": "Seuls les revenus saisis manuellement peuvent faire l’objet d’une prévision.",
+  "banking_message.monthlyIncomeExists": "Une prévision mensuelle existe déjà pour ce poste et ce compte.",
   "banking_message.la_partida_de_la_regla_esta_ausente_o_archivada_selecciona_una_partida": "Le poste de la règle est absent ou archivé. Sélectionnez un poste actif avant d’enregistrer.",
   "banking_message.identificador_de_movimiento_ya_utilizado": "Identifiant d’opération déjà utilisé.",
   "banking_message.usa_una_fecha_real_y_entre_1_y_366_dias": "Utilisez une date réelle et une durée entre 1 et 366 jours.",

@@ -1268,6 +1268,8 @@ export const it = {
   "banking_message.la_ocurrencia_ya_no_esta_disponible": "L’occorrenza non è più disponibile.",
   "banking_message.hay_movimientos_manuales_parecidos_revisa_la_coincidencia_y_confirma_crear_otro_o": "Ci sono movimenti manuali simili. Verifica la corrispondenza e conferma la creazione di un altro movimento, oppure ometti questa occorrenza.",
   "banking_message.la_cartera_de_la_regla_no_existe": "Il conto della regola non esiste.",
+  "banking_message.manualIncomeRequired": "Puoi prevedere solo le entrate inserite manualmente.",
+  "banking_message.monthlyIncomeExists": "Esiste già una previsione mensile per questa voce e questo conto.",
   "banking_message.la_partida_de_la_regla_esta_ausente_o_archivada_selecciona_una_partida": "La voce della regola è assente o archiviata. Seleziona una voce attiva prima di registrare.",
   "banking_message.identificador_de_movimiento_ya_utilizado": "Identificatore del movimento già utilizzato.",
   "banking_message.usa_una_fecha_real_y_entre_1_y_366_dias": "Usa una data reale e un periodo da 1 a 366 giorni.",

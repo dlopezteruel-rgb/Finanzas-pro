@@ -171,6 +171,76 @@ async function startPersonal(page: Page) {
   return saved;
 }
 
+async function checkSalaryAndBudgets(page: Page) {
+  const button = (root:Page|Locator, name:string|RegExp) => root.getByRole('button', { name, exact:typeof name==='string' });
+  const budgets = button(page.getByRole('navigation', { name:'Navegación principal' }).filter({visible:true}), /^Presupuestos/);
+  const form = page.getByRole('dialog',{ name:'Movimiento',exact:true });
+  const forecast = form.getByLabel('Prever este cobro cada mes');
+  const enter = async (income:boolean, name:string, amount:string, label:RegExp) => {
+    await button(page,'Añadir').click();
+    await button(form,income?'Ingreso':'Gasto').click();
+    await form.getByLabel('Importe Total (€)',{exact:true}).fill(amount);
+    await button(form,/Seleccionar partida presupuestaria/).click();
+    const list = form.getByRole('listbox');
+    if (income) {
+      await form.getByRole('combobox').filter({visible:true}).and(form.locator('input')).fill('nomina');
+    } else {
+      await button(form,'¿Dónde pongo una cena?').click();
+      for (const text of ['Alimentación','Ocio','Viajes']) {
+        await list.getByRole('option').filter({hasText:text}).first().waitFor();
+      }
+    }
+    await list.getByRole('option').filter({hasText:label}).click();
+    await form.getByLabel('Concepto',{exact:true}).fill(name);
+    if (income) {
+      assert.equal(await forecast.isChecked(),false);
+      await forecast.check();
+      await form.getByLabel('Día de cobro',{exact:true}).selectOption('31');
+      await form.getByText(/Primera previsión/).waitFor();
+    } else assert.equal(await forecast.count(),0);
+    await button(form,'Guardar Movimiento').click();
+    await form.waitFor({state:'hidden'});
+    assert.equal(await budgets.locator('.nav-badge').count(),0);
+  };
+  await button(page,'Empezar desde cero').click();
+  await enter(true,'Nómina de prueba','2000',/Fijo/i);
+  await enter(false,'Cena de trabajo','16',/Alimentación/);
+  await enter(false,'Cena de cumpleaños','24',/Ocio/);
+  await page.reload();
+  const {data} = await exportCopy(page,'banner');
+  assert.deepEqual(data.transactions.map(t=>t.code).sort(),['L.001.001','P.001.003','V.001.002']);
+  assert.equal(data.budgetPlans.length,0);
+  assert.deepEqual(data.intelligentFinance?.recurringRules.map(r=>[r.day,r.amountCents]),[[31,200000]]);
+  await navigateModule(page,'Movimientos');
+  await page.locator('.movement-period').selectOption('selected');
+  await button(page,'Editar movimiento Nómina de prueba').click();
+  await form.getByText(/Ya hay una previsión mensual/).waitFor();
+  assert.equal(await forecast.count(),0);
+  await button(form,'Guardar Cambios').click();
+  await form.waitFor({state:'hidden'});
+  await budgets.click();
+  await page.getByText(/Sin límites de gasto este mes/).waitFor();
+  const dining = page.locator('[data-partida="GASTO:V.001.002"]');
+  assert.equal(await dining.locator('.compact-remaining').innerText(),'—');
+  const limit = async (amount:string) => {
+    await dining.locator('.compact-amount').click();
+    const input = dining.locator('.compact-amount-editor input');
+    await input.fill(amount);
+    await input.press('Enter');
+    await input.waitFor({state:'hidden'});
+  };
+  await limit('10');
+  const alert = page.locator('.budget-alerts');
+  await alert.locator('summary').click();
+  assert.equal(await budgets.locator('.nav-badge').innerText(),'1');
+  assert.match(await budgets.getAttribute('aria-description') ?? '',/1 partida superó/);
+  assert.match(await alert.locator('li').innerText(),/Comer fuera/);
+  await limit('16');
+  assert.equal(await budgets.locator('.nav-badge').count(),0);
+  assert.equal(await alert.count(),0);
+  assert.equal((await exportCopy(page,'banner')).data.intelligentFinance?.recurringRules.length,1);
+}
+
 test('Beta web con almacenamiento por perfil y copias locales', async t => {
   const html = await readFile(betaFile, 'utf8');
   let served = html;
@@ -184,6 +254,12 @@ test('Beta web con almacenamiento por perfil y copias locales', async t => {
   const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const profiles = await mkdtemp(path.join(tmpdir(), 'finanzas-beta-test-'));
   t.after(() => rm(profiles, { recursive: true, force: true, maxRetries: 5 }));
+
+  for (const width of [360,1280]) {
+    await t.test('Nómina, cenas y avisos solo con límites fijados a '+width+' px', async () => {
+      await visit(origin,path.join(profiles,'nomina-'+width),width,checkSalaryAndBudgets);
+    });
+  }
 
   await t.test('La cuenta sin movimientos persiste y el aviso semanal respeta el cierre', async () => {
     await visit(origin, path.join(profiles, 'primer-dia'), 320, async page => {

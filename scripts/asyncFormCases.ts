@@ -16,7 +16,7 @@ const scenarios: Scenario[] = [
     async fill(dialog) {
       await dialog.locator('input[type=number]').fill('19.75');
       await dialog.getByLabel('Cartera u Origen', { exact: true }).selectOption('OPENBANK');
-      await dialog.getByPlaceholder('ej. Cena restaurante, Compra Zara, Supermercado...').fill('Movimiento revisado');
+      await dialog.getByLabel('Concepto', { exact: true }).fill('Movimiento revisado');
       await dialog.locator('input[type=date]').fill('2026-11-03');
     },
     verify(data, fixture) { assert.equal(data.transactions.length, fixture.transactions.length + 1); assert.equal(data.transactions[0].description, 'Movimiento revisado'); },
@@ -181,7 +181,7 @@ export async function asyncFormCases(t: TestContext, browser: Browser, url: stri
       await dialog.getByRole('button', { name: 'Añadir', exact: true }).click();
       await dialog.getByPlaceholder('Nombre del nuevo contacto...').waitFor({ state: 'hidden' });
       assert.equal(await dialog.locator('input[type=number]').first().inputValue(), '19.75');
-      assert.equal(await dialog.getByPlaceholder('ej. Cena restaurante, Compra Zara, Supermercado...').inputValue(), 'Movimiento revisado');
+      assert.equal(await dialog.getByLabel('Concepto', { exact: true }).inputValue(), 'Movimiento revisado');
       assert.equal(await page.evaluate(async key => JSON.parse((await window.__fixtureStorage.getItem(key))!).transactions.length, DATA_KEY), fixture.transactions.length);
       assert.equal(await page.evaluate(async key => JSON.parse((await window.__fixtureStorage.getItem(key))!).contacts.length, DATA_KEY), fixture.contacts.length + 1);
     } finally { await context.close(); }

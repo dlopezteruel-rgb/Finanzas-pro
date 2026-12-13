@@ -22,7 +22,8 @@ import { ConfirmDeleteDialog } from './components/ConfirmDeleteDialog';
 import { deleteEntity, deletionReport, type DeletionTarget } from './utils/deletion';
 import type { SaveResult } from './utils/saveResult';
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
-import { adjustDebt, deleteSettlement, isLegacyShared, isStructuredShared, migrateSharedExpenses, saveSettlement, saveSharedTransaction, sharedMigrationReport, sharedViewTransactions, sharedWalletName } from './utils/sharedExpenses';
+import { adjustDebt, deleteSettlement, isLegacyShared, isStructuredShared, migrateSharedExpenses, saveSettlement, sharedMigrationReport, sharedViewTransactions, sharedWalletName } from './utils/sharedExpenses';
+import { saveTransactionWithForecast } from './utils/monthlyIncome';
 import {
   Transaction,
   DebtSettlement,
@@ -36,7 +37,8 @@ import {
   MonthlyBudgetRow,
   Contact,
 } from './types/finance';
-import { calculateMonthlyBudgetRows, calculateMonthlySummary, calculateWalletBalances } from './utils/finance';
+import { calculateMonthlySummary, calculateWalletBalances } from './utils/finance';
+import { budgetRowsForDisplay, exceedsSpendingLimit } from './utils/budgetAlerts';
 import {
   INITIAL_TRANSACTIONS,
   INITIAL_BUDGET_PLANS,
@@ -250,6 +252,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
   const [deleteTarget, setDeleteTarget] = useState<DeletionTarget | null>(null);
   const [initialMovementType, setInitialMovementType] = useState<MovementType>('GASTO');
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
+  const movementToday = useMemo(() => madridDate(), [isTxModalOpen]);
   const [transactionToEdit, setTransactionToEdit] = useState<Transaction | null>(null);
   const [initialPartidaCodeForModal, setInitialPartidaCodeForModal] = useState<string | undefined>(undefined);
   const [initialSubitemIdForModal,setInitialSubitemIdForModal]=useState<string|undefined>();
@@ -297,7 +300,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
   }, [data,currentMonthYear,transactions,effectivePlans,allPartidas]);
 
   const budgetRows = useMemo(() => {
-    return planningBudgetRows(data,currentMonthYear,allPartidas);
+    return budgetRowsForDisplay(planningBudgetRows(data,currentMonthYear,allPartidas));
   }, [data,currentMonthYear,allPartidas]);
 
   const walletBalances = useMemo(() => {
@@ -328,7 +331,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
 
   // Count exceeded budgets in the current period
   const exceededBudgetsCount = useMemo(() => {
-    return budgetRows.filter(r => r.type === 'GASTO' && r.status === 'exceeded').length;
+    return budgetRows.filter(exceedsSpendingLimit).length;
   }, [budgetRows]);
 
   // Find the selected budget row for the detail modal
@@ -340,8 +343,8 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
   }, [selectedPartidaForDetail, budgetRows]);
 
   // 3. Transactions Handlers
-  const handleSaveTransaction = (txData: Omit<Transaction, 'id'>, existingId?: string) => {
-    return mutate(current => saveSharedTransaction(current, txData, existingId));
+  const handleSaveTransaction = (txData: Omit<Transaction, 'id'>, existingId?: string, payday?: number) => {
+    return mutate(current => saveTransactionWithForecast(current, txData, existingId, payday));
   };
 
   const handleToggleProcessed = (id: string) => {
@@ -865,11 +868,12 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
           setInitialContactIdForModal(undefined);
         }}
         onSave={handleSaveTransaction}
+        recurringRules={data.intelligentFinance?.recurringRules}
         wallets={wallets}
         contacts={contacts}
         onQuickCreateContact={handleSaveContact}
         defaultWalletId={data.defaultWalletId}
-        defaultDate={`${currentMonthYear}-15`}
+        defaultDate={movementToday.startsWith(currentMonthYear) ? movementToday : `${currentMonthYear}-15`}
         transactionToEdit={transactionToEdit}
         subitems={data.budgetSubitems?.items}
         initialSubitemId={initialSubitemIdForModal}

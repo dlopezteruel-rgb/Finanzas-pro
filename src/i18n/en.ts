@@ -1268,6 +1268,8 @@ export const en = {
   "banking_message.la_ocurrencia_ya_no_esta_disponible": "The occurrence is no longer available.",
   "banking_message.hay_movimientos_manuales_parecidos_revisa_la_coincidencia_y_confirma_crear_otro_o": "There are similar manual transactions. Review the match and confirm creating another, or skip this occurrence.",
   "banking_message.la_cartera_de_la_regla_no_existe": "The rule’s account does not exist.",
+  "banking_message.manualIncomeRequired": "Only income entered manually can be forecast.",
+  "banking_message.monthlyIncomeExists": "This category and account already have a monthly forecast.",
   "banking_message.la_partida_de_la_regla_esta_ausente_o_archivada_selecciona_una_partida": "The rule’s budget item is missing or archived. Select an active item before recording.",
   "banking_message.identificador_de_movimiento_ya_utilizado": "Transaction identifier already used.",
   "banking_message.usa_una_fecha_real_y_entre_1_y_366_dias": "Use a valid calendar date and between 1 and 366 days.",

@@ -33,7 +33,7 @@ export async function sharedExpenseCases(t: TestContext, browser: Browser, url: 
     await navigate(page, 'Añadir'); const d = page.getByRole('dialog', { name: 'Movimiento', exact: true });
     await d.locator('input[type=number]').fill(amount);
     await d.getByLabel('Cartera u Origen', { exact: true }).selectOption('OPENBANK');
-    await d.getByPlaceholder('ej. Cena restaurante, Compra Zara, Supermercado...').fill('Cena ficticia');
+    await d.getByLabel('Concepto', { exact: true }).fill('Cena ficticia');
     await d.locator('input[type=date]').fill('2026-10-08');
     await d.getByRole('checkbox').first().check();
     await d.getByRole('button', { name: 'Ana', exact: true }).click(); await d.getByRole('button', { name: 'Bea', exact: true }).click();

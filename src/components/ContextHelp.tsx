@@ -2,6 +2,7 @@ import React,{useEffect,useLayoutEffect,useId,useRef,useState} from 'react';
 import {CircleHelp,X} from 'lucide-react';
 import {useI18n} from '../i18n';
 import {compactMessages} from '../i18n/compactMessages';
+import {budgetHelp} from '../i18n/budgetHelp';
 import {Overlay} from './Overlay';
 import type {NavTab} from './Navigation';
 
@@ -11,6 +12,9 @@ export function ContextHelp({screen,planning=false}:{screen:NavTab;planning?:boo
  {open&&<Overlay title={m.help} onClose={()=>setOpen(false)}><section className="context-help" role="dialog" aria-modal="true" aria-label={m.help}>
  <div className="compact-heading"><h2>{m.help}</h2><button className="compact-icon" aria-label={m.close} onClick={()=>setOpen(false)}><X size={18}/></button></div>
  <p>{screen==='budgets'&&planning?m.planHelp:m[screen]}</p>
+ {(screen==='budgets'||screen==='transactions')&&<p>{budgetHelp[language].terms}</p>}
+ {screen==='budgets'&&<p>{budgetHelp[language].badge}</p>}
+ {screen==='transactions'&&<p>{budgetHelp[language].salary}</p>}
  {screen==='dashboard'&&<p>{m.period}</p>}
  </section></Overlay>}</>;
 }

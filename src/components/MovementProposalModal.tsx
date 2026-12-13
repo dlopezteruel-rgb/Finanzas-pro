@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {useCatalogNames} from '../i18n/catalogNames';
 import {storageOwnedText} from '../i18n/storageMessages';
 import { useI18n } from "../i18n";
@@ -11,7 +12,7 @@ export function MovementProposalModal({ proposal, wallets, partidas, subitems, o
   subitems?:BudgetSubitem[]; proposal: Omit<Transaction, 'id'>; wallets: Wallet[]; partidas: BudgetPartida[];
   onConfirm: (transaction: Omit<Transaction, 'id'>) => void; onCancel: () => void; busy?: boolean; saveError?: string;
 }) {
-  const { t: uiText } = useI18n();
+  const { t: uiText, language } = useI18n();
   const catalogNames=useCatalogNames();
   const [draft, setDraft] = useState(proposal);
   const [error, setError] = useState('');
@@ -34,10 +35,10 @@ export function MovementProposalModal({ proposal, wallets, partidas, subitems, o
       <label className="block">{uiText("movement_proposal.importe")}<input className={inputClass} type="number" min="0.01" step="0.01" required value={draft.amount || ''} onChange={e => setDraft({ ...draft, amount: Number(e.target.value) })} /></label>
       <label className="block">{uiText("transfer.fecha")}<input className={inputClass} type="date" required value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
       <label className="block">{uiText("wallet.cartera")}<select aria-label={uiText("wallet.cartera")} className={inputClass} required value={draft.wallet} onChange={e => setDraft({ ...draft, wallet: e.target.value })}>
-        <option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{wallets.map(w => <option key={w.id} value={w.name}>{w.name}</option>)}
+        <option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{sortByLabel(wallets, w => w.name, language).map(w => <option key={w.id} value={w.name}>{w.name}</option>)}
       </select></label>
       <label className="block">{uiText("movement_proposal.categoria")}<select aria-label={uiText("movement_proposal.categoria")} className={inputClass} required value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value, subitemId:draft.code===e.target.value?draft.subitemId:undefined })}>
-        <option value="" disabled>{uiText("loan.selecciona_una_partida")}</option>{options.map(p => <option key={p.code} value={p.code}>{catalogNames.item(p)}</option>)}
+        <option value="" disabled>{uiText("loan.selecciona_una_partida")}</option>{sortByLabel(options, catalogNames.item, language).map(p => <option key={p.code} value={p.code}>{catalogNames.item(p)}</option>)}
       </select></label>
       <SubitemSelector items={subitems} type={draft.type} code={draft.code} value={draft.subitemId} onChange={id=>setDraft({...draft,subitemId:id||undefined})}/>
       <label className="block">{uiText("transaction.concepto")}<input className={inputClass} required value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} /></label>

@@ -29,7 +29,7 @@ export function PlanningSection({ title, family = false, open, onToggle, onAll, 
     </Heading>{actions}</div>
     <div className="planning-section-totals">
       <p><I18nText id="planning_section.previsto" values={{ items: uiCount("budgetItems",count), planned: (<strong>{planned === null ? uiText("planning_section.pendiente_de_corregir") : formatPlanningCents(planned)}</strong>) }} /></p>
-      <p><I18nText id="planning_section.ejecutado_diferencia" values={{ executed: (<strong>{formatPlanningCents(executed)}</strong>), content: (<strong>{planned === null ? '—' : formatPlanningCents(planned - executed)}</strong>) }} /></p>
+      <p><I18nText id="planning_section.ejecutado_diferencia" values={{ executed: (<strong>{formatPlanningCents(executed)}</strong>), content: (<strong>{planned ? formatPlanningCents(planned - executed) : '—'}</strong>) }} /></p>
       {invalidCount > 0 && <p role="alert">{uiCount(open ? "invalidAmountsVisible" : "invalidAmountsHidden",invalidCount)}</p>}
       {planned === null && invalidCount === 0 && <p role="alert">{uiText("planning_section.total_fuera_del_rango_seguro_revisa_los_importes_antes")}</p>}
       {carried>0&&<p><I18nText id="planning_section.incluye_de_arrastres_presupuestarios" values={{ carried: (formatPlanningCents(carried)) }} /></p>}

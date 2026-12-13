@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {storageOwnedText} from '../i18n/storageMessages';
 
 import {debtReviewText,type DebtReview} from '../i18n/bankingReviews';
@@ -305,7 +306,7 @@ export function DebtsWorkspace({
                 }}
               >
                 <option value="">{uiText("debts_workspace.contraparte_independiente")}</option>
-                {data.contacts.map((c) => (
+                {sortByLabel(data.contacts, c => c.name, formatting.language).map((c) => (
                   <option value={c.id} key={c.id}>
                     {c.name}
                   </option>
@@ -434,7 +435,7 @@ export function DebtsWorkspace({
                       })
                     }
                   >
-                    <option value="" disabled>{uiText("debts_workspace.selecciona_una_cartera")}</option>{data.wallets.map((w) => (
+                    <option value="" disabled>{uiText("debts_workspace.selecciona_una_cartera")}</option>{sortByLabel(data.wallets, w => w.name, formatting.language).map((w) => (
                       <option value={w.id} key={w.id}>
                         {w.name}
                       </option>

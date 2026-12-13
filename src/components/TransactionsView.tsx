@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {Copy} from 'lucide-react';
 import {personalMessages} from '../i18n/personalMessages';
 import {usePlatformServices} from '../platform/services';
@@ -82,8 +83,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const wallets = useMemo(() => {
     const set = new Set<string>();
     transactions.forEach(t => set.add(t.wallet));
-    return Array.from(set);
-  }, [transactions]);
+    return sortByLabel(Array.from(set), name => name, language);
+  }, [transactions, language]);
 
   // Filtered
   const filtered = useMemo(() => {

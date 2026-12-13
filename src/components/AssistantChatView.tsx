@@ -82,7 +82,7 @@ export const AssistantChatView: React.FC<AssistantChatProps> = ({
   const [messages, setMessages] = useState<Message[]>([{
     id:'msg-init',sender:'assistant',text:'',time:new Date().toISOString(),display:v=>{
       const initial=greetingSummary.current;
-      return v.text('assistant.greeting',{month:v.month(initial.monthYear),actualBalance:v.amount(initial.balanceReal),status:v.text(initial.balanceReal>=0?'assistant.favourable':'assistant.negative'),plannedBalance:v.amount(initial.balancePrevisto),remaining:v.amount(initial.restoTotal),rate:v.percent(initial.tasaAhorroReal)});
+      return v.text('assistant.greeting',{month:v.month(initial.monthYear),actualBalance:v.amount(initial.balanceReal),status:v.text(initial.balanceReal>=0?'assistant.favourable':'assistant.negative'),plannedBalance:v.amount(initial.balancePrevisto),remaining:initial.gastosPrevistos>0?v.amount(initial.restoTotal):'—',rate:v.percent(initial.tasaAhorroReal)});
     },
   }]);
   const previousMonth=useRef(summary.monthYear);

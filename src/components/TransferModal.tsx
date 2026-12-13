@@ -1,3 +1,4 @@
+import { sortByLabel } from '../utils/sortByLabel';
 import {walletTypeText} from '../i18n/labels';
 import {storageOwnedText} from '../i18n/storageMessages';
 import { useI18n, I18nText } from "../i18n";
@@ -31,7 +32,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   walletBalances,
   onExecuteTransfer, transferToEdit, initiallyDelete = false, onDeleteTransfer,
 }) => {
-  const { t: uiText , formatMoney: formatCurrency , formatDate,formatNumber } = useI18n();
+  const { language, t: uiText , formatMoney: formatCurrency , formatDate,formatNumber } = useI18n();
   const submission = useAsyncForm();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [processed, setProcessed] = useState(true);
@@ -55,6 +56,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
   if (!isOpen) return null;
 
+  const walletOptions = sortByLabel(wallets, w => w.name, language);
   const originName = wallets.find(w => w.id === origin)?.name || '';
   const destinationName = wallets.find(w => w.id === destination)?.name || '';
   const originBalance = walletBalances[originName] ?? 0;
@@ -123,7 +125,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 }}
                 className="w-full bg-transparent text-white font-bold text-sm focus:outline-none cursor-pointer"
               >
-                <option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{wallets.map(w => (
+                <option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{walletOptions.map(w => (
                   <option key={w.id} value={w.id} className="bg-[#141926] text-white">
                     {w.name} ({walletTypeText(w.type,uiText)}) · {formatCurrency(walletBalances[w.name] ?? w.initialBalance)}
                   </option>
@@ -155,7 +157,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 onChange={e => setDestination(e.target.value)}
                 className="w-full bg-transparent text-white font-bold text-sm focus:outline-none cursor-pointer"
               >
-                <option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{wallets
+                <option value="" disabled>{uiText("transfer.selecciona_una_cartera")}</option>{walletOptions
                   .filter(w => w.id !== origin)
                   .map(w => (
                     <option key={w.id} value={w.id} className="bg-[#141926] text-white">

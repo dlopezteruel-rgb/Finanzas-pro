@@ -212,6 +212,8 @@ export const p1f = {
   "banking_message.la_ocurrencia_ya_no_esta_disponible": "La ocurrencia ya no está disponible.",
   "banking_message.hay_movimientos_manuales_parecidos_revisa_la_coincidencia_y_confirma_crear_otro_o": "Hay movimientos manuales parecidos. Revisa la coincidencia y confirma crear otro, o bien omite esta ocurrencia.",
   "banking_message.la_cartera_de_la_regla_no_existe": "La cartera de la regla no existe.",
+  "banking_message.manualIncomeRequired": "Solo se puede prever el cobro de un ingreso manual.",
+  "banking_message.monthlyIncomeExists": "Ya hay una previsión mensual para esta partida y cuenta.",
   "banking_message.la_partida_de_la_regla_esta_ausente_o_archivada_selecciona_una_partida": "La partida de la regla está ausente o archivada. Selecciona una partida activa antes de registrar.",
   "banking_message.identificador_de_movimiento_ya_utilizado": "Identificador de movimiento ya utilizado.",
   "banking_message.usa_una_fecha_real_y_entre_1_y_366_dias": "Usa una fecha real y entre 1 y 366 días.",
