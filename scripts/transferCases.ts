@@ -171,7 +171,7 @@ export async function transferCases(t: TestContext, browser: Browser, url: strin
       await dialog(page).getByRole('button', { name: 'Confirmar Traspaso', exact: true }).click();
       await dialog(page).waitFor({ state: 'hidden' });
       assert.ok((await data(page)).transactions.every(t => !t.processed));
-      await page.getByRole('button', { name: 'NO', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Pendiente', exact: true }).first().click();
       await waitForStoredCondition(page,async key => JSON.parse((await window.__fixtureStorage.getItem(key))!).transactions.every((t: any) => t.processed), DATA_KEY);
       await navigate(page, 'Cuentas');
       await page.getByRole('heading', { name: 'OPENBANK', exact: true }).click();

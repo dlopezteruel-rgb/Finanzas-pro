@@ -1,5 +1,7 @@
 import { sortByLabel } from '../utils/sortByLabel';
-import {Copy} from 'lucide-react';
+import { useCatalogNames } from '../i18n/catalogNames';
+import { movementListMessages } from '../i18n/movementListMessages';
+import { matchesFamily, transactionFamilies } from './transactionFamilies';
 import {personalMessages} from '../i18n/personalMessages';
 import {usePlatformServices} from '../platform/services';
 import { useI18n, I18nText } from "../i18n";
@@ -9,9 +11,9 @@ import {visibleEconomicTotals} from './transactionTotals';
 import React, { useState, useMemo } from 'react';
 import {
   Search,
-  Filter,
-  CheckCircle,
-  Clock,
+  Copy,
+  ChevronDown,
+  X,
   Trash2,
   Plus,
   Download,
@@ -25,10 +27,13 @@ import {
   CreditCard,
   Edit2
 } from 'lucide-react';
-import { Transaction } from '../types/finance';
+import type { BudgetGroup, Transaction } from '../types/finance';
 
+
+const emptyCatalog: BudgetGroup[] = [];
 
 interface TransactionsViewProps {
+  budgetGroups?: BudgetGroup[];
   listGuide?: React.ReactNode;
   chartsAction?: React.ReactNode;
   currentMonthYear?: string;
@@ -43,7 +48,7 @@ interface TransactionsViewProps {
 }
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
-  currentMonthYear, chartsAction, listGuide,
+  currentMonthYear, chartsAction, listGuide, budgetGroups = emptyCatalog,
   focusedTransactionId,
   transactions,
   onToggleProcessed, onViewSharedDetails,
@@ -53,13 +58,32 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   onOpenNewTransaction,
 }) => {
   const { language,t: uiText, tn: uiCount , formatMoney: formatCurrency , formatDate } = useI18n();
+  const copy = movementListMessages(language);
+  const names = useCatalogNames();
   const platform=usePlatformServices(),exportPending=React.useRef(false);
   const [exportError,setExportError]=useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'ALL' | 'GASTO' | 'INGRESO' | 'PENDING'>('ALL');
   const [selectedWallet, setSelectedWallet] = useState<string>('ALL');
   const [selectedPeriod,setSelectedPeriod]=useState<'all'|'selected'>('all');
-  const filterKey=JSON.stringify([searchTerm,filterType,selectedWallet,selectedPeriod,selectedPeriod==='selected'?currentMonthYear:null]);
+  const [familyKey, setFamilyKey] = useState('ALL');
+  const families = useMemo(() => transactionFamilies(transactions, budgetGroups, names.family, language),
+    [transactions, budgetGroups, language]);
+  const familyOptions = useMemo(() => {
+    const labels = new Map<string, number>();
+    for (const {label} of families.options) labels.set(label, (labels.get(label) ?? 0) + 1);
+    return families.options
+      .filter(f => filterType === 'ALL' || filterType === 'PENDING' || f.type === filterType)
+      .map(f => {
+        const type = uiText(f.type === 'GASTO' ? 'transactions.gastos' : 'transactions.ingresos');
+        const suffix = f.key.startsWith('historical:') ? type + ' · ' + copy.history : type;
+        return {key:f.key, name:labels.get(f.label)! > 1 ? f.label + ' · ' + suffix : f.label};
+      });
+  }, [families, filterType, language]);
+  // Never leave an invisible filter when the last matching movement changes or disappears.
+  const selectedFamily = familyOptions.find(f => f.key === familyKey);
+  React.useEffect(() => { if (!selectedFamily && familyKey !== 'ALL') setFamilyKey('ALL'); }, [selectedFamily, familyKey]);
+  const filterKey=JSON.stringify([searchTerm,filterType,selectedWallet,selectedFamily?.key,selectedPeriod,selectedPeriod==='selected'?currentMonthYear:null]);
   const [cursor,setCursor]=useState({key:filterKey,page:0,anchor:null as string|null});
   const [showAll,setShowAll]=useState(false);
   const printing=useCompletePrint();
@@ -69,14 +93,20 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     setCursor(value=>value.key===filterKey?value:{key:filterKey,page:0,anchor:null});
   },[filterKey]);
 
+  const resetFilters = () => {
+    setSearchTerm('');
+    setFilterType('ALL');
+    setSelectedWallet('ALL');
+    setFamilyKey('ALL');
+    setSelectedPeriod('all');
+  };
+  const filteredView = searchTerm.trim() || filterType !== 'ALL' || selectedWallet !== 'ALL' || selectedFamily || selectedPeriod !== 'all';
+
   React.useEffect(() => {
     pendingFocusId.current = focusedTransactionId ?? null;
     if (!focusedTransactionId) return;
     // A new linked destination must remain visible even in a retained list.
-    setSearchTerm('');
-    setFilterType('ALL');
-    setSelectedWallet('ALL');
-    setSelectedPeriod('all');
+    resetFilters();
     setCursor(value=>({...value,page:0,anchor:focusedTransactionId}));
   }, [focusedTransactionId]);
 
@@ -87,26 +117,28 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
     return sortByLabel(Array.from(set), name => name, language);
   }, [transactions, language]);
 
-  // Filtered
-  const filtered = useMemo(() => {
+  // Counts for the quick filters respect the selected period, wallet, family and search.
+  const matching = useMemo(() => {
     return transactions.filter(t => {
       if(selectedPeriod==='selected'&&currentMonthYear&&!t.date.startsWith(currentMonthYear))return false;
-      if (filterType === 'GASTO' && t.type !== 'GASTO') return false;
-      if (filterType === 'INGRESO' && t.type !== 'INGRESO') return false;
-      if (filterType === 'PENDING' && t.processed) return false;
       if (selectedWallet !== 'ALL' && t.wallet !== selectedWallet) return false;
+      const family = families.byId.get(t.id);
+      if (selectedFamily && family?.key !== selectedFamily.key) return false;
       if (searchTerm.trim()) {
-        const q = searchTerm.toLowerCase();
+        const q = searchTerm.trim().toLowerCase();
         const mDesc = t.description.toLowerCase().includes(q);
         const mCode = t.code.toLowerCase().includes(q);
         const mSub = t.subcategoryName.toLowerCase().includes(q);
         const mWallet = t.wallet.toLowerCase().includes(q);
         const mAmount = t.amount.toString().includes(q);
-        if (!mDesc && !mCode && !mSub && !mWallet && !mAmount) return false;
+        if (!mDesc && !mCode && !mSub && !mWallet && !mAmount && !matchesFamily(family, q)) return false;
       }
       return true;
-    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [transactions, filterType, selectedWallet, searchTerm,selectedPeriod,currentMonthYear]);
+    });
+  }, [transactions, selectedWallet, selectedFamily, families, searchTerm, selectedPeriod, currentMonthYear]);
+  const filtered = useMemo(() => matching.filter(t =>
+    filterType === 'ALL' || (filterType === 'PENDING' ? !t.processed : t.type === filterType)
+  ).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()), [matching, filterType]);
 
   const paginated=filtered.length>MOVEMENT_PAGING_THRESHOLD;
   const anchorIndex=cursor.key===filterKey&&cursor.anchor?filtered.findIndex(t=>t.id===cursor.anchor):-1;
@@ -164,19 +196,19 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 
   };
 
+  const shortPeriod = currentMonthYear ? formatDate(currentMonthYear + '-15',{month:'short',year:'2-digit'}) : '';
   return (
     <div className="transactions-view" data-ledger-records={transactions.length} data-ledger-results={filtered.length} data-ledger-start={pageView.start} data-ledger-end={pageView.end}>
       {exportError&&<p role="alert">{uiText('native.exportFailed')}</p>}
       <h1 className="module-title">{uiText("transactions.movimientos")}</h1>
       <div className="movement-toolbar">
-      {/* Search & Top Action */}
       <div className="movement-search flex items-center gap-2">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
           <input
             type="text"
             aria-label={uiText("transactions.buscar_movimientos")}
-            placeholder={uiText("transactions.buscar_movimientos")}
+            placeholder={copy.search}
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             className="w-full bg-[#141926] border border-white/[0.08] focus:border-sky-500 rounded-2xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none"
@@ -184,8 +216,6 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         </div>
 
       </div>
-      {currentMonthYear&&<select className="movement-period" aria-label={uiText("transactions.periodo_del_listado_b7c82b")} value={selectedPeriod} onChange={e=>setSelectedPeriod(e.target.value as 'all'|'selected')}><option value="all">{uiText("transactions.todos_los_periodos")}</option><option value="selected"><I18nText id="transactions.periodo_seleccionado" values={{ currentMonthYear }} /></option></select>}
-      {/* Segmented Filter Pills (Revolut Style) */}
       <div className="movement-filters" role="group" aria-label={uiText("transactions.filtros_del_listado")}>
         <button
           aria-pressed={filterType === 'ALL'}
@@ -195,7 +225,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               ? 'bg-white text-slate-950 font-bold'
               : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
           }`}
-        ><I18nText id="transactions.todos" values={{ length: (transactions.length) }} /></button>
+        ><I18nText id="transactions.todos" values={{ length: matching.length }} /></button>
         <button
           aria-pressed={filterType === 'GASTO'}
           onClick={() => setFilterType('GASTO')}
@@ -222,22 +252,33 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               ? 'bg-amber-400 text-slate-950 font-bold'
               : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/[0.06]'
           }`}
-        ><I18nText id="transactions.pendientes" values={{ length: (transactions.filter(t => !t.processed).length) }} /></button>
+        ><I18nText id="transactions.pendientes" values={{ length: matching.filter(t => !t.processed).length }} /></button>
 
       </div>
-        {/* Filter Wallet dropdown */}
-        <select
-          aria-label={uiText("transactions.filtrar_por_cartera")}
-          value={selectedWallet}
-          onChange={e => setSelectedWallet(e.target.value)}
-          className="bg-white/[0.04] text-slate-300 text-xs font-semibold px-2.5 py-1 rounded-full border border-white/[0.06] focus:outline-none cursor-pointer"
-        >
-          <option value="ALL" className="bg-[#141926]">{uiText("transactions.todas_las_carteras")}</option>
-          {wallets.map(w => (
-            <option key={w} value={w} className="bg-[#141926]">{w}</option>
-          ))}
-        </select>
-
+      <div className="movement-selectors">
+        {currentMonthYear && <div className="movement-choice" data-active={selectedPeriod === 'selected'}>
+          <select className="movement-period" aria-label={uiText("transactions.periodo_del_listado_b7c82b")}
+            value={selectedPeriod} onChange={e=>setSelectedPeriod(e.target.value as 'all'|'selected')}>
+            <option value="all">{uiText("transactions.todos_los_periodos")}</option>
+            <option value="selected"><I18nText id="transactions.periodo_seleccionado" values={{ currentMonthYear }} /></option>
+          </select>
+          <span aria-hidden="true">{selectedPeriod === 'all' ? copy.period : shortPeriod}</span><ChevronDown size={14} aria-hidden="true"/>
+        </div>}
+        <div className="movement-choice" data-active={selectedWallet !== 'ALL'}>
+          <select aria-label={uiText("transactions.filtrar_por_cartera")} value={selectedWallet} onChange={e=>setSelectedWallet(e.target.value)}>
+            <option value="ALL">{uiText("transactions.todas_las_carteras")}</option>
+            {wallets.map(w => <option key={w} value={w}>{w}</option>)}
+          </select>
+          <span aria-hidden="true">{selectedWallet === 'ALL' ? uiText('wallet.cartera') : selectedWallet}</span><ChevronDown size={14} aria-hidden="true"/>
+        </div>
+        <div className="movement-choice" data-active={!!selectedFamily}>
+          <select className="movement-family-filter" aria-label={copy.family} value={selectedFamily?.key ?? 'ALL'} onChange={e=>setFamilyKey(e.target.value)}>
+            <option value="ALL">{uiText('partida_selector.todas_las_familias')}</option>
+            {familyOptions.map(f => <option key={f.key} value={f.key}>{f.name}</option>)}
+          </select>
+          <span aria-hidden="true">{selectedFamily?.name ?? uiText('catalog.names.families')}</span><ChevronDown size={14} aria-hidden="true"/>
+        </div>
+      </div>
       <div className="movement-actions">{chartsAction}
         <button
           onClick={handleExportCSV}
@@ -261,7 +302,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 
       {/* Filter Stats Mini Bar */}
       <div className="movement-stats flex items-center justify-between text-[11px] text-slate-400 px-1">
-        <span>{uiCount("transactionsFound",filtered.length)}</span>
+        <div className="movement-count">
+          <span>{uiCount("transactionsFound",filtered.length)}</span>
+          {filteredView && <button type="button" className="movement-reset" onClick={resetFilters}><X size={14}/>{copy.reset}</button>}
+        </div>
         <div className="flex items-center gap-3">
           <span><I18nText id="transactions.ingr" values={{ totalIncomes: (<strong className="text-emerald-400 font-mono">+{formatCurrency(totalIncomes)}</strong>) }} /></span>
           <span><I18nText id="transactions.gast" values={{ totalExpenses: (<strong className="text-rose-400 font-mono">-{formatCurrency(totalExpenses)}</strong>) }} /></span>
@@ -271,11 +315,15 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       {paginated&&<MovementPagination compact count={filtered.length} page={pageView.page} all={showAll} onPage={changePage} onAll={setShowAll}/>}
       {listGuide}
       {/* Transactions List */}
-      <div className="movement-list bg-[#141926] border border-white/[0.06] rounded-2xl shadow-sm divide-y divide-white/[0.04]" role="list" aria-label={uiText("transactions.movimientos_filtrados")}>
+      <div className="movement-list" role="list" aria-label={uiText("transactions.movimientos_filtrados")}>
         {filtered.length === 0 ? (
           <div className="py-12 text-center text-slate-400 text-xs">{uiText("transactions.no_se_encontraron_movimientos_con_los_filtros_aplicados")}</div>
         ) : (
-          visible.map((t,index) => (
+          visible.map((t,index) => {
+            const family = families.byId.get(t.id);
+            const fullDate = formatDate(t.date,{day:'2-digit',month:'2-digit',year:'numeric'});
+            const processedLabel = uiText(t.processed ? 'dashboard.tramitado' : 'dashboard.pendiente');
+            return (
             <div
               key={t.id}
               data-transaction-id={t.id}
@@ -285,81 +333,58 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               tabIndex={t.id === focusedTransactionId ? -1 : undefined}
               aria-label={t.id === focusedTransactionId ? uiText("transactions.movimiento_seleccionado", { description: t.description, date: formatDate(t.date, {day:'2-digit',month:'2-digit',year:'numeric'}), amount: formatCurrency(t.amount) }) : undefined}
               data-focused-transaction={t.id === focusedTransactionId ? 'true' : undefined}
-              role="listitem" className={`movement-row px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors ${t.id === focusedTransactionId ? 'ring-2 ring-inset ring-sky-400 bg-sky-500/10' : ''}`}
+              role="listitem" className="movement-row"
             >
-              {/* Category Icon & Movement Details */}
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-full bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shrink-0">
-                  {getCategoryIcon(t.code, t.type)}
+              <div className="movement-icon" aria-hidden="true">{getCategoryIcon(t.code, t.type)}</div>
+              <div className="movement-info">
+                <span className="movement-title" title={t.description}>
+                  {t.description}{t.transfer ? uiText("transactions.traspaso_interno") : t.reimbursement ? uiText("transactions.reintegro_no_ingreso_economico") : ''}
+                </span>
+                <div className="movement-category">
+                  {family?.label && <span className="movement-family">{family.label}</span>}
+                  <span>{t.subcategoryName}</span>
                 </div>
-
-                <div className="truncate">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-white truncate" title={t.description}>
-                      {t.description}{t.transfer ? uiText("transactions.traspaso_interno") : t.reimbursement ? uiText("transactions.reintegro_no_ingreso_economico") : ''}
-                    </span>
-                    {t.splitInfo?.isShared && onViewSharedDetails && <button onClick={() => onViewSharedDetails(t.id)} className="text-sky-300 underline text-[10px]">{uiText("transactions.ver_reparto")}</button>}
-                    {t.splitInfo?.isShared && (
-                      <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold shrink-0"><I18nText id="transactions.compartido" values={{ totalOwedToMe: (formatCurrency(t.splitInfo.totalOwedToMe)) }} /></span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
-                    <span className="truncate max-w-[120px]">{t.subcategoryName}</span>
-                    <span>•</span>
-                    <span className="text-slate-300 font-semibold">{t.wallet}</span>
-                    <span>•</span>
-                    <span>{formatDate(t.date,{day:'2-digit',month:'2-digit'})}</span>
-                  </div>
-                </div>
+                {t.splitInfo?.isShared && <div className="movement-sharing">
+                  <span><I18nText id="transactions.compartido" values={{totalOwedToMe: formatCurrency(t.splitInfo.totalOwedToMe)}} /></span>
+                  {onViewSharedDetails && <button type="button" onClick={() => onViewSharedDetails(t.id)}>{uiText("transactions.ver_reparto")}</button>}
+                </div>}
               </div>
 
-              <time className="movement-date" dateTime={t.date}>{formatDate(t.date,{day:'2-digit',month:'2-digit',year:'numeric'})}</time>
-              {/* Amount, Processed Toggle, and Delete */}
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="text-right space-y-1">
-                  <span className={`text-xs sm:text-sm font-bold font-mono block ${
-                    t.type === 'INGRESO' ? 'text-emerald-400' : 'text-white'
-                  }`}>
-                    {t.type === 'INGRESO' ? '+' : '-'}{formatCurrency(t.amount)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onToggleProcessed(t.id)}
-                    className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full transition-all cursor-pointer ${
-                      t.processed
-                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                    }`}
-                    title={t.transfer ? uiText("transactions.alternar_ambos_extremos_del_traspaso") : uiText("dashboard.alternar_estado_de_tramitacion")}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full ${t.processed ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                    <span>{t.processed ? uiText("transactions.si") : uiText("transactions.no")}</span>
+              <span className="movement-amount" data-income={t.type === 'INGRESO'}>
+                {t.type === 'INGRESO' ? '+' : '-'}{formatCurrency(t.amount)}
+              </span>
+              <div className="movement-footer">
+                <div className="movement-account">
+                  <time className="movement-date" dateTime={t.date} title={fullDate}>
+                    <span>{fullDate}</span><span>{formatDate(t.date,selectedPeriod === 'all'
+                      ? {day:'2-digit',month:'2-digit',year:'2-digit'} : {day:'2-digit',month:'2-digit'})}</span>
+                  </time>
+                  <span>{t.wallet}</span>
+                </div>
+                <button type="button" className="movement-status" aria-pressed={t.processed}
+                  onClick={() => onToggleProcessed(t.id)}
+                  title={t.transfer ? uiText("transactions.alternar_ambos_extremos_del_traspaso") : uiText("dashboard.alternar_estado_de_tramitacion")}>
+                  <span className="movement-badge">{processedLabel}</span>
+                </button>
+                <div className="movement-tools">
+                  <button type="button"
+                    onClick={() => {setCursor({key:filterKey,page:pageView.page,anchor:t.id});onEditTransaction(t);}}
+                    title={uiText("transactions.editar_movimiento")}
+                    aria-label={uiText("transactions.editar_movimiento_e09265", { description: t.description })}>
+                    <Edit2 size={16}/>
+                  </button>
+                  {onDuplicateTransaction && !t.transfer && !t.reimbursement && !t.obligationSettlement && !t.splitInfo?.isShared &&
+                    <button type="button" aria-label={`${personalMessages(language).duplicate}: ${t.description}`} title={personalMessages(language).duplicate}
+                      onClick={()=>onDuplicateTransaction(t)}><Copy size={16}/></button>}
+                  <button type="button" onClick={() => onDeleteTransaction(t.id)}
+                    title={uiText("transactions.eliminar_movimiento")} aria-label={uiText("transactions.eliminar_movimiento")}>
+                    <Trash2 size={16}/>
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => {setCursor({key:filterKey,page:pageView.page,anchor:t.id});onEditTransaction(t);}}
-                  className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/[0.08] transition-colors cursor-pointer"
-                  title={uiText("transactions.editar_movimiento")}
-                  aria-label={uiText("transactions.editar_movimiento_e09265", { description: t.description })}
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
-
-                {onDuplicateTransaction&&!t.transfer&&!t.reimbursement&&!t.obligationSettlement&&!t.splitInfo?.isShared&&<button type="button" className="compact-icon" aria-label={`${personalMessages(language).duplicate}: ${t.description}`} title={personalMessages(language).duplicate} onClick={()=>onDuplicateTransaction(t)}><Copy size={15}/></button>}
-                <button
-                  type="button"
-                  onClick={() => onDeleteTransaction(t.id)}
-                  className="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
-                  title={uiText("transactions.eliminar_movimiento")}
-                  aria-label={uiText("transactions.eliminar_movimiento")}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
       {paginated&&<div className="movement-pagination-footer"><MovementPagination announce={false} count={filtered.length} page={pageView.page} all={showAll} onPage={changePage} onAll={setShowAll}/></div>}

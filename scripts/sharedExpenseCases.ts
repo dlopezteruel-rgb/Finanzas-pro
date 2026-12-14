@@ -109,7 +109,7 @@ export async function sharedExpenseCases(t: TestContext, browser: Browser, url: 
     const { context, page } = await setup(initial);
     try {
       let saved = await data(page); assert.equal(summary(saved).gastosEjecutados, 0); assert.equal(calculateWalletBalances(saved.wallets, saved.transactions).OPENBANK, 1000);
-      await navigate(page, 'Movimientos'); await page.getByRole('button', { name: 'NO', exact: true }).click();
+      await navigate(page, 'Movimientos'); await page.getByRole('button', { name: 'Pendiente', exact: true }).click();
       await waitForStoredCondition(page,async key => JSON.parse((await window.__fixtureStorage.getItem(key))!).transactions[0].processed, DATA_KEY);
       let d = await collect(page); await d.getByLabel('Liquidación tramitada').uncheck(); await d.locator('button[type=submit]').click(); await d.waitFor({ state: 'hidden' });
       saved = await data(page); assert.equal(pending(saved), 40); assert.equal(calculateWalletBalances(saved.wallets, saved.transactions).REVOLUT, 100); assert.equal(summary(saved).gastosEjecutados, 20);

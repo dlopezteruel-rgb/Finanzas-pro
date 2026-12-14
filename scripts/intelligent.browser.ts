@@ -822,7 +822,7 @@ test(
           assert.equal(bank.transactions[0].processed, false);
           assert.ok(bank.transactions[0].obligationSettlement);
           await nav(p, "Movimientos");
-          await p.getByRole("button", { name: "NO", exact: true }).click();
+          await p.getByRole("button", { name: "Pendiente", exact: true }).click();
           await waitForStoredCondition(p,
             async (k) =>
               JSON.parse((await window.__fixtureStorage.getItem(k))!).transactions[0].processed,

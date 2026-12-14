@@ -812,6 +812,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
           <div className="finance-actions" role="group" aria-label={uiText("app.secciones_de_movimientos")}><button aria-pressed={movementTab==='ledger'} onClick={()=>{setFocusedTransactionId(null);setFocusedOccurrenceId(null);setMovementTab('ledger');}}>{uiText("app.movimientos_registrados")}</button><button aria-pressed={movementTab==='recurring'} onClick={()=>{setFocusedTransactionId(null);setFocusedOccurrenceId(null);setMovementTab('recurring');}}>{uiText("app.movimientos_periodicos")}</button></div>
           {movementTab==='recurring'?<RecurringMovementsView key={currentMonthYear} data={data} month={currentMonthYear} focusedOccurrenceId={focusedOccurrenceId} mutate={mutate} onEdit={handleOpenEditTransaction}/>:<>
           <TransactionsView
+            budgetGroups={budgetGroups}
             listGuide={firstSteps}
             chartsAction={<ChartSlot data={data} month={currentMonthYear} kind="movements" initialFilter={chartNavigation}/>}
             currentMonthYear={currentMonthYear}

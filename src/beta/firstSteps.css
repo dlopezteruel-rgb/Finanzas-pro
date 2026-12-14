@@ -15,6 +15,48 @@
 .context-help .compact-heading + .beta-explore { margin-top:0; border-top:none; }
 .finance-app:has(.first-steps) .catalog-view .compact-amount:focus { outline:2px solid var(--focus); outline-offset:2px; background:var(--brand-soft); }
 .transactions-view .first-steps { grid-column:1/-1; margin:0; }
+.transactions-view .steps-inline[data-step=review] .steps-panel {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:"heading next close" "hint next close";
+  align-items:center;
+  gap:1px 8px;
+  border-radius:9px;
+  padding:7px 4px 7px 12px;
+}
+.transactions-view .steps-inline[data-step=review] {
+  & .steps-body, & .steps-heading, & .steps-copy { display:contents; }
+  & .steps-heading>span:first-child, & .steps-meter { display:none; }
+  & .steps-heading>span:nth-child(2) { grid-area:heading; align-self:center; font-size:13px; }
+  & .steps-copy h2 { grid-area:heading; padding-left:32px; font-size:14px; }
+  & .steps-copy h2 svg { display:none; }
+  & .steps-copy p { grid-area:hint; font-size:13px; line-height:1.3; margin-top:1px; }
+  & .steps-hide { grid-area:close; margin:0; }
+  & .steps-buttons { grid-area:next; width:auto; }
+  & .steps-primary { font-size:13px; padding:4px 7px; color:var(--brand-ink); background:var(--brand-soft); }
+}
+@container ledger (max-width: 670px) {
+  .transactions-view .steps-inline[data-step=review] {
+    & .steps-panel {
+      grid-template-areas:"heading next close" "hint hint hint";
+      padding:0 4px 7px 9px;
+      gap:1px 2px;
+    }
+    & .steps-copy p { padding-right:4px; }
+    & .steps-primary { padding-inline:5px; background:transparent; }
+    & .steps-primary svg { display:none; }
+  }
+}
+@container ledger (max-width: 375px) {
+  .transactions-view .steps-inline[data-step=review] {
+    & .steps-heading>span:nth-child(2) { display:none; }
+    & .steps-copy h2 { padding:0; font-size:13px; }
+    & .steps-primary { max-width:123px; }
+  }
+}
+@container ledger (max-width: 335px) {
+  .transactions-view .steps-inline[data-step=review] .steps-primary { max-width:100px; }
+}
 .transactions-view:has(.first-steps) [data-focused-transaction=true] { scroll-margin-top: 12rem; }
 .steps-resume, .first-steps button {
   display: flex;
