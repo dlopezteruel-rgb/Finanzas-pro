@@ -3,13 +3,13 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1454,
-    "review": 4456,
-    "attribute-internal": 2328,
+    "type-or-import": 1477,
+    "review": 4486,
+    "attribute-internal": 2367,
     "translation-key": 1498,
     "ui-message-candidate": 405,
-    "visible-attribute": 25,
-    "visible-text": 73
+    "visible-attribute": 26,
+    "visible-text": 74
   },
   "visibleLiterals": [
     {
@@ -32,31 +32,43 @@
     },
     {
       "file": "src/components/BudgetList.tsx",
-      "line": 106,
+      "line": 121,
       "text": ":",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
+      "file": "src/components/BudgetSortControls.tsx",
+      "line": 45,
+      "text": "·",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/BudgetSortControls.tsx",
+      "line": 58,
+      "text": ".",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
       "file": "src/components/BudgetsView.tsx",
-      "line": 100,
+      "line": 101,
       "text": "{value1}: {value2}",
       "decision": "Composes translated labels, localized dates/currency and literal user names with invariant punctuation"
     },
     {
       "file": "src/components/BudgetsView.tsx",
-      "line": 100,
+      "line": 101,
       "text": "{value1}: {value2}, {value3}",
       "decision": "Composes translated labels, localized dates/currency and literal user names with invariant punctuation"
     },
     {
       "file": "src/components/BudgetsView.tsx",
-      "line": 100,
+      "line": 101,
       "text": "*",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/BudgetsView.tsx",
-      "line": 111,
+      "line": 112,
       "text": "·",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
@@ -966,50 +978,67 @@
     {
       "file": "src/components/BudgetList.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "36896599810c5bebeab85847e4e3fd645667160d4750d40e3545a7bd10dab254",
+      "sourceSha256": "5e47d3428913ad198a9c20ca42a533ef1609a98133efa00f02644ccb62daddd1",
       "counts": {
-        "type-or-import": 18,
-        "review": 12,
+        "type-or-import": 20,
+        "review": 18,
         "translation-key": 21,
-        "attribute-internal": 48,
+        "attribute-internal": 53,
         "visible-attribute": 1
       },
       "visibleCandidateLines": [
-        106
+        121
+      ],
+      "presentationCalls": []
+    },
+    {
+      "file": "src/components/BudgetSortControls.tsx",
+      "policy": "Review each candidate; not presumed translated",
+      "sourceSha256": "ab9b4a5f3768538e9c0e84e74cec4fe36b3830e873af81a7b6a8c1b45eac742f",
+      "counts": {
+        "type-or-import": 7,
+        "attribute-internal": 33,
+        "review": 4,
+        "visible-text": 1,
+        "visible-attribute": 1
+      },
+      "visibleCandidateLines": [
+        45,
+        58
       ],
       "presentationCalls": []
     },
     {
       "file": "src/components/BudgetWorkspace.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "afab7d1514f29f262617014d51c50cedba23cb64df0f9b08be3fe032fd9f8fe9",
+      "sourceSha256": "d1b179262ea4d763a391f6c8fd180741c25161f6e7d30ad8687664f8ec81c088",
       "counts": {
-        "type-or-import": 13,
+        "type-or-import": 14,
         "ui-message-candidate": 1,
         "review": 14,
         "attribute-internal": 20,
         "translation-key": 3
       },
       "visibleCandidateLines": [
-        26
+        29
       ],
       "presentationCalls": []
     },
     {
       "file": "src/components/BudgetsView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "70ca56a6fa01bafc18c3940e4736fc7892dd798044422c1552e55bdf74175509",
+      "sourceSha256": "7fa2dec72d843303f3e4172ebeeda852ff632d4f71d7badc8df031c7e2409119",
       "counts": {
         "type-or-import": 15,
         "review": 9,
-        "attribute-internal": 14,
+        "attribute-internal": 15,
         "translation-key": 11,
         "visible-attribute": 2,
         "visible-text": 2
       },
       "visibleCandidateLines": [
-        100,
-        111
+        101,
+        112
       ],
       "presentationCalls": [
         {
@@ -1037,23 +1066,19 @@
           "name": "formatCurrency"
         },
         {
-          "line": 100,
+          "line": 101,
           "name": "formatCurrency"
         },
         {
-          "line": 100,
+          "line": 101,
           "name": "formatCurrency"
         },
         {
-          "line": 100,
+          "line": 101,
           "name": "formatCurrency"
         },
         {
-          "line": 100,
-          "name": "formatCurrency"
-        },
-        {
-          "line": 100,
+          "line": 101,
           "name": "formatCurrency"
         },
         {
@@ -1065,11 +1090,15 @@
           "name": "formatCurrency"
         },
         {
-          "line": 111,
+          "line": 103,
           "name": "formatCurrency"
         },
         {
-          "line": 111,
+          "line": 112,
+          "name": "formatCurrency"
+        },
+        {
+          "line": 112,
           "name": "formatCurrency"
         }
       ]
@@ -1077,7 +1106,7 @@
     {
       "file": "src/components/CatalogEditing.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "0843591ffbda72b3926f9c29a3420b1bdc6d18f6ecdb6dc73daca3029eb7bff2",
+      "sourceSha256": "4abe57653b29d32a31d9cae083de4e57a8a4645a02d469f481ef39629f65232f",
       "counts": {
         "type-or-import": 16,
         "review": 2,
@@ -1691,7 +1720,7 @@
     {
       "file": "src/components/PlanningView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "329de9a76b802dd1a2cdff4ea672f120e6a6dcab1946f6a5860f72c9f465eb57",
+      "sourceSha256": "d94fc5e19cd3009a27b2118acdc5b4117a495a3b0adefba2ea4cd8a0c8dfd00f",
       "counts": {
         "type-or-import": 24,
         "review": 26,
@@ -2607,9 +2636,9 @@
     {
       "file": "src/tests.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "5682ae5f910cedc8d6ad6032653835cd3f20f60480e7846ee1fe0563f1d98efd",
+      "sourceSha256": "ba11e9064d1d6932f49c6d811381c62522b147c5cf1a76397b56a35d0d4128d6",
       "counts": {
-        "type-or-import": 70
+        "type-or-import": 71
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -2718,6 +2747,17 @@
         39,
         67
       ],
+      "presentationCalls": []
+    },
+    {
+      "file": "src/utils/budgetSort.ts",
+      "policy": "Domain implementation protected; review owned UI output for boundary adapters",
+      "sourceSha256": "632a2bb36014092ec9e2a6b0f7a67d4504f1c50f1d8ed6d47bce83aac5d3654d",
+      "counts": {
+        "type-or-import": 12,
+        "review": 20
+      },
+      "visibleCandidateLines": [],
       "presentationCalls": []
     },
     {

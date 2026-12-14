@@ -74,7 +74,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
         <span>{uiText('budgets.margen_resto_total')} <strong>{summary.gastosPrevistos>0?formatCurrency(summary.restoTotal):'—'}</strong></span>
         <span>{uiText('budgets.tasa_de_ahorro')} <strong>{formatPercent(summary.tasaAhorroReal)}</strong></span>
       </div>
-      {selected === 'catalog' && <BudgetList data={data} busy={editSubmission.saving} hint={compact.budgets}
+      {selected === 'catalog' && <BudgetList data={data} amounts={rowMap} busy={editSubmission.saving} hint={compact.budgets}
         filterInput={filterInput} editingKey={editingKey}
         suggestion={suggestion ? catalogNames.itemRef(suggestion.type,suggestion.code,suggestion.name) : undefined}
         itemName={catalogNames.item}
@@ -85,7 +85,8 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
             planned += row?.previsto ?? 0;
             spent += row?.ejecutado ?? 0;
           }
-          return { planned: formatCurrency(planned), spent: formatCurrency(spent), remaining: planned > 0 ? formatCurrency(planned - spent) : '—' };
+          return { planned: formatCurrency(planned), spent: formatCurrency(spent), remaining: planned > 0 ? formatCurrency(planned - spent) : '—',
+            negative: activeTab === 'GASTO' && planned > 0 && Math.round(spent * 100) > Math.round(planned * 100) };
         }}
         itemValues={(partida, locked) => {
           const key = planningKey(partida), name = catalogNames.item(partida);

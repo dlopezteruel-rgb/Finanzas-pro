@@ -4,6 +4,7 @@ import React, { useContext, useLayoutEffect, useRef, useState } from 'react';
 import type {MovementType} from '../types/finance';
 import type {ReorderCallback} from '../utils/catalogReorder';
 import type {SaveResult} from '../utils/saveResult';
+import { manualOrder, type BudgetOrder } from '../utils/budgetSort';
 import {compactMessages} from '../i18n/compactMessages';
 
 type BudgetTab = 'planning' | 'catalog';
@@ -12,6 +13,8 @@ interface ListActions {
   onMovePartida: (group: string, itemCode: string, direction: 'UP' | 'DOWN') => Promise<SaveResult>;
 }
 interface ListState extends ListActions {
+  order: BudgetOrder;
+  setOrder: (order: BudgetOrder) => void;
   selected: BudgetTab;
   type: MovementType;
   setType: (type: MovementType) => void;
@@ -43,6 +46,7 @@ export function BudgetWorkspace({ planning, catalog, navigate, locked,onFeatureI
 }) {
   const { t: uiText,language } = useI18n(),m=compactMessages(language);
   const [type,setType] = useState<MovementType>('GASTO');
+  const [order,setOrder] = useState<BudgetOrder>(manualOrder);
   const [expanded,setExpanded] = useState<ListState['expanded']>({});
   const [filters,setFilters] = useState<ListState['filters']>({});
   const buttons = useRef<Partial<Record<BudgetTab, HTMLButtonElement | null>>>({});
@@ -78,7 +82,7 @@ export function BudgetWorkspace({ planning, catalog, navigate, locked,onFeatureI
           if (next !== null) { event.preventDefault(); buttons.current[tabs[next].id]?.focus({ preventScroll: true }); }
         }}>{tab.id==='catalog'?m.budget:m.planning}</button>)}
     </div>
-    <ListContext.Provider value={{selected,type,setType,expanded,setExpanded,filters,setFilters,onReorder,onMovePartida}}>
+    <ListContext.Provider value={{selected,type,setType,order,setOrder,expanded,setExpanded,filters,setFilters,onReorder,onMovePartida}}>
       <div id="budget-panel-planning" role="tabpanel" aria-labelledby="budget-tab-planning" tabIndex={0} hidden={selected !== 'planning'}>{planning}</div>
       <div id="budget-panel-catalog" role="tabpanel" aria-labelledby="budget-tab-catalog" tabIndex={0} hidden={selected !== 'catalog'}>
         {catalog}

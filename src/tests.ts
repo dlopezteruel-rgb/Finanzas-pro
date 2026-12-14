@@ -38,6 +38,7 @@ import './utils/catalogNames.test';
 import './i18n/catalogNames.test';
 
 import "./utils/catalogReorder.test";
+import "./utils/budgetSort.test";
 
 import "./utils/catalogClassification.test";
 

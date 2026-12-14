@@ -186,7 +186,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
       <div className="planning-workbench">
         <PlanningLiveSummary preview={preview} dirty={dirty}/>
         <div className="planning-partidas">
-          {selected === 'planning' && <BudgetList data={data} busy={automationBusy}
+          {selected === 'planning' && <BudgetList data={data} amounts={rowsByKey} busy={automationBusy}
             hint={uiText("planning.ingresos_ahorro_objetivo_y_distribucion_de_gastos_el_ahorro")}
             itemName={displayName} historical={missing}
             hasErrors={value => partidas.some(p => p.type === value && errors[planningKey(p)])}

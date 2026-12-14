@@ -42,7 +42,7 @@ export function AddCatalogItem({group}:{group:BudgetGroup}){
  const editing=useContext(CatalogEditingContext),{language}=useI18n(),m=compactMessages(language),names=useCatalogNames();
  return editing?<button type="button" className="catalog-add-item" aria-label={`${m.addItem}: ${names.family(group)}`} disabled={editing.busy||group.archived} onClick={()=>editing.open({kind:'partida'},group)}>{m.addItem}</button>:null;
 }
-export function CatalogFamilyActions({group}:{group:BudgetGroup}){
+export function CatalogFamilyActions({group,allowReorder=true}:{group:BudgetGroup;allowReorder?:boolean}){
  const editing=useContext(CatalogEditingContext),{t}=useI18n(),names=useCatalogNames();
  if(!editing)return null;
  const name=names.family(group),siblings=editing.groups.filter(g=>g.type===group.type),index=siblings.findIndex(g=>g.code===group.code);
@@ -50,8 +50,8 @@ export function CatalogFamilyActions({group}:{group:BudgetGroup}){
  <ActionMenu label={name} disabled={editing.busy}>
  <button type="button" onClick={()=>editing.open({kind:'partida'},group)} disabled={group.archived}>{t('catalog_manager.crear_partida')}</button>
  <button type="button" onClick={()=>editing.archive({kind:'archiveFamily',code:group.code},!group.archived)}>{t(group.archived?'catalog_manager.reactivateFamily':'catalog_manager.archiveFamily',{name})}</button>
- <button type="button" disabled={index===0} onClick={()=>editing.submit({kind:'reorderFamily',code:group.code,direction:-1})}>{t('catalog_manager.subir_familia',{name})}</button>
- <button type="button" disabled={index===siblings.length-1} onClick={()=>editing.submit({kind:'reorderFamily',code:group.code,direction:1})}>{t('catalog_manager.bajar_familia',{name})}</button>
+ {allowReorder&&<button type="button" disabled={index===0} onClick={()=>editing.submit({kind:'reorderFamily',code:group.code,direction:-1})}>{t('catalog_manager.subir_familia',{name})}</button>}
+ {allowReorder&&<button type="button" disabled={index===siblings.length-1} onClick={()=>editing.submit({kind:'reorderFamily',code:group.code,direction:1})}>{t('catalog_manager.bajar_familia',{name})}</button>}
  <button type="button" onClick={()=>editing.open({kind:'deleteFamily',item:group})}>{t('catalog_manager.eliminar_familia',{name})}</button>
  </ActionMenu></div>;
 }
