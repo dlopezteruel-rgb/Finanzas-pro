@@ -6,11 +6,13 @@ import {storageOwnedText} from '../i18n/storageMessages';
 
 import { useI18n, I18nText, type MessageKey } from "../i18n";
 import {personalMessages} from '../i18n/personalMessages';
-import {Check,CloudUpload,RotateCcw} from 'lucide-react';
+import {CalendarRange,Check,CloudUpload,RotateCcw} from 'lucide-react';
+import {PeriodPlanner} from './PeriodPlanner';
+import {periodMessages} from '../i18n/periodMessages';
+import type {PeriodStore} from './usePeriodEdits';
 import { PlanningSubitems } from './PlanningSubitems';
 import { subitemContent, subitemSum } from '../utils/budgetSubitems';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { FinanceData } from '../utils/backup';
 import type { BudgetPartida, MonthlyBudgetRow, PlanningLine, PlanningTotals, MonthlySubitemPlan } from '../types/finance';
 import type { SaveResult } from '../utils/saveResult';
 import { annualPlanning, planningKey, planningScope, safeCents, parsePlanningMoney, planningMoneyInput } from '../utils/planning';
@@ -32,17 +34,18 @@ function Totals({ totals }: { totals: PlanningTotals | null }) {
   const { t: uiText , formatCents: money } = useI18n();
   return <dl className="planning-totals">{(['income','expenses','savings','margin'] as (keyof PlanningTotals)[]).map(key => <div key={key}><dt>{uiText(labels[key])}</dt><dd>{totals ? money(totals[key]) : '—'}</dd></div>)}</dl>;
 }
-interface Props {
-  data: FinanceData;
-  month: string;
+interface Props extends PeriodStore {
   onMonth: (month: string) => void;
   onSave: (edits: PlanningLine[], savings: number, scope: string, subitems?: MonthlySubitemPlan[]) => Promise<SaveResult & {scope?:string}>;
-  onDirty: (dirty: boolean, saving: boolean) => void;
-  onRegisterNavigationSave?: (save: (()=>Promise<boolean>) | null) => void;
   onAutomation: (preview: AutomationPreview) => Promise<SaveResult>;
   onDetail: (partida: BudgetPartida, row: MonthlyBudgetRow) => void;
 }
-export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, onAutomation, onRegisterNavigationSave }: Props) {
+export function PlanningView(props: Props) {
+  const [period, setPeriod] = useState(false);
+  return period ? <PeriodPlanner {...props} onClose={() => setPeriod(false)} />
+    : <MonthlyPlanning {...props} openPeriod={() => setPeriod(true)} />;
+}
+function MonthlyPlanning({ data, month, onMonth, onSave, onDirty, onDetail, onAutomation, onRegisterNavigationSave, openPeriod }: Props & {openPeriod:()=>void}) {
   const { language, t: uiText , formatMoney: formatCurrency, formatCents: money , formatDate,formatMonth,formatNumber } = useI18n();
   const catalogNames=useCatalogNames();
   const m=personalMessages(language);
@@ -165,7 +168,12 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
   return <section className="planning personal-planning" onBlurCapture={e=>{if(e.target instanceof HTMLInputElement&&e.currentTarget.contains(e.target)&&e.target.closest('.planning-row,.planning-savings-label'))void persist();}} onKeyDown={e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.currentTarget.contains(e.target)&&e.target.closest('.planning-row,.planning-savings-label')){e.preventDefault();e.target.blur();}}} aria-label={uiText("planning.planificacion_financiera")}>
     <PlanningAutomationPanel data={data} month={month} blocked={dirty||submission.saving} onBusy={setAutomationBusy} onApply={onAutomation} requestCarryReview={carryReview}/>
     <div className="planning-card planning-overview">
-      <div className="compact-heading"><h2 className="text-xl font-bold">{uiText("planning.planificacion_financiera")}</h2></div>
+      <div className="compact-heading">
+        <h2 className="text-xl font-bold">{uiText("planning.planificacion_financiera")}</h2>
+        <button type="button" className="period-open" disabled={automationBusy} onClick={async()=>{
+          if ((!dirty && !submission.saving) || await persist()) openPeriod();
+        }}><CalendarRange size={16}/>{periodMessages(language).open}</button>
+      </div>
       <div className="planning-period-bar">
         <label>{uiText("planning.mes_de_planificacion")}<input aria-label={uiText("planning.mes_de_planificacion_358662")} type="month" min="0001-01" max="9999-12" value={month} disabled={submission.saving} onChange={e => { if (/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) onMonth(e.target.value); }} /></label>
         <button type="button" aria-pressed={annual} onClick={() => setAnnual(!annual)}>{annual ? uiText("planning.ocultar_resumen_anual") : uiText("planning.ver_resumen_anual")}</button>

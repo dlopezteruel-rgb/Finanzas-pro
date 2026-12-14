@@ -838,6 +838,7 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
             }))}
             planning={
           <PlanningView key={`${currentMonthYear}:${planningReset}`} data={data} month={currentMonthYear} onMonth={changeMonth} onDirty={onPlanningDirty} onRegisterNavigationSave={registerPlanningSave}
+            commitPeriod={mutate}
             onSave={async(edits,savings,scope,subitems)=>{
               let committedScope=scope;
               const result=await mutate(current=>{const next=savePlanning(current,currentMonthYear,edits,savings,scope,false,false,subitems);committedScope=planningScope(next,currentMonthYear);return next;});

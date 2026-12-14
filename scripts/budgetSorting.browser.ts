@@ -52,14 +52,41 @@ async function checkSorting(page: Page, mobile: boolean) {
   };
   const expectFit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   const assertManual = async () => {
-    await groups(catalog).first().waitFor();
-    assert.ok(await catalog.locator('.catalog-drag-handle').first().isEnabled());
+    await groups(list).first().waitFor();
+    assert.ok(await list.locator('.catalog-drag-handle').first().isEnabled());
+    assert.equal(await list.locator('[data-sort][aria-pressed=true]').count(), 0);
+    assert.equal(await button(list, 'Quitar orden').count(), 0);
+    assert.equal(await list.locator('.budget-original-order').isVisible(), !mobile);
+    assert.equal(await list.locator('.budget-original-order').textContent(), 'Sin ordenar');
+    if (mobile) {
+      const field = list.getByRole('combobox', { name: 'Ordenar por', exact: true });
+      assert.equal(await field.inputValue(), 'manual');
+      assert.equal(await field.locator('option:checked').textContent(), 'Sin ordenar');
+    }
     await expectFit();
+  };
+  const clearSort = async () => {
+    const reset = button(list, 'Quitar orden');
+    assert.equal(await reset.getAttribute('title'), 'Volver al orden original');
+    assert.ok(await reset.locator('svg').isVisible());
+    assert.ok(await reset.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await reset.click();
+    await assertManual();
   };
 
   await button(page, 'Usar datos de ejemplo').click();
   await navigateModule(page, 'Presupuestos', 'catalog');
   await assertManual();
+  // A custom arrangement must survive sorting, clearing and reloading.
+  await button(catalog, 'Contraer todos').click();
+  const moved = groups(catalog).nth(1);
+  const movedCode = await moved.getAttribute('data-group');
+  const handle = moved.locator('.catalog-drag-handle').first();
+  await handle.press('Space');
+  await handle.press('Home');
+  await handle.press('Enter');
+  await catalog.locator('.catalog-drag-status').filter({ hasText: /Orden guardado: familia/ }).waitFor();
+  assert.equal(await groups(catalog).first().getAttribute('data-group'), movedCode);
   await button(catalog, 'Desplegar todos').click();
   const before = await backup(page);
   const manual = await order(catalog);
@@ -107,8 +134,13 @@ async function checkSorting(page: Page, mobile: boolean) {
     assert.deepEqual(values, sorted(values, -1), 'Se ordenan también las partidas de cada grupo');
     assert.equal(totals[i], values.reduce((a, b) => a + b, 0));
   }
-  await button(list, 'Mi orden').click();
-  await assertManual();
+  await clearSort();
+  assert.deepEqual(await order(catalog), manual);
+  await choose('name');
+  if (mobile) {
+    await list.getByRole('combobox', { name: 'Ordenar por', exact: true }).selectOption('manual');
+    await assertManual();
+  } else await clearSort();
   assert.deepEqual(await order(catalog), manual);
   assert.deepEqual(await backup(page), before, 'Ordenar la vista no altera ninguna cifra ni el catálogo');
 
@@ -145,7 +177,7 @@ async function checkSorting(page: Page, mobile: boolean) {
   await page.locator('#budget-tab-planning').click();
   await rows(plan).first().waitFor();
   assert.deepEqual(await amounts(rows(plan), 'spent'), received);
-  await button(list, 'Mi orden').click();
+  await clearSort();
   await plan.getByRole('tab', { name: 'Gastos', exact: true }).click();
   assert.deepEqual(await order(plan), manual);
   const after = await backup(page);

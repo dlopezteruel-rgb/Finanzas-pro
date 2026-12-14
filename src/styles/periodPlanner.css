@@ -1,0 +1,148 @@
+/* The multi-month grid owns its scroll area. Only the month columns move. */
+.finance-app .planning-overview .period-open,
+.finance-app .period-form .period-apply {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px;
+  padding:6px 12px; color:#fff; background:var(--brand); border:1px solid var(--brand);
+  border-radius:7px; font-size:13px; font-weight:600;
+}
+.finance-app .planning-overview .period-open:hover, .finance-app .period-form .period-apply:hover { background:var(--brand-hover); }
+.period-planner {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px; width:100%; min-width:0;
+  color:var(--ink); font-size:13px; font-variant-numeric:tabular-nums;
+  --period-name:clamp(195px,17vw,275px); --period-month:88px;
+}
+.period-header, .period-grid { min-width:0; border-radius:10px; border:1px solid var(--line); background:var(--surface); }
+.period-header { padding:10px 12px; display:grid; gap:10px; scroll-margin-top:114px; }
+.period-heading, .period-heading h2, .period-range, .period-range label, .period-controls, .period-hint,
+.period-actions, .period-recovery, .period-form label, .period-search, .period-heading .planning-save-state {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0;
+}
+.period-heading h2 { font-size:15px; font-weight:660; margin:0 auto 0 0; gap:6px; }
+.period-heading h2 svg, .period-hint svg { color:var(--brand-ink); flex:none; }
+.period-heading .planning-save-state { font-size:12px; color:var(--success); gap:4px; }
+.period-heading .planning-save-state[data-save-state=saving], .period-range label, .period-hint, .period-form p,
+.period-header>p { color:var(--muted); font-size:12px; }
+.period-planner [role=alert], .period-form [role=alert],
+.period-heading .planning-save-state:is([data-save-state=error],[data-save-state=invalid]), .period-negative { color:var(--danger); }
+.period-planner button, .period-actions button, .period-range :is(input, select), .period-search, .period-form input[inputmode] {
+  background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:7px;
+  min-height:36px; padding:5px 10px; font-size:13px; font-weight:500; max-width:100%;
+}
+.period-planner button, .period-actions button {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+}
+.period-planner button:hover:not(:disabled), .period-actions button:hover:not(:disabled) { background:var(--surface-muted); }
+.period-planner button:disabled, .period-actions button:disabled { opacity:.55; cursor:default; }
+.period-range :is(input, select), .period-form input[inputmode] { border-color:var(--field-line); min-width:0; }
+.period-range label { flex-wrap:nowrap; }
+.period-dates { margin-left:auto; font-size:13px; color:var(--brand-ink); }
+.period-presets, .period-types, .period-fold, .period-scroll { display:inline-flex; min-width:0; gap:4px; }
+.period-presets, .period-types { padding:3px; border-radius:8px; background:var(--surface-muted); }
+.period-planner :is(.period-presets,.period-types) button { border:0; background:transparent; min-height:32px; border-radius:6px; }
+.period-planner :is(.period-presets,.period-types) button[aria-pressed=true],
+.period-planner :is(.period-presets,.period-types) button[aria-pressed=true]:hover { color:white; background:var(--brand); }
+.period-planner :is(.period-presets,.period-types) button[aria-pressed=false]:hover { background:var(--surface); }
+.period-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.period-summary>div { padding:0 10px; border-left:2px solid var(--line); }
+.period-summary>div:first-child { border-color:var(--success); }
+.period-summary>div:nth-child(2) { border-color:var(--danger); }
+.period-summary>div:last-child { border-color:var(--brand); }
+.period-summary dt { color:var(--muted); font-size:12px; }
+.period-summary dd { font-weight:650; font-size:17px; line-height:1.35; }
+.period-search { position:relative; flex:1 1 155px; max-width:345px; padding:0; }
+.period-search svg { position:absolute; left:10px; color:var(--muted); pointer-events:none; }
+.period-planner .period-search input { min-width:0; width:100%; border:0; background:transparent; padding:5px 8px 5px 31px; min-height:34px; }
+.period-planner :is(.period-fold,.period-scroll) button { padding:4px; width:36px; }
+.period-scroll { margin-left:auto; }
+.period-hint { flex-wrap:nowrap; line-height:1.35; }
+.period-grid {
+  max-height:clamp(310px,64dvh,810px); overflow:auto; position:relative; isolation:isolate;
+  scroll-padding:68px 4px 4px calc(var(--period-name) + 4px); scrollbar-color:var(--field-line) var(--surface-muted);
+}
+.period-grid table { border-collapse:separate; border-spacing:0; width:100%; text-align:right; font-size:12px; line-height:1.3; }
+.period-grid :is(td,th) {
+  padding:4px 6px; min-width:var(--period-month); white-space:nowrap; vertical-align:middle;
+  border-bottom:1px solid var(--line); border-right:1px solid var(--line); background:var(--surface);
+}
+.period-grid tr>:first-child {
+  position:sticky; left:0; z-index:1; text-align:left; white-space:normal;
+  width:var(--period-name); min-width:var(--period-name); max-width:var(--period-name);
+  box-shadow:2px 0 3px #12234608; overflow-wrap:anywhere;
+}
+.period-grid thead { position:sticky; top:0; z-index:2; }
+.period-grid thead th { text-transform:capitalize; }
+.period-grid thead :is(th,td) { height:32px; font-weight:600; background:var(--surface-muted); }
+.period-grid .period-totals :is(th,td) { background:var(--surface); color:var(--brand-ink); font-size:13px; font-weight:700; }
+.period-grid .period-totals td { position:relative; }
+.period-totals td>span { position:absolute; left:0; bottom:0; height:3px; border-radius:0 3px 3px 0; background:var(--brand-ink); opacity:.72; }
+.period-grid .period-family :is(td,th) { font-weight:650; background:var(--brand-soft); color:var(--brand-ink); }
+.period-grid .period-family th { border-left:3px solid var(--brand); padding:0 4px; }
+.period-grid .period-family button { padding:0; justify-content:flex-start; text-align:left; background:none; border:none; font-size:12px; font-weight:650; color:inherit; width:100%; min-height:34px; }
+.period-grid .period-line th { font-weight:500; padding:3px 4px 3px 12px; }
+.period-line th>div, .period-locked { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+.period-locked { color:var(--muted); justify-content:flex-end; }
+.period-grid .period-line .period-fill { color:var(--brand-ink); border:1px solid transparent; background:var(--surface-muted); flex:none; min-height:29px; width:29px; padding:0; }
+.period-grid .period-line .period-fill:hover { border-color:var(--brand); }
+.period-line td { padding:3px; }
+.period-line .period-rowtotal { font-weight:600; padding-inline:8px; background:var(--surface-muted); }
+.finance-app .period-grid .period-line input {
+  width:100%; min-width:0; min-height:31px; font-size:13px; line-height:1.25; padding:4px 6px;
+  color:var(--ink); text-align:right; background:var(--surface); border:1px solid var(--line);
+  border-radius:5px; font-variant-numeric:tabular-nums;
+}
+.period-grid input::placeholder { color:var(--muted); opacity:.85; }
+.period-grid .period-line:is(:hover,:focus-within) :is(td,th) { background:var(--surface-muted); }
+.finance-app .period-grid .period-line input:is(:focus,:hover) { border-color:var(--brand); }
+.finance-app .period-grid .period-line input[aria-invalid=true], .period-form input[aria-invalid=true] { border-color:var(--danger); color:var(--danger); }
+.period-grid>p { padding:22px; color:var(--muted); }
+.period-form { display:grid; gap:12px; font-size:14px; }
+.period-form label { justify-content:space-between; }
+.period-form input[inputmode] { flex:1 1 120px; min-height:42px; font-size:16px; }
+.period-form label:has(input[type=checkbox]) { justify-content:flex-start; flex-wrap:nowrap; }
+.period-form input[type=checkbox] { accent-color:var(--brand); width:18px; height:18px; flex:none; }
+.period-actions { justify-content:flex-end; }
+.period-actions button { min-height:42px; padding-inline:16px; }
+@media (min-width: 861px) {
+  .period-planner[data-wide=true] { --period-name:200px; --period-month:75px; }
+  .period-planner[data-wide=true] .period-grid :is(th:not(:first-child),td) { padding-inline:3px; font-size:12px; }
+  .period-planner[data-wide=true] .period-line input { padding-inline:3px; }
+}
+@media (max-width: 860px) {
+  .period-planner { --period-name:165px; --period-month:84px; }
+  .period-planner .period-dates { margin-left:0; }
+  .period-grid .period-line .period-fill { min-height:34px; width:32px; }
+  .finance-app .period-grid .period-line input { min-height:36px; }
+}
+@media (max-width: 650px) {
+  .period-planner { --period-name:clamp(118px,37vw,160px); --period-month:80px; gap:6px; }
+  .period-header { padding:8px; gap:8px; }
+  .period-heading { gap:5px; }
+  .period-heading h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .period-close { order:-1; }
+  .period-heading .planning-save-state { margin-left:auto; }
+  .period-range { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+  .period-range label { flex-direction:column; gap:2px; align-items:flex-start; }
+  .finance-app .period-range input { width:100%; font-size:14px; padding-inline:5px; }
+  .period-range select { grid-column:2; grid-row:1; align-self:end; }
+  .period-range .period-presets { grid-column:1/-1; }
+  .period-presets button { flex:1; min-height:36px; font-size:12px; padding:5px 3px; }
+  .period-dates { grid-column:1/-1; font-size:12px; }
+  .period-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .period-summary dt { font-size:11px; }
+  .period-summary dd { font-size:15px; }
+  .period-controls { gap:5px; }
+  .period-types { flex:1 1 168px; }
+  .period-types button { flex:1; }
+  .period-search { flex:1 1 65%; order:1; max-width:none; }
+  .period-scroll { order:2; }
+  .period-planner :is(.period-fold,.period-scroll) button { width:34px; min-height:38px; }
+  .period-grid .period-line th { padding:3px; }
+  .period-grid .period-line th div { font-size:11px; gap:2px; }
+  .period-grid .period-totals :is(th,td) { font-size:12px; }
+  .period-grid :is(td,th) { padding:3px; }
+  .period-grid { max-height:60dvh; }
+  .period-hint { font-size:11px; }
+}
+@media (max-width: 360px) {
+  .finance-app .period-range :is(input, select) { font-size:12px; padding-inline:4px; }
+}

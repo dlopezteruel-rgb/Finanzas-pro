@@ -447,3 +447,15 @@ body{font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}.finance
 @media (pointer:coarse) {
   .finance-app .budget-list :is(.budget-view-tools,.compact-budget-columns) button { min-height: 44px; }
 }
+.budget-view-tools .budget-original-order { color: var(--muted); padding-inline: 8px; white-space: nowrap; }
+.budget-view-tools .budget-restore {
+  border: 1px solid var(--brand);
+  background: var(--brand-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.budget-view-tools .budget-restore svg { display: block; }
+.budget-view-tools .budget-restore:enabled:hover { background: var(--brand); color: #fff; }
+@media (max-width: 767px) {
+  .budget-view-tools .budget-original-order { display: none; }
+}

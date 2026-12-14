@@ -18,8 +18,12 @@ export function BudgetModes({ disabled }: { disabled: boolean }) {
         <List size={15} aria-hidden="true"/>{copy.list}
       </button>
     </div>
-    <button type="button" className="budget-restore" title={copy.restore} disabled={disabled || order.column === 'manual'}
-      onClick={() => setOrder(manualOrder)}><RotateCcw size={15} aria-hidden="true"/>{copy.manual}</button>
+    {order.column === 'manual'
+      ? <span className="budget-original-order">{copy.manual}</span>
+      : <button type="button" className="budget-restore" title={copy.restore} disabled={disabled}
+          onClick={() => setOrder(manualOrder)}>
+          <RotateCcw size={16} aria-hidden="true"/>{copy.clearSort}
+        </button>}
   </div>;
 }
 

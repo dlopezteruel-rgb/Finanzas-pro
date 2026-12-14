@@ -3,13 +3,13 @@
   "schemaVersion": 3,
   "status": "reviewed-static-inventory-runtime-validation-recorded-separately",
   "currentCounts": {
-    "type-or-import": 1477,
-    "review": 4486,
-    "attribute-internal": 2367,
-    "translation-key": 1498,
-    "ui-message-candidate": 405,
-    "visible-attribute": 26,
-    "visible-text": 74
+    "type-or-import": 1511,
+    "review": 4510,
+    "attribute-internal": 2431,
+    "translation-key": 1510,
+    "ui-message-candidate": 412,
+    "visible-attribute": 30,
+    "visible-text": 76
   },
   "visibleLiterals": [
     {
@@ -38,13 +38,13 @@
     },
     {
       "file": "src/components/BudgetSortControls.tsx",
-      "line": 45,
+      "line": 49,
       "text": "·",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/BudgetSortControls.tsx",
-      "line": 58,
+      "line": 62,
       "text": ".",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
@@ -313,6 +313,42 @@
       "decision": "Overinclusive AST candidate: internal conditional operand; the displayed branch uses translated keys"
     },
     {
+      "file": "src/components/PeriodPlanner.tsx",
+      "line": 207,
+      "text": "·",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/PeriodPlanner.tsx",
+      "line": 208,
+      "text": "·",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/PeriodPlanner.tsx",
+      "line": 214,
+      "text": "·",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/PeriodPlanner.tsx",
+      "line": 237,
+      "text": "·",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/PeriodPlanner.tsx",
+      "line": 245,
+      "text": "·",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
+      "file": "src/components/PeriodPlanner.tsx",
+      "line": 273,
+      "text": "·",
+      "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
+    },
+    {
       "file": "src/components/PeriodSelector.tsx",
       "line": 31,
       "text": "‹",
@@ -374,19 +410,19 @@
     },
     {
       "file": "src/components/PlanningView.tsx",
-      "line": 229,
+      "line": 237,
       "text": "+",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/PlanningView.tsx",
-      "line": 229,
+      "line": 237,
       "text": "(",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
     {
       "file": "src/components/PlanningView.tsx",
-      "line": 229,
+      "line": 237,
       "text": ")",
       "decision": "Invariant punctuation, mathematical/currency sign, direction arrow or required-field marker"
     },
@@ -648,7 +684,7 @@
     {
       "file": "src/App.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "4298d102d14dcb975d7c71d5811631cdcc33a117f6331d39f4387f03355991a9",
+      "sourceSha256": "aa6fcb9af1616d5ebc026fec691a264688984f2383c287f718c7e1d291107ac6",
       "counts": {
         "type-or-import": 72,
         "review": 156,
@@ -994,17 +1030,17 @@
     {
       "file": "src/components/BudgetSortControls.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "ab9b4a5f3768538e9c0e84e74cec4fe36b3830e873af81a7b6a8c1b45eac742f",
+      "sourceSha256": "9eb71cefb18ea0b32d61f8f74760547be96b103f3136bb86a7496162bcebb1d1",
       "counts": {
         "type-or-import": 7,
         "attribute-internal": 33,
-        "review": 4,
+        "review": 5,
         "visible-text": 1,
         "visible-attribute": 1
       },
       "visibleCandidateLines": [
-        45,
-        58
+        49,
+        62
       ],
       "presentationCalls": []
     },
@@ -1619,6 +1655,28 @@
       "presentationCalls": []
     },
     {
+      "file": "src/components/PeriodPlanner.tsx",
+      "policy": "Review each candidate; not presumed translated",
+      "sourceSha256": "a9e439fd2cd4e553e14e0980228bca6911bc3b80a30cf01a2951b621cd7f44f0",
+      "counts": {
+        "type-or-import": 16,
+        "review": 21,
+        "translation-key": 12,
+        "attribute-internal": 62,
+        "visible-attribute": 4,
+        "visible-text": 2
+      },
+      "visibleCandidateLines": [
+        207,
+        208,
+        214,
+        237,
+        245,
+        273
+      ],
+      "presentationCalls": []
+    },
+    {
       "file": "src/components/PeriodSelector.tsx",
       "policy": "Review each candidate; not presumed translated",
       "sourceSha256": "a56e60e0981d2fbcd4ddccdccd5691a23a9fa128d63ca331c2a5b8a23dc7d989",
@@ -1720,28 +1778,28 @@
     {
       "file": "src/components/PlanningView.tsx",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "d94fc5e19cd3009a27b2118acdc5b4117a495a3b0adefba2ea4cd8a0c8dfd00f",
+      "sourceSha256": "59cc3bf67d609df160cd98d94bb9d847b2d61b7f396c81fd7087b9f846cae9de",
       "counts": {
-        "type-or-import": 24,
+        "type-or-import": 26,
         "review": 26,
-        "attribute-internal": 52,
+        "attribute-internal": 54,
         "translation-key": 48,
         "visible-text": 3
       },
       "visibleCandidateLines": [
-        229
+        237
       ],
       "presentationCalls": [
         {
-          "line": 179,
+          "line": 187,
           "name": "formatCurrency"
         },
         {
-          "line": 222,
+          "line": 230,
           "name": "formatCurrency"
         },
         {
-          "line": 246,
+          "line": 254,
           "name": "formatCurrency"
         }
       ]
@@ -2278,6 +2336,17 @@
       "presentationCalls": []
     },
     {
+      "file": "src/components/usePeriodEdits.ts",
+      "policy": "Review each candidate; not presumed translated",
+      "sourceSha256": "b64c9d69deb8c9a641b3266db9a3f17c5948615275365b9c7b124ecd2d871722",
+      "counts": {
+        "type-or-import": 7,
+        "review": 2
+      },
+      "visibleCandidateLines": [],
+      "presentationCalls": []
+    },
+    {
       "file": "src/constants/categories.ts",
       "policy": "Protected personal/demo values and historical catalogue identities",
       "sourceSha256": "c90905d1b19f9e1be13afae75913fec8dc8538343a68061f75990eb7790171bf",
@@ -2636,9 +2705,9 @@
     {
       "file": "src/tests.ts",
       "policy": "Review each candidate; not presumed translated",
-      "sourceSha256": "ba11e9064d1d6932f49c6d811381c62522b147c5cf1a76397b56a35d0d4128d6",
+      "sourceSha256": "80fc510817569c2ad82f5a31f78b3146edbea759153b317c2384b03bb4a54291",
       "counts": {
-        "type-or-import": 71
+        "type-or-import": 72
       },
       "visibleCandidateLines": [],
       "presentationCalls": []
@@ -3121,6 +3190,25 @@
         "review": 3
       },
       "visibleCandidateLines": [],
+      "presentationCalls": []
+    },
+    {
+      "file": "src/utils/periodPlanning.ts",
+      "policy": "Domain implementation protected; review owned UI output for boundary adapters",
+      "sourceSha256": "a5c7293189bb5a4899d5950d76c3a50fb8ec49f5620d6981252ddc98374e0216",
+      "counts": {
+        "type-or-import": 8,
+        "ui-message-candidate": 7
+      },
+      "visibleCandidateLines": [
+        20,
+        23,
+        35,
+        48,
+        50,
+        52,
+        55
+      ],
       "presentationCalls": []
     },
     {
