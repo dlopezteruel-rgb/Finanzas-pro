@@ -15,7 +15,8 @@
 .planning-card { background: var(--surface); border: 1px solid #475569; border-radius: 1rem; padding: 1rem; }
 .planning input:not([type="checkbox"]) { background: var(--canvas); border: 1px solid #94a3b8; border-radius: .4rem; padding: .5rem; max-width: 100%; width: 10rem; }
 .planning input[aria-invalid="true"] { border: 2px solid #fda4af; }
-.planning button { border: 1px solid #94a3b8; border-radius: .5rem; padding: .5rem .7rem; }
+.planning button:not(:where(.budget-list button)),
+.planning .budget-list :is(.planning-subitems,.planning-carry) button { border: 1px solid #94a3b8; border-radius: .5rem; padding: .5rem .7rem; }
 .planning button:disabled { opacity: .55; cursor: not-allowed; }
 .planning :is(button, input, summary):focus-visible { outline: 3px solid #38bdf8; outline-offset: 3px; }
 .planning [role="alert"] { color: #fecdd3; }

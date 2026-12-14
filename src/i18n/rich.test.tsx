@@ -32,7 +32,7 @@ import {pluralText,translatorFor} from './index';
 test('planificación: el resumen usa plurales completos al plegar importes inválidos y conserva datos y nodos',()=>{
  const title='MIS PARTIDAS {count} <datos>',planned=123456,executed=789;
  for(const open of [true,false])for(const count of [1,2]){
-  const html=renderToStaticMarkup(<I18nProvider><PlanningSection title={title} open={open} onToggle={()=>{}} planned={planned} executed={executed} count={count} invalidCount={count}><input value="1234.56" readOnly /></PlanningSection></I18nProvider>);
+  const html=renderToStaticMarkup(<I18nProvider><PlanningSection title={title} open={open} planned={planned} executed={executed} count={count} invalidCount={count}><input value="1234.56" readOnly /></PlanningSection></I18nProvider>);
   assert.ok(html.includes(`${count} ${count===1?'partida':'partidas'} · Previsto: <strong>1.234,56 €</strong>`));
   assert.ok(html.includes(`${count} ${count===1?'importe inválido':'importes inválidos'}${open?'':count===1?' oculto':' ocultos'}. Revisa las partidas antes de guardar.`));
   assert.ok(html.includes('MIS PARTIDAS {count} &lt;datos&gt;'));assert.ok(html.includes('value="1234.56"'));

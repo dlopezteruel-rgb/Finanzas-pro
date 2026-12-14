@@ -190,3 +190,115 @@ body{font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}.finance
 .budget-alerts summary{cursor:pointer;padding:9px 12px;color:var(--brand-ink);font-weight:600}
 .budget-alerts li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--line);padding:7px 12px;overflow-wrap:anywhere}
 .budget-alerts strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* One budget list for both tabs. Only the amount editor and the plan notes vary. */
+.finance-app .budget-list,
+.finance-app .planning .planning-list,
+.finance-app .planning-list .planning-block-content:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
+  gap: 8px;
+}
+.finance-app .budget-list .finance-actions { margin: 0; }
+.budget-list .finance-actions [aria-selected=true] { color: #fff; background: var(--brand); border-color: var(--brand); }
+.budget-list .catalog-toolbar > button { white-space: nowrap; }
+.finance-app .personal-planning .planning-list {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.finance-app .budget-list .planning-family {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.finance-app .budget-list .planning-family-content { margin: 0; }
+.finance-app .budget-list .planning-row { display: block; padding: 0; border: 0; }
+.finance-app .budget-list .planning-base-label { display: block; margin: 0; font: inherit; }
+.finance-app .budget-list .compact-planned input:not([type=checkbox]) {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 7px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.finance-app .planning .budget-list .catalog-search input { width: 100%; min-height: 40px; }
+.budget-list .planning-notices, .budget-list .planning-row > [role=alert] { padding: 4px 10px; font-size: 12px; }
+.budget-list .planning-row > :is(.planning-subitems,.planning-carry) { margin: 4px 10px; }
+.budget-list .compact-row-name > button > svg { flex-shrink: 0; }
+.budget-list .compact-planned { overflow-wrap: anywhere; }
+@media (min-width: 768px) and (max-width: 1100px) {
+  .budget-list :is(.compact-budget-columns,.compact-budget-row) {
+    grid-template-columns: minmax(0,1fr) 88px 78px 78px 92px;
+  }
+  .budget-list .compact-remaining, .budget-list .compact-budget-columns > span:nth-child(4) { display: block; }
+  .budget-list .compact-budget-row > .catalog-inline-actions { grid-column: 5; grid-row: 1; }
+}
+@media (max-width: 600px) {
+  .finance-app .budget-list .compact-heading { gap: 6px; }
+  .finance-app .budget-list .compact-heading > :is(.finance-actions,.catalog-inline-actions) { flex: 1 1 100%; }
+  .finance-app .budget-list .finance-actions button { flex: 1; }
+  .finance-app .budget-list .catalog-toolbar { gap: 4px; flex: 1; }
+  .finance-app .budget-list .catalog-toolbar > .button-secondary { flex: 1; font-size: 13px; padding-inline: 5px; }
+  .finance-app .budget-list .compact-planned input:not([type=checkbox]) { padding-inline: 3px; }
+}
+@media (max-width: 767px) {
+  .finance-app .budget-list .compact-budget-columns { display: none; }
+  .finance-app .budget-list .compact-budget-row {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 2px 6px;
+    padding: 3px 8px 6px;
+    align-items: start;
+  }
+  .finance-app .budget-list .compact-budget-row > .compact-row-name {
+    grid-row: 1;
+    grid-column: 1/3;
+    margin: 0;
+  }
+  .finance-app .budget-list .compact-budget-row > .catalog-inline-actions {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: center;
+    justify-self: end;
+    justify-content: flex-end;
+  }
+  .finance-app .budget-list .compact-budget-row > [data-column] {
+    display: grid;
+    grid-row: 2;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto minmax(36px,auto);
+    text-align: center;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+  .finance-app .budget-list .compact-budget-row > [data-column]::before {
+    content: attr(data-column);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .finance-app .budget-list .compact-budget-row > .compact-planned { grid-column: 1; }
+  .finance-app .budget-list .compact-budget-row > .compact-spent { grid-column: 2; }
+  .finance-app .budget-list .compact-budget-row > .compact-remaining { grid-column: 3; }
+  .finance-app .budget-list .compact-amount,
+  .finance-app .budget-list .compact-planned input:not([type=checkbox]) {
+    font-size: 14px;
+    text-align: center;
+    color: var(--brand-ink);
+    background: var(--brand-soft);
+    border-radius: 6px;
+  }
+  .finance-app .budget-list .compact-amount-editor { justify-content: center; }
+  .finance-app .budget-list .compact-amount-editor > button { width: 40px; }
+}
+@media (max-width: 416px) {
+  .finance-app .budget-list .compact-budget-row > .compact-row-name { margin-right: 22px; }
+  .finance-app .budget-list .compact-partida-row .compact-row-name { padding-left: 3px; }
+}

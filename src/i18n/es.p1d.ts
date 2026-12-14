@@ -174,6 +174,8 @@ export const p1d = {
   "catalog_manager.blockedRemoval": "No se puede eliminar: {dependencies}. Utiliza Archivar.",
   "catalog_manager.familyNotEmpty": "La familia contiene partidas. Archívalas o retíralas antes.",
   "catalog_manager.saved": "Catálogo guardado.",
+  "catalog_manager.chooseGroup": "Elige un grupo",
+  "catalog_manager.createGroupFirst": "Crea un grupo para poder añadir la partida.",
   "catalog_manager.deleteFamilyTitle": "Eliminar familia",
   "catalog_manager.deleteItemTitle": "Eliminar partida",
   "catalog_manager.renameFamilyTitle": "Renombrar familia",

@@ -820,6 +820,8 @@ export const pt = {
   "catalog_manager.blockedRemoval": "Não é possível eliminar: {dependencies}. Utilize Arquivar.",
   "catalog_manager.familyNotEmpty": "A família contém rubricas. Arquive-as ou retire-as primeiro.",
   "catalog_manager.saved": "Catálogo guardado.",
+  "catalog_manager.chooseGroup": "Escolha um grupo",
+  "catalog_manager.createGroupFirst": "Crie um grupo para adicionar a rubrica.",
   "catalog_manager.deleteFamilyTitle": "Eliminar família",
   "catalog_manager.deleteItemTitle": "Eliminar rubrica",
   "catalog_manager.renameFamilyTitle": "Mudar o nome da família",

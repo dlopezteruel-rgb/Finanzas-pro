@@ -76,7 +76,7 @@ import { SafeDialog } from './components/SafeDialog';
 import {ProfileSync} from './components/ProfileSync';
 import { confirmOnceAsync } from './utils/confirmation';
 import { deleteTransfer, isLegacyTransfer, legacyTransferReport, migrateLegacyTransfers, saveTransfer, transferWalletName } from './utils/transfers';
-import { changePartidaGroup, duplicatePartida, reorderPartida } from './utils/budgetChanges';
+import { reorderPartida } from './utils/budgetChanges';
 import { chooseDefaultWallet } from './utils/defaultWallet';
 import { TransferModal } from './components/TransferModal';
 import { liquidBalanceCents } from './utils/treasury';
@@ -435,19 +435,11 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
     });
   };
 
-  const handleMovePartida = (groupCode: string, partidaIndex: number, direction: 'UP' | 'DOWN') => {
-    return mutate(current => {const group=current.budgetGroups.find(g=>g.code===groupCode),item=group?.partidas.filter(p=>!p.deleted)[partidaIndex];if(!item)throw new Error('La partida ya no existe.');return reorderPartida(current,groupCode,group!.partidas.indexOf(item),direction);});
-  };
-
-  const handleDuplicatePartida = (partida: BudgetPartida) => {
-    return mutate(current => duplicatePartida(current, partida));
-  };
-
-  const handleChangePartidaGroup = (
-    partida: BudgetPartida,
-    targetGroupCode: string
-  ) => {
-    return mutate(current => changePartidaGroup(current, partida, targetGroupCode));
+  // Finish any pending amount before a catalog mutation, including a drop on blur.
+  const afterPlanningSave = async (action: () => Promise<SaveResult>): Promise<SaveResult> => {
+    if ((planningState.current.dirty || planningState.current.saving) && !await planningNavigationSave.current?.())
+      return {ok:false,error:personalMessages(language).saveError};
+    return action();
   };
 
   // Inspect detail of a partida
@@ -835,7 +827,16 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
           </>}
         </>)}
 
-        {activeTab === 'budgets' && <CatalogManager data={data} blocked={planningBusy} onEdit={async edit=>{if((planningState.current.dirty||planningState.current.saving)&&!await planningNavigationSave.current?.())return {ok:false,error:personalMessages(language).saveError};return mutate({catalog:edit});}}><BudgetWorkspace selected={budgetTab} onSelected={setBudgetTab} onFeatureIntent={featureIntent} navigate={guardPlanning} locked={planningBusy} planning={
+        {activeTab === 'budgets' && <CatalogManager data={data} blocked={planningBusy} onEdit={edit=>afterPlanningSave(()=>mutate({catalog:edit}))}>
+          <BudgetWorkspace selected={budgetTab} onSelected={setBudgetTab} onFeatureIntent={featureIntent} navigate={guardPlanning} locked={planningBusy}
+            onReorder={request=>afterPlanningSave(()=>mutate(current=>applyCatalogReorder(current,request)))}
+            onMovePartida={(groupCode,code,direction)=>afterPlanningSave(()=>mutate(current=>{
+              const group=current.budgetGroups.find(g=>g.code===groupCode&&!g.deleted);
+              const index=group?.partidas.findIndex(item=>!item.deleted&&item.code===code)??-1;
+              if(index<0)throw new Error('La partida ya no existe.');
+              return reorderPartida(current,groupCode,index,direction);
+            }))}
+            planning={
           <PlanningView key={`${currentMonthYear}:${planningReset}`} data={data} month={currentMonthYear} onMonth={changeMonth} onDirty={onPlanningDirty} onRegisterNavigationSave={registerPlanningSave}
             onSave={async(edits,savings,scope,subitems)=>{
               let committedScope=scope;
@@ -847,15 +848,10 @@ export default function App({ beta }: { beta?: LocalBeta } = {}) {
           <BudgetsView
             guideFocus={beta && currentStep==='budget'?setBudgetGuideFocus:undefined}
             suggestedExpense={currentStep==='budget'?guide.suggestedCode:undefined}
-            data={data} onReorder={request=>planningState.current.dirty||planningState.current.saving?Promise.resolve({ok:false,error:"Guarda o descarta primero el borrador de planificación."}):mutate(current=>applyCatalogReorder(current,request))}
-            currentMonthYear={currentMonthYear}
+            data={data}
             summary={summary}
             budgetRows={budgetRows}
-            budgetGroups={budgetGroups}
-            onUpdateBudgetPlan={(...args) => planningState.current.dirty || planningState.current.saving ? Promise.resolve({ ok: false, error: "Guarda o descarta primero el borrador de planificación." }) : handleUpdateBudgetPlan(...args)}
-            onMovePartida={(...args) => planningState.current.dirty || planningState.current.saving ? Promise.resolve({ ok: false, error: "Guarda o descarta primero el borrador de planificación." }) : handleMovePartida(...args)}
-            onDuplicatePartida={partida => planningState.current.dirty || planningState.current.saving ? Promise.resolve({ ok: false, error: "Guarda o descarta primero el borrador de planificación." }) : handleDuplicatePartida(partida)}
-            onChangePartidaGroup={(...args) => planningState.current.dirty || planningState.current.saving ? Promise.resolve({ ok: false, error: "Guarda o descarta primero el borrador de planificación." }) : handleChangePartidaGroup(...args)}
+            onUpdateBudgetPlan={(...args) => afterPlanningSave(()=>handleUpdateBudgetPlan(...args))}
             onSelectPartidaToView={handleSelectPartidaToView}
           />
         </>} /></CatalogManager>}

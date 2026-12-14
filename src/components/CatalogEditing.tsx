@@ -3,15 +3,19 @@ import {storageOwnedText} from '../i18n/storageMessages';
 import {personalMessages} from '../i18n/personalMessages';
 import {SafeDialog} from './SafeDialog';
 import React,{createContext,useContext,useState} from 'react';
-import {Pencil,Plus,Copy,ArrowRightLeft} from 'lucide-react';
-import type {BudgetGroup,BudgetPartida} from '../types/finance';
+import {Pencil,Copy,ArrowRightLeft} from 'lucide-react';
+import type {BudgetGroup,BudgetPartida,MovementType} from '../types/finance';
 import type {CatalogArchiveTarget,CatalogEdit} from '../utils/budgetCatalog';
 import {useI18n} from '../i18n';
 import {useCatalogNames} from '../i18n/catalogNames';
 import {compactMessages} from '../i18n/compactMessages';
 import {ActionMenu} from './ActionMenu';
 
-export type CatalogEditor={kind:'family';item?:BudgetGroup}|{kind:'partida';item?:BudgetPartida}|{kind:'deleteFamily';item:BudgetGroup}|{kind:'deletePartida';item:BudgetPartida};
+export type CatalogEditor=
+ | {kind:'family';item?:BudgetGroup;type?:MovementType;addItemAfterSave?:boolean}
+ | {kind:'partida';item?:BudgetPartida;type?:MovementType}
+ | {kind:'deleteFamily';item:BudgetGroup}
+ | {kind:'deletePartida';item:BudgetPartida};
 export const CatalogEditingContext=createContext<{
  open:(editor:CatalogEditor,group?:BudgetGroup)=>void;
  archive:(target:CatalogArchiveTarget,value:boolean)=>void;
@@ -22,11 +26,17 @@ export const CatalogEditingContext=createContext<{
  groups:BudgetGroup[];
 }|null>(null);
 
-export function CatalogToolbar({children}:{children?:React.ReactNode}){
+export function CatalogToolbar({type,children}:{type:MovementType;children?:React.ReactNode}){
  const editing=useContext(CatalogEditingContext),{language,t}=useI18n(),m=compactMessages(language);
  if(!editing)return null;
- return <div className="catalog-toolbar"><button type="button" className="button-secondary" disabled={editing.busy} onClick={()=>editing.open({kind:'family'})}>{m.addGroup}</button>
- <ActionMenu label={m.budget} disabled={editing.busy}>{children}<button type="button" onClick={editing.review}>{t('catalog.names.review')}</button></ActionMenu></div>;
+ const createItem=()=>editing.open(editing.groups.some(g=>g.type===type&&!g.archived)
+   ? {kind:'partida',type}
+   : {kind:'family',type,addItemAfterSave:true});
+ return <div className="catalog-toolbar">
+   <button type="button" className="button-secondary" disabled={editing.busy} onClick={()=>editing.open({kind:'family',type})}>{m.addGroup}</button>
+   <button type="button" className="button-secondary" disabled={editing.busy} onClick={createItem}>{m.addItem}</button>
+   <ActionMenu label={m.budget} disabled={editing.busy}>{children}<button type="button" onClick={editing.review}>{t('catalog.names.review')}</button></ActionMenu>
+ </div>;
 }
 export function AddCatalogItem({group}:{group:BudgetGroup}){
  const editing=useContext(CatalogEditingContext),{language}=useI18n(),m=compactMessages(language),names=useCatalogNames();

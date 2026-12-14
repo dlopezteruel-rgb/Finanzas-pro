@@ -71,14 +71,14 @@ export async function checkWorkspaceRefinements(page:Page,width:number,screen:(l
 export async function checkPlanningFolding(page:Page){
   for(const type of ['Gastos','Ingresos'] as const){
     await selectPlanningArea(page,type);
-    const block=page.locator('.planning-card:visible').filter({has:page.getByRole('button',{name:'Contraer todo',exact:true})});
+    const block=page.locator('.planning-card:visible').filter({has:page.getByRole('button',{name:'Contraer todos',exact:true})});
     const count=await block.locator('.planning-family:visible').count();assert.ok(count>0);
-    await block.getByRole('button',{name:'Expandir todo',exact:true}).click();
+    await block.getByRole('button',{name:'Desplegar todos',exact:true}).click();
     const input=block.getByRole('textbox').first(),original=await input.inputValue();await input.fill('567,89');
-    await block.getByRole('button',{name:'Contraer todo',exact:true}).click();
+    await block.getByRole('button',{name:'Contraer todos',exact:true}).click();
     assert.equal(await block.locator('.planning-family:visible').count(),count,'Collapse all preserves every group heading');
     assert.equal(await block.locator('.planning-family-content:visible').count(),0);
     assert.equal(await block.locator('.planning-block-content').isVisible(),true);
-    await block.getByRole('button',{name:'Expandir todo',exact:true}).click();assert.equal(await input.inputValue(),'567,89','Collapse preserves the unsaved draft');await input.fill(original);
+    await block.getByRole('button',{name:'Desplegar todos',exact:true}).click();assert.equal(await input.inputValue(),'567,89','Collapse preserves the unsaved draft');await input.fill(original);
   }
 }

@@ -820,6 +820,8 @@ export const en = {
   "catalog_manager.blockedRemoval": "Cannot delete: {dependencies}. Use Archive.",
   "catalog_manager.familyNotEmpty": "The family contains budget items. Archive or retire them first.",
   "catalog_manager.saved": "Catalogue saved.",
+  "catalog_manager.chooseGroup": "Choose a group",
+  "catalog_manager.createGroupFirst": "Create a group first to add your item.",
   "catalog_manager.deleteFamilyTitle": "Delete family",
   "catalog_manager.deleteItemTitle": "Delete budget item",
   "catalog_manager.renameFamilyTitle": "Rename family",

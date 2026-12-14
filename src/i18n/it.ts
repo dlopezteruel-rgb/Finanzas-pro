@@ -820,6 +820,8 @@ export const it = {
   "catalog_manager.blockedRemoval": "Impossibile eliminare: {dependencies}. Usa Archivia.",
   "catalog_manager.familyNotEmpty": "La famiglia contiene voci di budget. Archiviale o ritirale prima.",
   "catalog_manager.saved": "Catalogo salvato.",
+  "catalog_manager.chooseGroup": "Scegli un gruppo",
+  "catalog_manager.createGroupFirst": "Crea un gruppo per aggiungere la voce.",
   "catalog_manager.deleteFamilyTitle": "Elimina famiglia",
   "catalog_manager.deleteItemTitle": "Elimina voce di budget",
   "catalog_manager.renameFamilyTitle": "Rinomina famiglia",

@@ -820,6 +820,8 @@ export const fr = {
   "catalog_manager.blockedRemoval": "Suppression impossible : {dependencies}. Utilisez Archiver.",
   "catalog_manager.familyNotEmpty": "La famille contient des postes budgétaires. Archivez-les ou retirez-les d’abord.",
   "catalog_manager.saved": "Catalogue enregistré.",
+  "catalog_manager.chooseGroup": "Choisissez un groupe",
+  "catalog_manager.createGroupFirst": "Créez un groupe pour y ajouter votre poste.",
   "catalog_manager.deleteFamilyTitle": "Supprimer une famille",
   "catalog_manager.deleteItemTitle": "Supprimer un poste budgétaire",
   "catalog_manager.renameFamilyTitle": "Renommer une famille",

@@ -1,5 +1,5 @@
-import {CatalogToolbar,CatalogFamilyActions,CatalogItemActions,AddCatalogItem} from './CatalogEditing';
-import {Hint} from './ContextHelp';
+import {BudgetList} from './BudgetList';
+import {useBudgetListState} from './BudgetWorkspace';
 import {useCatalogNames} from '../i18n/catalogNames';
 import {rememberHistoricalPartida,partidaDisplayName} from '../i18n/labels';
 import {storageOwnedText} from '../i18n/storageMessages';
@@ -9,18 +9,18 @@ import {personalMessages} from '../i18n/personalMessages';
 import {Check,CloudUpload,RotateCcw} from 'lucide-react';
 import { PlanningSubitems } from './PlanningSubitems';
 import { subitemContent, subitemSum } from '../utils/budgetSubitems';
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FinanceData } from '../utils/backup';
 import type { BudgetPartida, MonthlyBudgetRow, PlanningLine, PlanningTotals, MonthlySubitemPlan } from '../types/finance';
 import type { SaveResult } from '../utils/saveResult';
-import { annualPlanning, planningKey, planningLines, planningScope, planningStatus, safeCents, parsePlanningMoney, planningMoneyInput } from '../utils/planning';
+import { annualPlanning, planningKey, planningScope, safeCents, parsePlanningMoney, planningMoneyInput } from '../utils/planning';
 import { calculateMonthlySummary } from '../utils/finance';
 import { PlanningAutomationPanel } from './PlanningAutomationPanel';
 import type { AutomationPreview } from '../utils/planningAutomation';
 import { carryLines, combineLines, planningBudgetRows } from '../utils/planningBasis';
 
 import { ChartSlot } from './charts/ChartSlot';
-import { PlanningSection } from './PlanningSection';
+import { PlanningSection, PlanningNotices } from './PlanningSection';
 import { PlanningLiveSummary } from './PlanningLiveSummary';
 import { planningDraftPreview } from './planningPreview';
 import { carryIsStale } from '../utils/planningCarry';
@@ -48,7 +48,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
   const m=personalMessages(language);
   const statusText = (status:string) => status === 'Sin plan' ? m.empty : m.planned;
   // Preserve unknown historical plans as editable rows rather than dropping them.
-  const catalog = data.budgetGroups.filter(g=>!g.deleted).flatMap(g=>g.partidas.filter(p=>!p.deleted).map(p=>({...p,archived:!!g.archived||!!p.archived}))).filter(p=>!p.archived||data.budgetPlans.some(b=>b.monthYear===month&&planningKey(b)===planningKey(p))||data.transactions.some(t=>t.date.startsWith(month)&&planningKey(t)===planningKey(p)));
+  const catalog = data.budgetGroups.filter(g=>!g.deleted).flatMap(g=>g.partidas.filter(p=>!p.deleted).map(p=>({...p,archived:!!g.archived||!!p.archived})));
   const known = new Set(catalog.map(planningKey));
   const historicPlans = [...data.budgetPlans,...carryLines(data,month).map(l=>({monthYear:month,code:l.code,type:l.type,plannedAmount:0}))];
   const missing: BudgetPartida[] = [...new Map(historicPlans.filter(p => p.monthYear === month && !known.has(planningKey(p))).map((p,index) => {const sourceName=data.transactions.find(t => planningKey(t) === planningKey(p))?.subcategoryName;return rememberHistoricalPartida({ ...p, name: sourceName ?? `Partida histórica ${index + 1}`, groupName: 'Fuera del catálogo', groupCode: 'historical', keywords: [] },sourceName==null?index+1:undefined);}).map(p=>[planningKey(p),p])).values()];
@@ -62,12 +62,7 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
   const [savings, setSavings] = useState(initialSavings);
   const [base, setBase] = useState(() => ({ fields: initialFields, breakdowns:initialBreakdowns, savings: initialSavings, scope: planningScope(data, month) }));
   const [annual, setAnnual] = useState(false);
-  const [editorTab, setEditorTab] = useState<'GASTO' | 'INGRESO'>('GASTO');
-  const editorId = useId();
-  const editorTabs = (['GASTO','INGRESO'] as const).map(id=>({id,name:uiText(id==='GASTO'?'planning.gastos':'planning.ingresos')}));
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const isOpen = (key: string) => expanded[key] ?? true;
-  const toggle = (key: string) => setExpanded(previous => ({ ...previous, [key]: !(previous[key] ?? true) }));
+  const {type, selected} = useBudgetListState();
   const [savingNow,setSavingNow]=useState(false),[saveError,setSaveError]=useState('');
   const submission={saving:savingNow,error:saveError,clearError:()=>setSaveError('')};
   const fingerprint=(v:{fields:Record<string,string>;breakdowns:Record<string,Record<string,string>>;savings:string})=>JSON.stringify([v.fields,v.breakdowns,v.savings]);
@@ -148,10 +143,29 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
   },[draftKey,valid]);
   const discard=()=>{const next={fields:initialFields,breakdowns:initialBreakdowns,savings:initialSavings,scope};savedRef.current=next;setFields(initialFields);setBreakdowns(initialBreakdowns);setSavings(initialSavings);setBase(next);setSaveError('');};
   useLayoutEffect(()=>{onRegisterNavigationSave?.(persist);return()=>onRegisterNavigationSave?.(null);});
-  return <section className="planning personal-planning" onBlurCapture={e=>{if(e.currentTarget.contains(e.target)&&(e.target as HTMLElement).closest('.planning-row,.planning-savings-label'))void persist();}} onKeyDown={e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.currentTarget.contains(e.target)&&e.target.closest('.planning-row,.planning-savings-label')){e.preventDefault();e.target.blur();}}} aria-label={uiText("planning.planificacion_financiera")}>
+  const effectiveEdits = combineLines(edits, adjustments);
+  const effectiveByKey = new Map(effectiveEdits.map(line => [planningKey(line), line.amountCents]));
+  const rowsByKey = new Map(rows.map(row => [planningKey(row), row]));
+  const stats = (items: BudgetPartida[]) => {
+    const keys = new Set(items.map(planningKey));
+    const invalidCount = items.filter(p => errors[planningKey(p)]).length;
+    let planned: number | null = null;
+    if (!invalidCount) try { planned = effectiveEdits.filter(l => keys.has(planningKey(l))).reduce((sum, l) => safeCents(sum + l.amountCents), 0); } catch { /* Keep invalid totals explicit. */ }
+    const executed = rows.filter(r => keys.has(planningKey(r))).reduce((sum, r) => sum + Math.round(r.ejecutado * 100), 0);
+    const deviation = !planned ? '' : type === 'GASTO' && executed > planned
+      ? uiText("planning.desviacion_el_ejecutado_supera_el_previsto_en", { money: money(executed - planned) })
+      : type === 'INGRESO' && executed < planned ? uiText("planning.pendiente_de_ingresar_respecto_al_previsto", { money: money(planned - executed) }) : '';
+    const carried=adjustments.filter(l=>keys.has(planningKey(l))).reduce((sum,l)=>safeCents(sum+l.amountCents),0);
+    return { planned, executed, invalidCount, count: items.length, warning: deviation, carried };
+  };
+  const blockStats = stats(partidas.filter(p => p.type === type));
+  const deficitWarning = totals && (type === 'INGRESO' ? totals.savings > totals.income : totals.margin < 0)
+    ? type === 'INGRESO' ? uiText("planning.advertencia_ahorro_objetivo_superior_a_los_ingresos_previstos") : uiText("planning.advertencia_margen_por_asignar_negativo") : '';
+
+  return <section className="planning personal-planning" onBlurCapture={e=>{if(e.target instanceof HTMLInputElement&&e.currentTarget.contains(e.target)&&e.target.closest('.planning-row,.planning-savings-label'))void persist();}} onKeyDown={e=>{if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&e.currentTarget.contains(e.target)&&e.target.closest('.planning-row,.planning-savings-label')){e.preventDefault();e.target.blur();}}} aria-label={uiText("planning.planificacion_financiera")}>
     <PlanningAutomationPanel data={data} month={month} blocked={dirty||submission.saving} onBusy={setAutomationBusy} onApply={onAutomation} requestCarryReview={carryReview}/>
     <div className="planning-card planning-overview">
-      <div className="compact-heading"><h2 className="text-xl font-bold">{uiText("planning.planificacion_financiera")}</h2><div className="catalog-inline-actions"><Hint>{uiText("planning.ingresos_ahorro_objetivo_y_distribucion_de_gastos_el_ahorro")}</Hint><CatalogToolbar/></div></div>
+      <div className="compact-heading"><h2 className="text-xl font-bold">{uiText("planning.planificacion_financiera")}</h2></div>
       <div className="planning-period-bar">
         <label>{uiText("planning.mes_de_planificacion")}<input aria-label={uiText("planning.mes_de_planificacion_358662")} type="month" min="0001-01" max="9999-12" value={month} disabled={submission.saving} onChange={e => { if (/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) onMonth(e.target.value); }} /></label>
         <button type="button" aria-pressed={annual} onClick={() => setAnnual(!annual)}>{annual ? uiText("planning.ocultar_resumen_anual") : uiText("planning.ver_resumen_anual")}</button>
@@ -169,54 +183,48 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
       {(submission.error||!valid)&&<div className="planning-recovery"><button type="button" disabled={submission.saving||!valid} onClick={()=>void persist()}>{m.retry}</button><button type="button" disabled={submission.saving} onClick={discard}><RotateCcw size={14}/>{m.restore}</button></div>}
     </div>
     <div className="planning-editor-layout">
-      <div className="planning-editor-tabs budget-tabs" role="tablist" aria-label={uiText("planning.areas_de_planificacion")}>
-        {editorTabs.map((tab, index) => <button type="button" key={tab.id} id={`${editorId}-tab-${tab.id}`} role="tab" aria-selected={editorTab === tab.id}
-          aria-controls={`${editorId}-panel-${tab.id}`} tabIndex={editorTab === tab.id ? 0 : -1} onClick={() => setEditorTab(tab.id)}
-          onKeyDown={event => {
-            const next = event.key === 'Home' ? 0 : event.key === 'End' ? editorTabs.length - 1 : event.key === 'ArrowRight' ? (index + 1) % editorTabs.length : event.key === 'ArrowLeft' ? (index + editorTabs.length - 1) % editorTabs.length : null;
-            if (next !== null) { event.preventDefault(); document.getElementById(`${editorId}-tab-${editorTabs[next].id}`)?.focus(); }
-          }}>{tab.name}{partidas.some(p => p.type === tab.id && errors[planningKey(p)]) ? uiText("planning.revisar_importes") : ''}</button>)}
-      </div>
-    <div className="planning-workbench">
-      <PlanningLiveSummary preview={preview} dirty={dirty}/>
-      <div className="planning-partidas">
-    {(['INGRESO', 'GASTO'] as const).map(type => {
-      const title = type === 'INGRESO' ? uiText("planning.ingresos") : uiText("planning.gastos");
-      const blockKey = `block:${type}`;
-      const groups = [...data.budgetGroups.filter(g => g.type === type&&!g.deleted).map(g => ({ ...g, partidas:catalog.filter(p=>g.partidas.some(i=>planningKey(i)===planningKey(p))), key: `family:${type}:${g.code}` })),
-        ...(missing.some(p => p.type === type) ? [{ code:'', key: `historical:${type}`, name: uiText('chart.row.outsideCatalog'), partidas: missing.filter(p => p.type === type) }] : [])];
-      const stats = (items: BudgetPartida[]) => {
-        const keys = new Set(items.map(planningKey));
-        const effectiveEdits=combineLines(edits,carryLines(data,month));
-        const invalidCount = items.filter(p => errors[planningKey(p)]).length;
-        let planned: number | null = null;
-        if (!invalidCount) try { planned = effectiveEdits.filter(l => keys.has(planningKey(l))).reduce((sum, l) => safeCents(sum + l.amountCents), 0); } catch { /* Keep invalid totals explicit. */ }
-        const executed = rows.filter(r => keys.has(planningKey(r))).reduce((sum, r) => sum + Math.round(r.ejecutado * 100), 0);
-        const deviation = !planned ? '' : type === 'GASTO' && executed > planned
-          ? uiText("planning.desviacion_el_ejecutado_supera_el_previsto_en", { money: money(executed - planned) })
-          : type === 'INGRESO' && executed < planned ? uiText("planning.pendiente_de_ingresar_respecto_al_previsto", { money: money(planned - executed) }) : '';
-        const carried=adjustments.filter(l=>keys.has(planningKey(l))).reduce((sum,l)=>safeCents(sum+l.amountCents),0);
-        return { planned, executed, invalidCount, count: items.length, warning: deviation, carried };
-      };
-      const blockStats = stats(partidas.filter(p => p.type === type));
-      const deficitWarning = totals && (type === 'INGRESO' ? totals.savings > totals.income : totals.margin < 0)
-        ? type === 'INGRESO' ? uiText("planning.advertencia_ahorro_objetivo_superior_a_los_ingresos_previstos") : uiText("planning.advertencia_margen_por_asignar_negativo") : '';
-      return <div key={type} id={`${editorId}-panel-${type}`} role="tabpanel" aria-labelledby={`${editorId}-tab-${type}`} hidden={editorTab !== type}>
-      <PlanningSection title={title} open={isOpen(blockKey)} onToggle={() => toggle(blockKey)}
-        {...blockStats} warning={[blockStats.warning, deficitWarning].filter(Boolean).join(' ')}
-        onAll={open => setExpanded(previous => ({ ...previous, [blockKey]: true, ...Object.fromEntries(groups.map(g => [g.key, open])) }))}>
-        {groups.map(group => <PlanningSection key={group.key} title={catalogNames.familyRef(group.code,group.name)} family actions={group.code?<CatalogFamilyActions group={data.budgetGroups.find(g=>g.code===group.code)!}/>:undefined} open={isOpen(group.key)} onToggle={() => toggle(group.key)} {...stats(group.partidas)}>
-          <fieldset className="space-y-2" aria-label={uiText("planning.importes_de", { name: catalogNames.familyRef(group.code,group.name) })}>
-            {group.partidas.map(p => { const key = planningKey(p), row = rows.find(r => planningKey(r) === key)!;
-              const carries=data.planningAutomation?.carryovers.filter(c=>c.toMonth===month&&c.code===p.code&&p.type==='GASTO') ?? [];
-              const cents = errors[key]?undefined:combineLines(edits,carryLines(data,month)).find(l => planningKey(l) === key)?.amountCents ?? 0;
-              return <div className="planning-row" key={key}>
-                <label htmlFor={`plan-${key}`}>{displayName(p)}{p.archived?uiText("planning.archivada"):''}<span className="planning-base-label">{uiText("planning.presupuesto_base")}</span></label>
-                <div><input id={`plan-${key}`} aria-label={uiText("planning.previsto", { type: uiText(type === "GASTO" ? "planning.expenseType" : "planning.incomeType"), name: displayName(p) })} inputMode="decimal" readOnly={!!p.archived||breakdowns[key]!==undefined} value={calculated[key]!==undefined ? storageOwnedText(calculated[key],uiText) : fields[key] ?? '0'} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `error-${key}` : undefined} onChange={e => { setFields(prev => ({ ...prev, [key]: e.target.value })); submission.clearError(); }} />
-                  {errors[key] && <p id={`error-${key}`} role="alert">{storageOwnedText(errors[key],uiText)}</p>}</div>
-                <span><I18nText id="planning.ejecutado" values={{ ejecutado: formatCurrency(row.ejecutado) }} /></span><span><I18nText id="planning.diferencia" values={{ content: cents ? money(cents - Math.round(row.ejecutado * 100)) : '—' }} /></span>
-                <div className="catalog-inline-actions"><CatalogItemActions item={p}/><button onClick={() => onDetail(p, row)} type="button" aria-label={uiText("planning.detalle_06a921", { name: displayName(p) })}>{uiText("planning.detalle")}</button></div>
-                {!p.archived&&<PlanningSubitems data={data} partida={p} month={month} value={breakdowns[key]} onChange={value=>{setBreakdowns(prev=>({...prev,[key]:value}));submission.clearError();}}/>}
+      <div className="planning-workbench">
+        <PlanningLiveSummary preview={preview} dirty={dirty}/>
+        <div className="planning-partidas">
+          {selected === 'planning' && <BudgetList data={data} busy={automationBusy}
+            hint={uiText("planning.ingresos_ahorro_objetivo_y_distribucion_de_gastos_el_ahorro")}
+            itemName={displayName} historical={missing}
+            hasErrors={value => partidas.some(p => p.type === value && errors[planningKey(p)])}
+            wrapList={list => <PlanningSection title={uiText(type === 'INGRESO' ? 'planning.ingresos' : 'planning.gastos')}
+              open {...blockStats} warning={[blockStats.warning, deficitWarning].filter(Boolean).join(' ')}>
+              {list}
+            </PlanningSection>}
+            groupValues={(items, open) => {
+              const summary = stats(items);
+              const { planned, executed } = summary;
+              return {
+                planned: planned === null ? uiText('planning_section.pendiente_de_corregir') : money(planned),
+                spent: money(executed),
+                remaining: planned ? money(planned - executed) : '—',
+                negative: type === 'GASTO' && !!planned && executed > planned,
+                extra: <PlanningNotices open={open} {...summary}/>,
+              };
+            }}
+            itemValues={(p, locked, archived) => {
+              const key = planningKey(p), row = rowsByKey.get(key)!;
+              const carries = data.planningAutomation?.carryovers.filter(c => c.toMonth === month && c.code === p.code && p.type === 'GASTO') ?? [];
+              const cents = errors[key] ? undefined : effectiveByKey.get(key) ?? 0;
+              const executed = Math.round(row.ejecutado * 100);
+              return {
+                detailLabel: uiText('planning.detalle_06a921', { name: displayName(p) }),
+                onDetail: () => onDetail(p, row),
+                planned: <input id={`plan-${key}`} title={uiText('planning.presupuesto_base')}
+                  aria-label={uiText("planning.previsto", { type: uiText(type === "GASTO" ? "planning.expenseType" : "planning.incomeType"), name: displayName(p) })}
+                  inputMode="decimal" readOnly={locked || breakdowns[key] !== undefined}
+                  value={calculated[key] !== undefined ? storageOwnedText(calculated[key],uiText) : fields[key] ?? '0'}
+                  aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `error-${key}` : undefined}
+                  onChange={e => { setFields(prev => ({ ...prev, [key]: e.target.value })); submission.clearError(); }}/>,
+                spent: formatCurrency(row.ejecutado),
+                remaining: cents ? money(cents - executed) : '—',
+                negative: type === 'GASTO' && !!cents && executed > cents,
+                extra: <>
+                  {errors[key] && <p id={`error-${key}`} role="alert">{storageOwnedText(errors[key],uiText)}</p>}
+                {!archived&&<PlanningSubitems data={data} partida={p} month={month} value={breakdowns[key]} onChange={value=>{setBreakdowns(prev=>({...prev,[key]:value}));submission.clearError();}}/>}
                 {carries.length>0&&<div className="planning-carry" role="group" aria-label={uiText("planning.arrastre_de", { name: displayName(p) })}>
                   {carries.map(c=><div key={c.id}><p><I18nText id="planning.arrastrados_de" values={{ amountCents: (<strong>+{money(c.amountCents)}</strong>), content: (formatDate(`${c.fromMonth}-15T12:00:00Z`, {month:'long',year:'numeric'})), fromMonth: (<span>({c.fromMonth})</span>) }} /></p>
                     {carryIsStale(data,c)&&<p role="status" className="planning-warning">{uiText("planning.arrastre_potencialmente_desactualizado_revisa_el_origen_el_ajuste_no")}</p>}
@@ -225,15 +233,12 @@ export function PlanningView({ data, month, onMonth, onSave, onDirty, onDetail, 
                   <p><I18nText id="planning.presupuesto_efectivo_base_editable_arrastre_guardado" values={{ content: (<strong>{cents===undefined?uiText("planning_section.pendiente_de_corregir"):money(cents)}</strong>) }} /></p>
                   {dirty&&<p>{m.pending}</p>}
                 </div>}
-              </div>;
-            })}
-          </fieldset>
-          {group.code&&<AddCatalogItem group={data.budgetGroups.find(g=>g.code===group.code)!}/>}
-        </PlanningSection>)}
-      </PlanningSection></div>;
-    })}
+                </>,
+              };
+            }}
+          />}
+        </div>
       </div>
-    </div>
     </div>
     {annual && <div className="planning-card overflow-x-auto"><h2 className="text-lg font-bold"><I18nText id="planning.resumen_anual" values={{ content: (month.slice(0,4)) }} /></h2>
       {yearRows ? <><p><I18nText id="planning.cobertura_12_meses_suma_parcial_de_meses_planificados_no" values={{ length: (yearRows.filter(r => r.status !== 'Sin plan').length) }} /></p>
